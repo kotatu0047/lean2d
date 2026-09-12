@@ -107,6 +107,45 @@ theorem inner_involuteNormalFoot_normalDir (r_b t : ℝ) :
   rw [inner_mkPoint]
   ring
 
+/-! ## involute の特徴づけ（糸巻き） -/
+
+/-- involute 点と接点の距離は `|r_b t|`。 -/
+theorem dist_involutePoint_normalFoot (r_b t : ℝ) :
+    dist2D (involutePoint r_b t) (involuteNormalFoot r_b t) = |r_b * t| := by
+  have hsub : involutePoint r_b t - involuteNormalFoot r_b t =
+      -((r_b * t) • involuteNormalDir t) := by
+    rw [involuteNormalFoot_eq]
+    module
+  rw [dist2D, dist_eq_norm, hsub, norm_neg, norm_smul, norm_involuteNormalDir,
+    mul_one, Real.norm_eq_abs]
+
+/-- **involute の特徴づけ**: 基円に巻きつけた糸を巻き出したときの先端の軌跡。
+
+接点 `F(t) = r_b (cos t, sin t)` から involute 点までの線分は
+
+* 基円に接する（`F` から見て半径方向と直交する）
+* 長さが基円の弧長 `r_b t` に等しい
+
+involute が「糸巻き曲線」であることの形式化。 -/
+theorem involute_string_property (r_b t : ℝ) (hr : 0 ≤ r_b) (ht : 0 ≤ t) :
+    dist2D (involutePoint r_b t) (involuteNormalFoot r_b t) = r_b * t ∧
+      ⟪involuteNormalFoot r_b t,
+        involutePoint r_b t - involuteNormalFoot r_b t⟫ = 0 := by
+  refine ⟨by rw [dist_involutePoint_normalFoot, abs_of_nonneg (by positivity)], ?_⟩
+  have hsub : involutePoint r_b t - involuteNormalFoot r_b t =
+      -((r_b * t) • involuteNormalDir t) := by
+    rw [involuteNormalFoot_eq]
+    module
+  rw [hsub, inner_neg_right, real_inner_smul_right, inner_involuteNormalFoot_normalDir,
+    mul_zero, neg_zero]
+
+/-- 巻き出した糸の長さは involute の弧長の増分ではなく、曲率半径に等しい。
+
+`‖γ'(t)‖ = r_b t` （`norm_involuteVelocity`）がちょうどこの長さになる。 -/
+theorem norm_involuteVelocity_eq_dist_normalFoot (r_b t : ℝ) :
+    ‖involuteVelocity r_b t‖ = dist2D (involutePoint r_b t) (involuteNormalFoot r_b t) := by
+  rw [norm_involuteVelocity, dist_involutePoint_normalFoot, abs_mul]
+
 /-- **involute のどの点でも、法線と原点の距離は基円半径 `r_b` に等しい。**
 
 すなわち法線は常に基円に接する。involute 歯車の伝達比が接触位置や中心距離の
