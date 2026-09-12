@@ -17,6 +17,7 @@ import GearMesh2D.Geometry.GearProfile
 import GearMesh2D.Geometry.CircularArc
 import GearMesh2D.Geometry.ClosedTooth
 import GearMesh2D.Geometry.OutlineBounds
+import GearMesh2D.Geometry.PitchCrossing
 import GearMesh2D.Tolerance.Deviation
 import GearMesh2D.Tolerance.Clearance
 import GearMesh2D.Tolerance.Hausdorff

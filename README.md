@@ -131,6 +131,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `dist_involutePoint_involuteParamAtRadius` | `Geometry/InvoluteRadius.lean` | involute と半径 `r` の円の交点は `t = √((r/r_b)²-1)`（存在） |
 | `involuteParam_unique` | 同上 | 交点のパラメータは一意（距離が `t` について狭義単調増加） |
 | `involuteParamAtRadius_pitchRadius` | 同上 | **ピッチ円との交点は `t = tan α`**（圧力角の幾何的意味） |
+| `dist_rightFlank_pitchParam` / `dist_leftFlank_pitchParam` | `Geometry/PitchCrossing.lean` | 閉曲線歯廓の左右フランクがピッチ円と交わるパラメータ |
 | `arc_le_of_dist_le` | `Tolerance/ToothThickness.lean` | 同一円周上の 2 点の距離が `L` 以内なら弧長は `(π/2) L` 以下（Jordan の不等式） |
 | `measuredToothThickness_deviation_le` | 同上 | **実測歯厚の偏差は `π L` 以下**（`curveToothThicknessBudget` の幾何的裏付け） |
 | `curveWithinTolerance_hausdorff` | `Tolerance/Hausdorff.lean` | パラメータごとの公差 ⇒ Hausdorff 公差 |

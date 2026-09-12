@@ -161,6 +161,7 @@ lean2d/
 │   │   ├── InvoluteArcLength.lean -- involute の速さと弧長 r_b T²/2
 │   │   ├── InvoluteNormal.lean    -- 法線が基円に接すること
 │   │   ├── InvoluteRadius.lean    -- 同心円との交点（存在・一意性・t = tan α）
+│   │   ├── PitchCrossing.lean     -- 歯廓パラメータでのピッチ円交点
 │   │   ├── GearProfile.lean       -- GearProfile 構造体、転位、involuteTMax の一般評価
 │   │   ├── CircularArc.lean       -- 円弧区間
 │   │   ├── ClosedTooth.lean       -- 閉曲線 1 歯分・全歯外郭・C⁰ 連続
@@ -412,7 +413,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 | 項目 | 内容 |
 |---|---|
 | 歯面どうしの接触判定 | かみあい率は `ContactRatio.lean` で扱い、`ε ≥ 1` から接触の連続性を導いた。ただし接触点が作用線上を等速で動くことは区間モデルの仮定であって、歯廓の幾何からの導出ではない。歯面どうしの実際の接触点計算（共役曲線の解）は未対応 |
-| 実測歯厚（一部残） | 弦と弧の関係（`arc_le_of_dist_le`）から偏差の上界 `π L` を導出し、`curveToothThicknessBudget` をこの値に置き換えた。ピッチ円と involute の交点の存在・一意性も `InvoluteRadius.lean` で証明済み（`t = tan α`）。残るのは、この交点と閉曲線歯廓 `closedToothCurve` のパラメータとの対応づけ |
+| 実測歯厚（一部残） | 弦と弧の関係（`arc_le_of_dist_le`）から偏差の上界 `π L` を導出し、`curveToothThicknessBudget` をこの値に置き換えた。ピッチ円と involute の交点の存在・一意性は `InvoluteRadius.lean`（`t = tan α`）、閉曲線歯廓のパラメータとの対応づけは `PitchCrossing.lean` で与えた。残るのは、交点の極角から `measuredToothThickness` を実際に計算して公差定理に組み込むこと |
 | 3D 化 | 下記「3D への拡張パス」を参照 |
 
 ## 次のアクション（完了済み）
