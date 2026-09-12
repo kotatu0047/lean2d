@@ -105,6 +105,14 @@ theorem fullGearOutline_disjoint_rootCore_gear40_gear20 (c₂ : Point2D)
     dedendumRadius_gear40_nonneg rfl (by norm_num [gear20, gear40]) rfl
     gear40_addendumOffset gear20_dedendumOffset hdist
 
+/-- 具体例: 標準の 20×40 ペアは標準中心距離で `MeshesAt` を満たす。
+
+角度転位の `meshesAt_x03` と同じ述語で述べられる。 -/
+theorem meshesAt_gear20_gear40 :
+    MeshesAt gear20 gear40 (standardCenterDistance gear20 gear40) :=
+  meshesAt_standard gear20 gear40 rfl (by norm_num [gear20, gear40]) rfl rfl
+    gear20_addendumOffset gear20_dedendumOffset gear40_addendumOffset gear40_dedendumOffset
+
 /-- 具体例: 20×40 ペアの頂隙は `0.25 m = 0.5` mm。 -/
 theorem radialGap_gear20_gear40 :
     radialGap gear20 gear40 (standardCenterDistance gear20 gear40) = 0.5 := by

@@ -203,4 +203,47 @@ theorem noTipInterference_of_radialGap (g₁ g₂ : GearProfile) (a : ℝ)
   rw [← standard_dedendum_depth_eq g₁, ← standard_dedendum_depth_eq g₂]
   linarith
 
+/-! ## 中心距離を固定しない噛み合い述語
+
+`Meshing/Meshes.lean` の `Meshes` は中心距離を標準中心距離 `a₀` に固定する
+（公差 0 の許容範囲）ため、角度転位の作用中心距離 `a_w ≠ a₀` では使えない。
+ここでは頂隙が両方向とも非負であることを噛み合いの条件とする述語を用意する。
+
+`noTipInterference` が 2 方向の隙間の **和** に関する条件なのに対し、
+`MeshesAt` は各方向を個別に要求するので真に強い。中心距離が `a₀` を超えると
+和の条件は緩くなりすぎるため、角度転位では `MeshesAt` のほうが適切。 -/
+
+/-- 中心距離 `a` で噛み合う（角度転位を含む一般版）。 -/
+def MeshesAt (g₁ g₂ : GearProfile) (a : ℝ) : Prop :=
+  0 ≤ radialGap g₁ g₂ a ∧ 0 ≤ radialGap g₂ g₁ a
+
+theorem MeshesAt.symm {g₁ g₂ : GearProfile} {a : ℝ} (h : MeshesAt g₁ g₂ a) :
+    MeshesAt g₂ g₁ a := ⟨h.2, h.1⟩
+
+/-- 中心距離がピッチ半径の和を超えなければ、`MeshesAt` から `noTipInterference` が従う。 -/
+theorem MeshesAt.noTipInterference {g₁ g₂ : GearProfile} {a : ℝ} (h : MeshesAt g₁ g₂ a)
+    (ha : a ≤ pitchRadius g₁ + pitchRadius g₂) : GearMesh2D.noTipInterference g₁ g₂ a :=
+  noTipInterference_of_radialGap g₁ g₂ a ha h.1 h.2
+
+/-- 頂隙が正なら領域レベルでも非干渉。 -/
+theorem noCoreOverlap_of_radialGap_pos (g₁ g₂ : GearProfile) (c₁ c₂ : Point2D) {a : ℝ}
+    (hdist : dist c₁ c₂ = a)
+    (h₁ : 0 < radialGap g₁ g₂ a) (h₂ : 0 < radialGap g₂ g₁ a) :
+    noCoreOverlap g₁ g₂ c₁ c₂ := by
+  unfold radialGap at h₁ h₂
+  exact noCoreOverlap_of_radial_gap g₁ g₂ c₁ c₂ (by rw [hdist]; linarith)
+    (by rw [hdist]; linarith)
+
+/-- 標準歯ペアは標準中心距離で `MeshesAt` を満たす。 -/
+theorem meshesAt_standard (g₁ g₂ : GearProfile)
+    (hm : g₁.module = g₂.module)
+    (hx : g₁.profileShift + g₂.profileShift = 0)
+    (hΔ₁ : g₁.addendumShortening = 0) (hΔ₂ : g₂.addendumShortening = 0)
+    (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
+    (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
+    MeshesAt g₁ g₂ (standardCenterDistance g₁ g₂) := by
+  have hgap₁ := radialGap_standard g₁ g₂ hm hx hΔ₁ h₁ h₄
+  have hgap₂ := radialGap_standard' g₁ g₂ hm hx hΔ₂ h₂ h₃
+  exact ⟨by rw [hgap₁]; linarith [g₁.module_pos], by rw [hgap₂]; linarith [g₁.module_pos]⟩
+
 end GearMesh2D

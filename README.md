@@ -90,6 +90,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `fullGearOutline_image_subset_tipEnvelope` | 同上 | 全歯外郭は歯頂包絡に含まれる |
 | `fullGearOutline_disjoint_rootCore` | 同上 | **一方の外郭が他方の芯と点集合として交わらない** |
 | `noTipInterference_of_radialGap` | 同上 | 従来の半径条件が領域条件から従う |
+| `MeshesAt` / `meshesAt_standard` | 同上 | 中心距離を固定しない噛み合い述語。標準中心距離でも作用中心距離でも使える |
 
 ### 公差モデル
 
@@ -120,6 +121,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `workingCenterDistance_eq_standard` | 同上 | 転位量の和が 0 なら `a_w = a₀` |
 | `standardCenterDistance_le_workingCenterDistance` | 同上 | 正の転位和は中心距離を広げる |
 | `radialGap_shifted` | `Theorems/AngleShiftMesh.lean` | **頂隙は転位量によらず `0.25 m`** |
+| `meshesAt_shifted` | 同上 | 作用中心距離で噛み合う（中心距離を固定しない述語） |
 | `noCoreOverlap_shifted` | 同上 | 作用中心距離での領域レベル非干渉 |
 | `fullGearOutline_disjoint_rootCore_shifted` | 同上 | 外郭と相手の芯が交わらない |
 | `shiftedPair_withAddendumShortening` | 同上 | 標準の歯先詰めで整合したペアを構成 |
