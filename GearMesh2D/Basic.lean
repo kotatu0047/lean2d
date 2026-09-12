@@ -11,12 +11,14 @@ import GearMesh2D.Geometry.Involute
 import GearMesh2D.Geometry.GearProfile
 import GearMesh2D.Geometry.CircularArc
 import GearMesh2D.Geometry.ClosedTooth
+import GearMesh2D.Geometry.OutlineBounds
 import GearMesh2D.Tolerance.Deviation
 import GearMesh2D.Tolerance.Clearance
 import GearMesh2D.Tolerance.Hausdorff
 import GearMesh2D.Meshing.CenterDistance
 import GearMesh2D.Meshing.Interference
 import GearMesh2D.Meshing.Meshes
+import GearMesh2D.Meshing.Region
 import GearMesh2D.Meshing.Contact
 import GearMesh2D.Meshing.Transmission
 import GearMesh2D.Meshing.Kinematics
@@ -26,6 +28,7 @@ import GearMesh2D.Theorems.TransmissionMesh
 import GearMesh2D.Theorems.ClosedToothMesh
 import GearMesh2D.Theorems.StandardGearMesh
 import GearMesh2D.Theorems.ProfileShiftMesh
+import GearMesh2D.Theorems.RegionMesh
 
 /-!
 # GearMesh2D 集約モジュール

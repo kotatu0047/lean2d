@@ -66,6 +66,19 @@ theorem cos_pressureAngle20_ge_three_quarters :
     exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
   linarith [cos_pressureAngle20_gt_sqrt3_div_two]
 
+/-- `cos(π/9) ≥ 15/16 = 0.9375`。
+
+`1 - x²/2 ≤ cos x`（Mathlib）と `π < 3.1416` から。歯底円が基円の内側に
+あること（`r_d ≤ r_b`）を示すのに使う。 -/
+theorem cos_pressureAngle20_ge_fifteen_sixteenths :
+    (15 / 16 : ℝ) ≤ Real.cos pressureAngle20 := by
+  have hlow := Real.one_sub_sq_div_two_le_cos (x := pressureAngle20)
+  have hpi : Real.pi < 3.1416 := Real.pi_lt_d4
+  have hsq : pressureAngle20 ^ 2 ≤ 0.1225 := by
+    unfold pressureAngle20
+    nlinarith [Real.pi_pos, hpi]
+  linarith
+
 /-- `gear20` の involute パラメータ上限は `π/2` 未満（一般定理の具体化）。 -/
 theorem gear20_involuteTMax_lt_pi_div_two :
     GearProfile.involuteTMax gear20 < Real.pi / 2 :=
