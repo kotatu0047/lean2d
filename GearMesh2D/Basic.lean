@@ -6,8 +6,10 @@ Authors: GearMesh2D contributors
 
 import GearMesh2D.Basic.Real
 import GearMesh2D.Basic.Curve2D
+import GearMesh2D.Basic.ArcLength
 import GearMesh2D.Geometry.Transform
 import GearMesh2D.Geometry.Involute
+import GearMesh2D.Geometry.InvoluteArcLength
 import GearMesh2D.Geometry.InvoluteFunction
 import GearMesh2D.Geometry.GearProfile
 import GearMesh2D.Geometry.CircularArc

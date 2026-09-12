@@ -28,7 +28,7 @@
 
 ```
 GearMesh2D/
-├── Basic/          -- ℝ² 距離、パラメータ曲線
+├── Basic/          -- ℝ² 距離、パラメータ曲線、弧長
 ├── Geometry/       -- involute、歯車プロファイル、円弧、閉曲線歯廓、
 │                      歯廓の半径範囲、involute 関数、SE(2)
 ├── Tolerance/      -- within_tolerance、Hausdorff 公差、クリアランス
@@ -103,6 +103,16 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `fullGearOutline_image_subset_tipEnvelope` | 同上 | 全歯外郭は歯頂包絡に含まれる |
 | `fullGearOutline_disjoint_rootCore` | 同上 | **一方の外郭が他方の芯と点集合として交わらない** |
 | `noTipInterference_of_radialGap` | `Meshing/Interference.lean` | 旧・和形式の条件が各方向の条件から従う |
+
+### 弧長
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `ParamCurve.arcLength` | `Basic/ArcLength.lean` | 弧長を全変動 `eVariationOn` で定義（微分可能性を仮定しない） |
+| `edist_le_arcLength` | 同上 | 弦は弧より短い |
+| `arcLength_split` | 同上 | 弧長は分割に対して加法的 |
+| `norm_involuteVelocity` | `Geometry/InvoluteArcLength.lean` | involute の速さは `r_b \|t\|`（巻き出した糸の長さ） |
+| `involute_arcLength` | 同上 | **involute の弧長は `r_b T² / 2`** |
 
 ### 公差モデル
 

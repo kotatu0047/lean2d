@@ -153,10 +153,12 @@ lean2d/
 ├── GearMesh2D/
 │   ├── Basic/
 │   │   ├── Real.lean              -- 距離、mkPoint、norm 補題
-│   │   └── Curve2D.lean           -- ParamCurve、curveWithinTolerance
+│   │   ├── Curve2D.lean           -- ParamCurve、curveWithinTolerance
+│   │   └── ArcLength.lean         -- 弧長（全変動）
 │   ├── Geometry/
 │   │   ├── Involute.lean          -- involute 曲線
 │   │   ├── InvoluteFunction.lean  -- inv α = tan α - α、作用圧力角・作用中心距離
+│   │   ├── InvoluteArcLength.lean -- involute の速さと弧長 r_b T²/2
 │   │   ├── GearProfile.lean       -- GearProfile 構造体、転位、involuteTMax の一般評価
 │   │   ├── CircularArc.lean       -- 円弧区間
 │   │   ├── ClosedTooth.lean       -- 閉曲線 1 歯分・全歯外郭・C⁰ 連続
@@ -226,7 +228,7 @@ GearMesh2D/
 - [ ] 内積の明示定義（Mathlib 経由で十分なため未実装）
 - [x] SE(2) 剛体変換の定義（`Transform.lean`、`Kinematics.lean` で運動学に使用）
 - [x] パラメータ曲線 `γ : ℝ → ℝ²` の基本操作
-- [ ] 弧長（`Curve2D.lean` に未実装）
+- [x] 弧長（`Basic/ArcLength.lean`、全変動 `eVariationOn` による定義）
 
 ### Phase 1: ノミナル歯車
 
@@ -408,7 +410,6 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 |---|---|
 | 歯面どうしの接触判定 | かみあい率は `ContactRatio.lean` で扱い、`ε ≥ 1` から接触の連続性を導いた。ただし接触点が作用線上を等速で動くことは区間モデルの仮定であって、歯廓の幾何からの導出ではない。歯面どうしの実際の接触点計算（共役曲線の解）は未対応 |
 | 実測歯厚 | `curveToothThicknessBudget = 2L` は現状 **定義** であって、歯廓の偏差からの導出ではない |
-| 弧長 | `Curve2D.lean` に未実装 |
 | 3D 化 | 下記「3D への拡張パス」を参照 |
 
 ## 次のアクション（完了済み）
