@@ -3,7 +3,7 @@ version = "0.1.0"
 keywords = ["math"]
 license = "Apache-2.0"
 licenseFiles = ["LICENSE"]
-defaultTargets = ["GearMesh2D"]
+defaultTargets = ["GearMesh2D", "GearMesh2DTest"]
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -18,3 +18,6 @@ rev = "v4.34.0-rc2"
 
 [[lean_lib]]
 name = "GearMesh2D"
+
+[[lean_lib]]
+name = "GearMesh2DTest"

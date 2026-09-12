@@ -180,6 +180,8 @@ lean2d/
 │       ├── StandardGearMesh.lean  -- 任意歯数の一般定理、mkStandard セクション
 │       ├── ProfileShiftMesh.lean  -- 転位歯車（転位量の和が 0）
 │       └── RegionMesh.lean        -- 領域レベル非干渉の具体例
+├── GearMesh2DTest/
+│   └── NoSorry.lean               -- sorry 不在のビルド時検査
 ├── LICENSE
 └── README.md
 ```

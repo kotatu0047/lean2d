@@ -169,9 +169,12 @@ theorem rootGapArc_norm (g : GearProfile) (hd0 : 0 ≤ dedendumRadius g) (u : �
 
 /-- **1 歯分の閉曲線歯廓は歯頂円の内側に収まる。**
 
-`Meshing/Region.lean` の `tipEnvelope` が実際に歯廓を囲むことの根拠。 -/
+`Meshing/Region.lean` の `tipEnvelope` が実際に歯廓を囲むことの根拠。
+
+`s ≤ 4` は定義域を表す仮定で、証明には使わない（`s > 3` は歯底溝アークに
+落ちて半径 `r_d` になるため）。 -/
 theorem closedTooth_norm_le (g : GearProfile) (h : ClosedToothHypotheses g)
-    (hd0 : 0 ≤ dedendumRadius g) {s : ℝ} (hs0 : 0 ≤ s) (hs4 : s ≤ 4) :
+    (hd0 : 0 ≤ dedendumRadius g) {s : ℝ} (hs0 : 0 ≤ s) (_hs4 : s ≤ 4) :
     ‖(closedToothCurve g).γ s‖ ≤ addendumRadius g := by
   have hd := (addendumRadius_gt_dedendumRadius g).le
   have hu : (s - 0) / (4 - 0) * 4 = s := by ring
@@ -186,7 +189,7 @@ theorem closedTooth_norm_le (g : GearProfile) (h : ClosedToothHypotheses g)
 /-- 歯廓は歯底円の外側にも収まる（基円が歯底円の外にある場合）。 -/
 theorem closedTooth_norm_ge (g : GearProfile) (h : ClosedToothHypotheses g)
     (hd0 : 0 ≤ dedendumRadius g) (hdb : dedendumRadius g ≤ baseRadius g)
-    {s : ℝ} (hs0 : 0 ≤ s) (hs4 : s ≤ 4) :
+    {s : ℝ} (hs0 : 0 ≤ s) (_hs4 : s ≤ 4) :
     dedendumRadius g ≤ ‖(closedToothCurve g).γ s‖ := by
   have hd := (addendumRadius_gt_dedendumRadius g).le
   have hu : (s - 0) / (4 - 0) * 4 = s := by ring

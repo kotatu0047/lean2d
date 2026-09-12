@@ -85,7 +85,8 @@ theorem involutePoint_eq_circularArcPoint (r_b t : ℝ) (hr : 0 < r_b)
       circularArcPoint (r_b * Real.sqrt (1 + t ^ 2)) (Real.arctan (y / x)) := by
     rw [circularArcPoint_arctan (r_b * Real.sqrt (1 + t ^ 2)) x y hx']
     ext i
-    fin_cases i <;> simp [mkPoint] <;> field_simp <;> rw [hsqrt] <;> ring
+    fin_cases i <;> simp [mkPoint] <;> field_simp <;> rw [hsqrt]
+    ring
   rw [hpt]
   trans circularArcPoint (r_b * Real.sqrt (1 + t ^ 2)) (Real.arctan (y / x))
   · exact hmain

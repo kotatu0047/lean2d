@@ -34,6 +34,8 @@ GearMesh2D/
 ├── Tolerance/      -- within_tolerance、Hausdorff 公差、クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、伝達比、運動学
 └── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/領域の各定理
+
+GearMesh2DTest/     -- sorry 不在のビルド時検査
 ```
 
 ## ビルド
@@ -41,6 +43,10 @@ GearMesh2D/
 ```bash
 lake build
 ```
+
+`lake build` は本体に加えて `GearMesh2DTest` も検査する。これは `GearMesh2D`
+名前空間のすべての宣言について `sorryAx` への依存がないことを確認するもので、
+`sorry` が混入するとビルドが失敗する。
 
 WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL: Reopen Folder in WSL`）で開くこと。
 

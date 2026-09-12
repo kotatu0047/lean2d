@@ -156,7 +156,8 @@ theorem mirrorInvolutePoint_eq_circularArc (r_b t : ℝ) (hr : 0 < r_b)
       simp [circularArcPoint, mkPoint]
     _ = circularArcPoint r (-φ) := by
       unfold circularArcPoint
-      ext i <;> fin_cases i <;> simp [mkPoint, Real.cos_neg, Real.sin_neg]
+      ext i
+      fin_cases i <;> simp [mkPoint, Real.cos_neg, Real.sin_neg]
 
 /-- 閉曲線歯廓の連続性に必要な仮定。 -/
 structure ClosedToothHypotheses (g : GearProfile) : Prop where
