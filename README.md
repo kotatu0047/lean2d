@@ -122,6 +122,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `standardCenterDistance_le_workingCenterDistance` | 同上 | 正の転位和は中心距離を広げる |
 | `radialGap_shifted` | `Theorems/AngleShiftMesh.lean` | **頂隙は転位量によらず `0.25 m`** |
 | `meshesAt_shifted` | 同上 | 作用中心距離で噛み合う（中心距離を固定しない述語） |
+| `noTipInterference_working_iff` | 同上 | 作用中心距離では従来の和の条件が `y ≤ 1/2` と同値。角度転位で `MeshesAt` が要る理由 |
 | `noCoreOverlap_shifted` | 同上 | 作用中心距離での領域レベル非干渉 |
 | `fullGearOutline_disjoint_rootCore_shifted` | 同上 | 外郭と相手の芯が交わらない |
 | `shiftedPair_withAddendumShortening` | 同上 | 標準の歯先詰めで整合したペアを構成 |

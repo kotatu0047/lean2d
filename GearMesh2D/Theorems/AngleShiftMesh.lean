@@ -153,6 +153,30 @@ theorem meshesAt_shifted (g₁ g₂ : GearProfile) (αw : ℝ) (h : ShiftedPair 
   have hgap₂ := radialGap_shifted' g₁ g₂ αw h h₂ h₃
   exact ⟨by rw [hgap₁]; linarith [g₁.module_pos], by rw [hgap₂]; linarith [g₁.module_pos]⟩
 
+/-! ## なぜ `noTipInterference` では足りないか -/
+
+/-- **作用中心距離では `noTipInterference` は `y ≤ 1/2` と同値になる。**
+
+`noTipInterference` は歯頂-歯根の隙間の **和** に関する条件で、その閾値は
+`a + a₀` である。中心距離が `a₀` のときは各方向の条件の和（`2a`）と一致するが、
+`a_w > a₀` では閾値のほうが小さくなるため、両方向とも頂隙 `0.25 m` を
+確保している正常なペアでも `y > 1/2` なら成り立たなくなる。
+
+角度転位で `MeshesAt`（各方向を個別に要求）を使うのはこのため。 -/
+theorem noTipInterference_working_iff (g₁ g₂ : GearProfile) (αw : ℝ)
+    (h : ShiftedPair g₁ g₂ αw)
+    (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
+    (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
+    noTipInterference g₁ g₂ (workingCenterDistance g₁ g₂ αw) ↔
+      centerDistanceIncrement g₁ g₂ αw ≤ 1 / 2 := by
+  have hm0 : (0 : ℝ) < g₁.module := g₁.module_pos
+  have hp := pitchRadius_add g₁ g₂ h.module_eq
+  have hy := module_mul_centerDistanceIncrement g₁ g₂ αw
+  unfold noTipInterference standardDedendumDepth addendumRadius
+  rw [h₁, h₂, h₃, h₄, h.shortening₁, h.shortening₂, ← h.module_eq]
+  unfold addendumShorteningFactor
+  constructor <;> intro hcond <;> nlinarith [hp, hy, hm0, hcond]
+
 /-! ## 作用ピッチ円と伝達比 -/
 
 /-- 作用ピッチ円半径 `r_w = r_p cos α / cos α_w`。 -/

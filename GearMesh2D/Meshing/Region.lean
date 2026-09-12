@@ -209,9 +209,18 @@ theorem noTipInterference_of_radialGap (g₁ g₂ : GearProfile) (a : ℝ)
 （公差 0 の許容範囲）ため、角度転位の作用中心距離 `a_w ≠ a₀` では使えない。
 ここでは頂隙が両方向とも非負であることを噛み合いの条件とする述語を用意する。
 
-`noTipInterference` が 2 方向の隙間の **和** に関する条件なのに対し、
-`MeshesAt` は各方向を個別に要求するので真に強い。中心距離が `a₀` を超えると
-和の条件は緩くなりすぎるため、角度転位では `MeshesAt` のほうが適切。 -/
+`noTipInterference` が 2 方向の隙間の **和** に関する条件（閾値 `a + a₀`）
+なのに対し、`MeshesAt` は各方向を個別に要求する。
+
+* `a = a₀` では和の条件の閾値 `2a₀` と一致するので、`MeshesAt` から
+  `noTipInterference` が従う（`MeshesAt.noTipInterference`）。
+* `a > a₀` では閾値 `a + a₀` のほうが `2a` より小さく、和の条件は **厳しく
+  なりすぎる**。両方向とも頂隙 `0.25 m` を確保した正常なペアでも成り立たなく
+  なることがあり、実際 `Theorems/AngleShiftMesh.lean` の角度転位の具体例
+  （`x = 0.3` ずつ、`y ≈ 0.563`）がそれに当たる
+  （`noTipInterference_working_iff` は `y ≤ 1/2` と同値であることを示す）。
+
+角度転位では `MeshesAt` を使うのはこのため。 -/
 
 /-- 中心距離 `a` で噛み合う（角度転位を含む一般版）。 -/
 def MeshesAt (g₁ g₂ : GearProfile) (a : ℝ) : Prop :=
