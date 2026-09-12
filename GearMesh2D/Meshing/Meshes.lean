@@ -4,10 +4,14 @@ import GearMesh2D.Meshing.Interference
 /-!
 # 噛み合い述語 `Meshes`
 
-マイルストーン 1: 中心距離条件 + 非干渉条件。
+歯頂円と相手の歯底円の隙間（頂隙）が両方向とも非負であることを噛み合いの
+条件とする。中心距離を標準中心距離に固定しないので、標準歯・高さ転位の
+`a₀` でも角度転位の作用中心距離 `a_w` でも同じ述語で扱える。
 -/
 
 namespace GearMesh2D
+
+open GearProfile
 
 /-- 標準設計パラメータが有効範囲内にある。
 
@@ -36,18 +40,55 @@ structure standard_design (g₁ g₂ : GearProfile) : Prop where
   /-- 歯車 2 に歯末のたけ減少はない。 -/
   addendumShortening₂ : g₂.addendumShortening = 0
 
-/-- 2 歯車が中心距離 `a` で噛み合う（プロトタイプ版）。 -/
-def Meshes (g₁ g₂ : GearProfile) (a : ℝ) : Prop :=
-  centerDistanceInRange a (GearProfile.standardCenterDistanceBounds g₁ g₂ 0 (by norm_num)) ∧
-  noTipInterference g₁ g₂ a
+/-- 2 歯車が中心距離 `a` で噛み合う。
 
-/-- 公差付きプロファイルが中心距離 `a` で噛み合う。 -/
+歯頂円と相手の歯底円の隙間が **両方向とも** 非負であること。中心距離を
+標準中心距離に固定しないので、角度転位の作用中心距離 `a_w` でも使える。
+
+以前は「中心距離が標準値と一致」かつ `noTipInterference`（歯頂-歯根の隙間の
+**和** についての条件）だったが、和の条件は中心距離が標準値を超えると
+厳しくなりすぎる（`noTipInterference_working_iff` を参照）。各方向を個別に
+要求するこの形が幾何的に正しい。 -/
+def Meshes (g₁ g₂ : GearProfile) (a : ℝ) : Prop :=
+  0 ≤ radialGap g₁ g₂ a ∧ 0 ≤ radialGap g₂ g₁ a
+
+theorem Meshes.symm {g₁ g₂ : GearProfile} {a : ℝ} (h : Meshes g₁ g₂ a) : Meshes g₂ g₁ a :=
+  ⟨h.2, h.1⟩
+
+/-- 中心距離がピッチ半径の和を超えなければ、`Meshes` から `noTipInterference` が従う。 -/
+theorem Meshes.noTipInterference {g₁ g₂ : GearProfile} {a : ℝ} (h : Meshes g₁ g₂ a)
+    (ha : a ≤ pitchRadius g₁ + pitchRadius g₂) : GearMesh2D.noTipInterference g₁ g₂ a :=
+  noTipInterference_of_radialGap g₁ g₂ a ha h.1 h.2
+
+/-- 標準歯ペアは標準中心距離で噛み合う。 -/
+theorem meshes_standard (g₁ g₂ : GearProfile)
+    (hm : g₁.module = g₂.module)
+    (hx : g₁.profileShift + g₂.profileShift = 0)
+    (hΔ₁ : g₁.addendumShortening = 0) (hΔ₂ : g₂.addendumShortening = 0)
+    (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
+    (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
+    Meshes g₁ g₂ (standardCenterDistance g₁ g₂) := by
+  have hgap₁ := radialGap_standard g₁ g₂ hm hx hΔ₁ h₁ h₄
+  have hgap₂ := radialGap_standard' g₁ g₂ hm hx hΔ₂ h₂ h₃
+  exact ⟨by rw [hgap₁]; linarith [g₁.module_pos], by rw [hgap₂]; linarith [g₁.module_pos]⟩
+
+/-- 中心距離が標準値 ± `δ` の範囲にあって噛み合う。 -/
 def MeshesWithTolerance (g₁ g₂ : GearProfile) (a : ℝ) (δ : ℝ) (hδ : 0 ≤ δ) : Prop :=
   centerDistanceInRange a (GearProfile.standardCenterDistanceBounds g₁ g₂ δ hδ) ∧
-  noTipInterference g₁ g₂ a
+  Meshes g₁ g₂ a
 
-theorem Meshes_iff_MeshesWithTolerance_zero (g₁ g₂ : GearProfile) (a : ℝ) :
-    Meshes g₁ g₂ a ↔ MeshesWithTolerance g₁ g₂ a 0 (by norm_num) := by
-  simp [Meshes, MeshesWithTolerance, GearProfile.standardCenterDistanceBounds]
+theorem MeshesWithTolerance.meshes {g₁ g₂ : GearProfile} {a δ : ℝ} {hδ : 0 ≤ δ}
+    (h : MeshesWithTolerance g₁ g₂ a δ hδ) : Meshes g₁ g₂ a := h.2
+
+/-- 公差 0 の許容範囲は中心距離が標準値に一致することと同じ。 -/
+theorem meshesWithTolerance_zero_iff (g₁ g₂ : GearProfile) (a : ℝ) :
+    MeshesWithTolerance g₁ g₂ a 0 le_rfl ↔
+      a = standardCenterDistance g₁ g₂ ∧ Meshes g₁ g₂ a := by
+  unfold MeshesWithTolerance centerDistanceInRange GearProfile.standardCenterDistanceBounds
+  constructor
+  · rintro ⟨⟨h₁, h₂⟩, hm⟩
+    exact ⟨le_antisymm (by simpa using h₂) (by simpa using h₁), hm⟩
+  · rintro ⟨rfl, hm⟩
+    exact ⟨⟨by simp, by simp⟩, hm⟩
 
 end GearMesh2D

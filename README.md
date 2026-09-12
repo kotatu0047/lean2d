@@ -56,6 +56,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 
 | 定理 | ファイル | 内容 |
 |------|---------|------|
+| `Meshes` | `Meshing/Meshes.lean` | 噛み合いの定義。歯頂円と相手の歯底円の隙間が**両方向とも**非負。中心距離を固定しないので `a₀` でも `a_w` でも使える |
 | `nominal_meshes` | `Theorems/NominalMesh.lean` | ノミナル歯車ペアは標準中心距離で噛み合う |
 | `tolerance_implies_mesh` | `Theorems/ToleranceMesh.lean` | 公差 `L ≤ L_max` なら実形状も噛み合う |
 | `tolerance_implies_mesh_standard` | `Theorems/StandardGearMesh.lean` | 同、標準歯ペア向けに前提を整理した版 |
@@ -89,8 +90,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `radialGap_standard` | `Meshing/Region.lean` | 頂隙は `0.25 m` |
 | `fullGearOutline_image_subset_tipEnvelope` | 同上 | 全歯外郭は歯頂包絡に含まれる |
 | `fullGearOutline_disjoint_rootCore` | 同上 | **一方の外郭が他方の芯と点集合として交わらない** |
-| `noTipInterference_of_radialGap` | 同上 | 従来の半径条件が領域条件から従う |
-| `MeshesAt` / `meshesAt_standard` | 同上 | 中心距離を固定しない噛み合い述語。標準中心距離でも作用中心距離でも使える |
+| `noTipInterference_of_radialGap` | `Meshing/Interference.lean` | 旧・和形式の条件が各方向の条件から従う |
 
 ### 公差モデル
 
@@ -121,7 +121,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `workingCenterDistance_eq_standard` | 同上 | 転位量の和が 0 なら `a_w = a₀` |
 | `standardCenterDistance_le_workingCenterDistance` | 同上 | 正の転位和は中心距離を広げる |
 | `radialGap_shifted` | `Theorems/AngleShiftMesh.lean` | **頂隙は転位量によらず `0.25 m`** |
-| `meshesAt_shifted` | 同上 | 作用中心距離で噛み合う（中心距離を固定しない述語） |
+| `meshes_shifted` | 同上 | 作用中心距離で噛み合う |
 | `noTipInterference_working_iff` | 同上 | 作用中心距離では従来の和の条件が `y ≤ 1/2` と同値。角度転位で `MeshesAt` が要る理由 |
 | `noCoreOverlap_shifted` | 同上 | 作用中心距離での領域レベル非干渉 |
 | `fullGearOutline_disjoint_rootCore_shifted` | 同上 | 外郭と相手の芯が交わらない |
@@ -175,7 +175,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 |------|------|
 | 歯切り量 | 標準歯・高さ転位・角度転位に対応。角度転位では作用圧力角を仮定として受け取る（involute 関数の逆解は閉じた式で書けない） |
 | 形状誤差 | 法線方向偏差 + 歯頂/歯底オフセット |
-| 非干渉 | 歯頂包絡（歯頂円板）と相手の芯（歯底円板）の分離。歯面どうしの接触判定は未対応 |
+| 非干渉 | 各方向の頂隙が非負（`Meshes`）と、歯頂包絡と相手の芯の分離（`noCoreOverlap`）。歯面どうしの接触判定は未対応 |
 | 噛み合い | 中心距離 + 非干渉 |
 | 接触 | ピッチ円外接 + 共役ペア（簡略版） |
 | 伝達 | すべりなし条件から角速度比を導出。接触点の追跡は未対応 |

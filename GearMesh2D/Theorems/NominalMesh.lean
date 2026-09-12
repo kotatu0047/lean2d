@@ -13,10 +13,8 @@ theorem nominal_meshes (g₁ g₂ : GearProfile) (h : standard_design g₁ g₂)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
     Meshes g₁ g₂ (GearProfile.standardCenterDistance g₁ g₂) := by
-  constructor
-  · exact standard_center_distance_in_range g₁ g₂
-  · exact noTipInterference_standard g₁ g₂ h.module_eq h.profileShift_sum
-      h.addendumShortening₁ h.addendumShortening₂ h₁ h₂ h₃ h₄
+  exact meshes_standard g₁ g₂ h.module_eq h.profileShift_sum
+    h.addendumShortening₁ h.addendumShortening₂ h₁ h₂ h₃ h₄
 
 namespace Example
 

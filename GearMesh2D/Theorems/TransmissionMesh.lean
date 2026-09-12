@@ -18,15 +18,15 @@ theorem tolerance_preserves_transmission
     (hL₀ : 0 ≤ L)
     (h_L : L ≤ L_max g₁ g₂)
     (h_nom : correctTransmission g₁ g₂ (standardCenterDistance g₁ g₂))
-    (h_couple :
-      addendumRadius g₁' + addendumRadius g₂' - standardDedendumDepth g₁' -
-          standardDedendumDepth g₂' =
-        addendumRadius g₁ + addendumRadius g₂ - standardDedendumDepth g₁ -
-          standardDedendumDepth g₂) :
+    (h_couple₁ : addendumRadius g₁' + dedendumRadius g₂' =
+      addendumRadius g₁ + dedendumRadius g₂)
+    (h_couple₂ : addendumRadius g₂' + dedendumRadius g₁' =
+      addendumRadius g₂ + dedendumRadius g₁) :
     correctTransmission g₁' g₂' (actualCenterDistance g₁' g₂') := by
   rcases h_nom with ⟨h_contact, _⟩
   rcases h_contact with ⟨h_mesh, _, h_conj⟩
-  have h_mesh' := tolerance_implies_mesh g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ h_L h_mesh h_couple
+  have h_mesh' := tolerance_implies_mesh g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ h_L h_mesh
+    h_couple₁ h_couple₂
   have h_a : actualCenterDistance g₁' g₂' = standardCenterDistance g₁ g₂ :=
     actualCenterDistance_eq_standard h_tol1 h_tol2
   have hm₁ : g₁'.module = g₁.module := h_tol1.module_eq
@@ -82,6 +82,7 @@ theorem tolerance_preserves_transmission_gear20_gear40 :
   exact tolerance_preserves_transmission gear20 gear40 gear20_actual gear40_actual 0.1
     within_tolerance_gear20 within_tolerance_gear40 (by norm_num)
     (by rw [L_max_gear20_gear40]; norm_num) h_nom clearance_coupling_gear20_gear40
+    clearance_coupling_gear40_gear20
 
 /-- 半径オフセット付き実形状: `δ_a = 0.04`, `δ_d = -0.04`（クリアランス保存）。 -/
 noncomputable def gear20_offset : GearProfile :=
@@ -111,15 +112,16 @@ theorem within_tolerance_tooth_thickness_gear20_offset :
         GearProfile.designToothThickness gear20| ≤ 2 * 0.1 :=
   within_tolerance_tooth_thickness_offset_bound within_tolerance_gear20_offset
 
-/-- オフセット `δ_d = -δ_a` ならクリアランス保存。 -/
+/-- オフセット `δ_d = -δ_a` なら各方向の頂隙が保存される。
+
+歯頂円が `δ_a` 伸びた分、相手の歯底円が `δ_d = -δ_a` だけ縮むので
+`r_a + r_d` は変わらない。 -/
 theorem clearance_coupling_gear20_offset :
-    addendumRadius gear20_offset + addendumRadius gear20_offset
-      - standardDedendumDepth gear20_offset - standardDedendumDepth gear20_offset =
-      addendumRadius gear20 + addendumRadius gear20
-        - standardDedendumDepth gear20 - standardDedendumDepth gear20 := by
-  rw [clearance_coupling_iff]
-  exact clearanceSignature_preserved gear20 0.04 (-0.04)
-    gear20_addendumOffset gear20_dedendumOffset rfl (by norm_num [gear20])
+    addendumRadius gear20_offset + dedendumRadius gear20_offset =
+      addendumRadius gear20 + dedendumRadius gear20 := by
+  simp [gear20_offset, GearProfile.withShapeOffsets, addendumRadius, dedendumRadius,
+    GearProfile.pitchRadius, gear20]
+  ring
 
 theorem tolerance_preserves_transmission_gear20_offset :
     correctTransmission gear20_offset gear20_offset
@@ -128,6 +130,7 @@ theorem tolerance_preserves_transmission_gear20_offset :
   exact tolerance_preserves_transmission gear20 gear20 gear20_offset gear20_offset 0.1
     within_tolerance_gear20_offset within_tolerance_gear20_offset (by norm_num)
     (by rw [L_max_gear20]; norm_num) h_nom clearance_coupling_gear20_offset
+    clearance_coupling_gear20_offset
 
 end Example
 

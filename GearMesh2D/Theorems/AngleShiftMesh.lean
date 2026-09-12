@@ -141,14 +141,14 @@ theorem fullGearOutline_disjoint_rootCore_shifted (g₁ g₂ : GearProfile) (αw
   rw [hdist]
   linarith [g₁.module_pos]
 
-/-- **角度転位ペアは作用中心距離で噛み合う**（中心距離を固定しない `MeshesAt`）。
+/-- **角度転位ペアは作用中心距離で噛み合う**（中心距離を固定しない `Meshes`）。
 
 `Meshes` は標準中心距離に固定されているため使えないが、頂隙が両方向とも
-`0.25 m > 0` なので `MeshesAt` は成り立つ。 -/
-theorem meshesAt_shifted (g₁ g₂ : GearProfile) (αw : ℝ) (h : ShiftedPair g₁ g₂ αw)
+`0.25 m > 0` なので `Meshes` は成り立つ。 -/
+theorem meshes_shifted (g₁ g₂ : GearProfile) (αw : ℝ) (h : ShiftedPair g₁ g₂ αw)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
-    MeshesAt g₁ g₂ (workingCenterDistance g₁ g₂ αw) := by
+    Meshes g₁ g₂ (workingCenterDistance g₁ g₂ αw) := by
   have hgap₁ := radialGap_shifted g₁ g₂ αw h h₁ h₄
   have hgap₂ := radialGap_shifted' g₁ g₂ αw h h₂ h₃
   exact ⟨by rw [hgap₁]; linarith [g₁.module_pos], by rw [hgap₂]; linarith [g₁.module_pos]⟩
@@ -162,7 +162,7 @@ theorem meshesAt_shifted (g₁ g₂ : GearProfile) (αw : ℝ) (h : ShiftedPair 
 `a_w > a₀` では閾値のほうが小さくなるため、両方向とも頂隙 `0.25 m` を
 確保している正常なペアでも `y > 1/2` なら成り立たなくなる。
 
-角度転位で `MeshesAt`（各方向を個別に要求）を使うのはこのため。 -/
+角度転位で `Meshes`（各方向を個別に要求）を使うのはこのため。 -/
 theorem noTipInterference_working_iff (g₁ g₂ : GearProfile) (αw : ℝ)
     (h : ShiftedPair g₁ g₂ αw)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
@@ -398,17 +398,17 @@ theorem radialGap_x03 {αw : ℝ}
   norm_num [gear20_x03, gear20]
 
 /-- 具体例: 角度転位ペアが作用中心距離で噛み合う。 -/
-theorem meshesAt_x03 {αw : ℝ}
+theorem meshes_x03 {αw : ℝ}
     (hw : IsWorkingPressureAngle gear20_x03 gear40_x03 αw)
     (k₁ : gear20_x03.dedendumOffset - gear20_x03.addendumOffset <
       gear20_x03.module * (2.25 - addendumShorteningFactor gear20_x03 gear40_x03 αw))
     (k₂ : gear40_x03.dedendumOffset - gear40_x03.addendumOffset <
       gear40_x03.module * (2.25 - addendumShorteningFactor gear20_x03 gear40_x03 αw)) :
-    MeshesAt (gear20_x03.withAddendumShortening _ k₁)
+    Meshes (gear20_x03.withAddendumShortening _ k₁)
       (gear40_x03.withAddendumShortening _ k₂)
       (workingCenterDistance (gear20_x03.withAddendumShortening _ k₁)
         (gear40_x03.withAddendumShortening _ k₂) αw) :=
-  meshesAt_shifted _ _ αw
+  meshes_shifted _ _ αw
     (shiftedPair_withAddendumShortening gear20_x03 gear40_x03 rfl rfl hw k₁ k₂)
     rfl rfl rfl rfl
 

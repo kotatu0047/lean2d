@@ -119,6 +119,7 @@ within_tolerance(Γ_act, Γ_nom, L) :=
 
 2. **非干渉条件**  
    一方の歯の歯頂が、他方の歯根に食い込まない（外側境界同士が交差しない）。
+   現在の `Meshes` はこれを **各方向の頂隙** `a - (r_a + r_d) ≥ 0` として定義する。
 
 3. **接触条件（弱い版）**  
    ピッチ円上で速度が一致する方向に接触点が存在する（共役曲線の条件の簡略版）。
@@ -167,8 +168,8 @@ lean2d/
 │   │   └── Clearance.lean         -- クリアランス保存 ↔ h_couple
 │   ├── Meshing/
 │   │   ├── CenterDistance.lean
-│   │   ├── Interference.lean      -- noTipInterference、L_max、L_max_standard
-│   │   ├── Meshes.lean            -- Meshes、standard_design
+│   │   ├── Interference.lean      -- radialGap、L_max、旧 noTipInterference
+│   │   ├── Meshes.lean            -- Meshes（各方向の頂隙）、standard_design
 │   │   ├── Region.lean            -- rootCore / tipEnvelope、領域レベルの非干渉
 │   │   ├── Contact.lean           -- pitchPointContact（Phase 3）
 │   │   ├── Transmission.lean      -- angularVelocityRatio（Phase 3）
@@ -403,7 +404,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 
 | 項目 | 内容 |
 |---|---|
-| `Meshes` の位置づけ | 標準中心距離 `a₀` に固定された当初の述語。角度転位も含めて使える一般版は `MeshesAt`（頂隙が両方向とも非負）で、標準ペア・角度転位ペアの双方について証明済み。`Meshes` 自体を置き換えるかは未決 |
+| 歯面どうしの接触判定（再掲） | `Meshes` は歯頂円と歯底円の半径関係で噛み合いを判定する。回転に伴う歯の噛み合わせ（接触点の追跡、かみあい率）は未対応 |
 | 歯面どうしの接触判定 | 現在の非干渉は歯頂円板と歯底円板の分離。回転に伴う歯の噛み合わせ（接触点の追跡、かみあい率）は未対応 |
 | 実測歯厚 | `curveToothThicknessBudget = 2L` は現状 **定義** であって、歯廓の偏差からの導出ではない |
 | 弧長 | `Curve2D.lean` に未実装 |

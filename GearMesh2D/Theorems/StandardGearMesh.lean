@@ -20,30 +20,30 @@ namespace GearMesh2D
 
 open GearProfile
 
-/-! ## 公差下でのクリアランス保存
+/-! ## 公差下での頂隙の保存
 
-半径偏差が `δ_d = -δ_a`（歯頂が伸びた分だけ歯底も深くなる）なら、
-歯頂-歯底のクリアランス収支は偏差の大きさによらず保存される。 -/
+各方向の頂隙 `a - (r_a + r_d)` が保存されるのは、一方の歯頂偏差と他方の歯底
+偏差が打ち消し合うとき。歯頂が `δ` 伸びた分だけ相手の歯底が `δ` 深くなる、
+という組み合わせに当たる。 -/
 
-/-- 半径偏差が互いに逆符号なら、`tolerance_implies_mesh` の結合条件が自動的に成り立つ。 -/
-theorem clearance_coupling_of_opposite_offsets
+/-- 交差する偏差が逆符号なら、両方向の頂隙が保存される。 -/
+theorem clearance_coupling_of_cross_offsets
     (g₁ g₂ g₁' g₂' : GearProfile) (L : ℝ)
     (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
     (ha₁ : g₁.addendumOffset = 0) (hd₁ : g₁.dedendumOffset = 0)
     (ha₂ : g₂.addendumOffset = 0) (hd₂ : g₂.dedendumOffset = 0)
-    (hopp1 : g₁'.dedendumOffset = -g₁'.addendumOffset)
-    (hopp2 : g₂'.dedendumOffset = -g₂'.addendumOffset) :
-    addendumRadius g₁' + addendumRadius g₂' -
-        standardDedendumDepth g₁' - standardDedendumDepth g₂' =
-      addendumRadius g₁ + addendumRadius g₂ -
-        standardDedendumDepth g₁ - standardDedendumDepth g₂ := by
+    (hcross₁ : g₂'.dedendumOffset = -g₁'.addendumOffset)
+    (hcross₂ : g₁'.dedendumOffset = -g₂'.addendumOffset) :
+    addendumRadius g₁' + dedendumRadius g₂' = addendumRadius g₁ + dedendumRadius g₂ ∧
+      addendumRadius g₂' + dedendumRadius g₁' = addendumRadius g₂ + dedendumRadius g₁ := by
   rcases h_tol1 with ⟨hm₁, hz₁, _, hx₁, hΔ₁, _, _, _⟩
   rcases h_tol2 with ⟨hm₂, hz₂, _, hx₂, hΔ₂, _, _, _⟩
   have hp₁ : pitchRadius g₁' = pitchRadius g₁ := by simp [pitchRadius, hm₁, hz₁]
   have hp₂ : pitchRadius g₂' = pitchRadius g₂ := by simp [pitchRadius, hm₂, hz₂]
-  unfold addendumRadius standardDedendumDepth
-  rw [ha₁, hd₁, ha₂, hd₂, hopp1, hopp2, hp₁, hp₂, hm₁, hm₂, hx₁, hx₂, hΔ₁, hΔ₂]
-  ring
+  constructor <;>
+    · unfold addendumRadius dedendumRadius
+      simp only [ha₁, hd₁, ha₂, hd₂, hcross₁, hcross₂, hp₁, hp₂, hm₁, hm₂, hx₁, hx₂, hΔ₁, hΔ₂]
+      ring
 
 /-! ## 標準歯ペアの主定理（任意歯数） -/
 
@@ -58,8 +58,8 @@ theorem tolerance_implies_mesh_standard
     (ha₁ : g₁.addendumOffset = 0) (hd₁ : g₁.dedendumOffset = 0)
     (ha₂ : g₂.addendumOffset = 0) (hd₂ : g₂.dedendumOffset = 0)
     (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
-    (hopp1 : g₁'.dedendumOffset = -g₁'.addendumOffset)
-    (hopp2 : g₂'.dedendumOffset = -g₂'.addendumOffset)
+    (hcross₁ : g₂'.dedendumOffset = -g₁'.addendumOffset)
+    (hcross₂ : g₁'.dedendumOffset = -g₂'.addendumOffset)
     (hL₀ : 0 ≤ L) (hL : L ≤ g₁.module / 4) :
     Meshes g₁' g₂' (actualCenterDistance g₁' g₂') := by
   have hm : g₁.module = g₂.module := hdesign.module_eq
@@ -68,8 +68,10 @@ theorem tolerance_implies_mesh_standard
       hdesign.addendumShortening₂ ha₁ hd₁ ha₂ hd₂]; exact hL
   exact tolerance_implies_mesh g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ hLmax
     (nominal_meshes g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
-    (clearance_coupling_of_opposite_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
-      ha₁ hd₁ ha₂ hd₂ hopp1 hopp2)
+    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+      ha₁ hd₁ ha₂ hd₂ hcross₁ hcross₂).1
+    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+      ha₁ hd₁ ha₂ hd₂ hcross₁ hcross₂).2
 
 /-- 任意歯数の標準歯車ペアに対する伝達比保存定理。 -/
 theorem tolerance_preserves_transmission_standard
@@ -78,8 +80,8 @@ theorem tolerance_preserves_transmission_standard
     (ha₁ : g₁.addendumOffset = 0) (hd₁ : g₁.dedendumOffset = 0)
     (ha₂ : g₂.addendumOffset = 0) (hd₂ : g₂.dedendumOffset = 0)
     (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
-    (hopp1 : g₁'.dedendumOffset = -g₁'.addendumOffset)
-    (hopp2 : g₂'.dedendumOffset = -g₂'.addendumOffset)
+    (hcross₁ : g₂'.dedendumOffset = -g₁'.addendumOffset)
+    (hcross₂ : g₁'.dedendumOffset = -g₂'.addendumOffset)
     (hL₀ : 0 ≤ L) (hL : L ≤ g₁.module / 4) :
     correctTransmission g₁' g₂' (actualCenterDistance g₁' g₂') := by
   have hm : g₁.module = g₂.module := hdesign.module_eq
@@ -88,8 +90,10 @@ theorem tolerance_preserves_transmission_standard
       hdesign.addendumShortening₂ ha₁ hd₁ ha₂ hd₂]; exact hL
   exact tolerance_preserves_transmission g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ hLmax
     (correctTransmission_standard g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
-    (clearance_coupling_of_opposite_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
-      ha₁ hd₁ ha₂ hd₂ hopp1 hopp2)
+    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+      ha₁ hd₁ ha₂ hd₂ hcross₁ hcross₂).1
+    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+      ha₁ hd₁ ha₂ hd₂ hcross₁ hcross₂).2
 
 /-! ## 運動学を含む伝達条件の公差保存 -/
 
@@ -102,14 +106,13 @@ theorem tolerance_preserves_kinematicTransmission
     (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
     (hL₀ : 0 ≤ L) (h_L : L ≤ L_max g₁ g₂)
     (h_nom : kinematicTransmission g₁ g₂ (standardCenterDistance g₁ g₂))
-    (h_couple :
-      addendumRadius g₁' + addendumRadius g₂' - standardDedendumDepth g₁' -
-          standardDedendumDepth g₂' =
-        addendumRadius g₁ + addendumRadius g₂ - standardDedendumDepth g₁ -
-          standardDedendumDepth g₂) :
+    (h_couple₁ : addendumRadius g₁' + dedendumRadius g₂' =
+      addendumRadius g₁ + dedendumRadius g₂)
+    (h_couple₂ : addendumRadius g₂' + dedendumRadius g₁' =
+      addendumRadius g₂ + dedendumRadius g₁) :
     kinematicTransmission g₁' g₂' (actualCenterDistance g₁' g₂') := by
   refine ⟨tolerance_preserves_transmission g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ h_L h_nom.1
-    h_couple, ?_⟩
+    h_couple₁ h_couple₂, ?_⟩
   intro ω₁ ω₂ hroll hω₂
   have hz₁ : g₁'.teeth = g₁.teeth := h_tol1.teeth_eq
   have hz₂ : g₂'.teeth = g₂.teeth := h_tol2.teeth_eq
@@ -129,8 +132,8 @@ theorem tolerance_preserves_kinematicTransmission_standard
     (ha₁ : g₁.addendumOffset = 0) (hd₁ : g₁.dedendumOffset = 0)
     (ha₂ : g₂.addendumOffset = 0) (hd₂ : g₂.dedendumOffset = 0)
     (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
-    (hopp1 : g₁'.dedendumOffset = -g₁'.addendumOffset)
-    (hopp2 : g₂'.dedendumOffset = -g₂'.addendumOffset)
+    (hcross₁ : g₂'.dedendumOffset = -g₁'.addendumOffset)
+    (hcross₂ : g₁'.dedendumOffset = -g₂'.addendumOffset)
     (hL₀ : 0 ≤ L) (hL : L ≤ g₁.module / 4) :
     kinematicTransmission g₁' g₂' (actualCenterDistance g₁' g₂') := by
   have hm : g₁.module = g₂.module := hdesign.module_eq
@@ -139,8 +142,10 @@ theorem tolerance_preserves_kinematicTransmission_standard
       hdesign.addendumShortening₂ ha₁ hd₁ ha₂ hd₂]; exact hL
   exact tolerance_preserves_kinematicTransmission g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ hLmax
     (kinematicTransmission_standard g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
-    (clearance_coupling_of_opposite_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
-      ha₁ hd₁ ha₂ hd₂ hopp1 hopp2)
+    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+      ha₁ hd₁ ha₂ hd₂ hcross₁ hcross₂).1
+    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+      ha₁ hd₁ ha₂ hd₂ hcross₁ hcross₂).2
 
 /-! ## `mkStandard` による任意パラメータの歯車
 
