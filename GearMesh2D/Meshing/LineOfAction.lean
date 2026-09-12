@@ -43,6 +43,12 @@ theorem rotatePoint_smul (θ c : ℝ) (p : Point2D) :
   ext i
   fin_cases i <;> simp [mkPoint] <;> ring
 
+theorem rotatePoint_add (θ : ℝ) (p q : Point2D) :
+    rotatePoint θ (p + q) = rotatePoint θ p + rotatePoint θ q := by
+  unfold rotatePoint RigidTransform.rotation RigidTransform.apply RigidTransform.origin
+  ext i
+  fin_cases i <;> simp [mkPoint] <;> ring
+
 /-- 回転で基円上の接点は `F(t + θ)` に移る。 -/
 theorem rotatePoint_involuteNormalFoot (r_b θ t : ℝ) :
     rotatePoint θ (involuteNormalFoot r_b t) = involuteNormalFoot r_b (t + θ) := by
@@ -56,6 +62,26 @@ theorem rotatePoint_involuteNormalDir (θ t : ℝ) :
     RigidTransform.origin
   ext i
   fin_cases i <;> simp [mkPoint, Real.cos_add, Real.sin_add] <;> ring
+
+/-- `rotate θ (F + c • n)` の分解。 -/
+theorem rotatePoint_add_smul (θ c : ℝ) (F n : Point2D) :
+    rotatePoint θ (F + c • n) = rotatePoint θ F + c • rotatePoint θ n := by
+  rw [rotatePoint_add, rotatePoint_smul]
+
+/-- 鏡像 involute は接点 `F(-t)` から法線方向に `r_b t` 進んだ位置。 -/
+theorem mirrorInvolutePoint_eq_foot (r_b t : ℝ) :
+    mirrorInvolutePoint r_b t =
+      involuteNormalFoot r_b (-t) + (r_b * t) • involuteNormalDir (-t) := by
+  unfold mirrorInvolutePoint involutePoint involuteNormalFoot involuteNormalDir circularArcPoint
+  ext i
+  fin_cases i <;> simp [mkPoint, Real.cos_neg, Real.sin_neg] <;> ring
+
+/-- **回転した鏡像 involute 点は、接点 `F(-t+θ)` から法線方向に `r_b t` 進んだ位置。** -/
+theorem rotatePoint_mirrorInvolutePoint_eq (r_b θ t : ℝ) :
+    rotatePoint θ (mirrorInvolutePoint r_b t) =
+      involuteNormalFoot r_b (-t + θ) + (r_b * t) • involuteNormalDir (-t + θ) := by
+  rw [mirrorInvolutePoint_eq_foot, rotatePoint_add_smul, rotatePoint_involuteNormalFoot,
+    rotatePoint_involuteNormalDir]
 
 /-- **回転した involute 点は、接点から法線方向に `r_b t` 戻った位置。** -/
 theorem rotatePoint_involutePoint_eq (r_b θ t : ℝ) :
@@ -178,12 +204,14 @@ theorem infDist_center₂_lineOfAction (r₁ r₂ a αw : ℝ) (h₂ : 0 ≤ r�
 involute のパラメータ `t` と回転角 `θ` が `t + θ = -α_w` を満たすとき、法線の接点は
 基円上の固定点になり、法線は作用線に一致する。 -/
 
-/-- 回転角 `θ` で法線が作用線に一致する involute パラメータ。 -/
-noncomputable def contactParam (αw θ : ℝ) : ℝ := -αw - θ
+/-- 回転角 `θ` で法線が作用線に一致するフランクのパラメータ。
+
+歯廓の右フランク（`rightFlankγ`）と同じ鏡像 involute を使う。 -/
+noncomputable def contactParam (αw θ : ℝ) : ℝ := αw + θ
 
 /-- 歯車 1 側の接触点。 -/
 noncomputable def contactPoint (r₁ αw θ : ℝ) : Point2D :=
-  rotatePoint θ (involutePoint r₁ (contactParam αw θ))
+  rotatePoint θ (mirrorInvolutePoint r₁ (contactParam αw θ))
 
 /-- 接触点の作用線上の位置（接点 `F₁` から測る）。 -/
 noncomputable def contactPos (r₁ αw θ : ℝ) : ℝ := r₁ * (αw + θ)
@@ -193,8 +221,7 @@ theorem contactPoint_eq (r₁ αw θ : ℝ) :
     contactPoint r₁ αw θ =
       lineOfActionFoot₁ r₁ αw + contactPos r₁ αw θ • lineOfActionDir αw := by
   unfold contactPoint contactParam contactPos lineOfActionFoot₁ lineOfActionDir
-  rw [rotatePoint_involutePoint_eq, show -αw - θ + θ = -αw by ring]
-  module
+  rw [rotatePoint_mirrorInvolutePoint_eq, show -(αw + θ) + θ = -αw by ring]
 
 theorem contactPoint_mem_lineOfAction (r₁ αw θ : ℝ) :
     contactPoint r₁ αw θ ∈ lineOfAction r₁ αw :=
@@ -224,11 +251,11 @@ theorem contactPos_add_toothPitchAngle (g : GearProfile) (αw θ : ℝ) :
 /-! ## 接触点（歯車 2 側） -/
 
 /-- 歯車 2 側の接触パラメータ。 -/
-noncomputable def contactParam₂ (αw θ₂ : ℝ) : ℝ := Real.pi - αw - θ₂
+noncomputable def contactParam₂ (αw θ₂ : ℝ) : ℝ := θ₂ - Real.pi + αw
 
 /-- 歯車 2 側の接触点。 -/
 noncomputable def contactPoint₂ (c₂ : Point2D) (r₂ αw θ₂ : ℝ) : Point2D :=
-  c₂ + rotatePoint θ₂ (involutePoint r₂ (contactParam₂ αw θ₂))
+  c₂ + rotatePoint θ₂ (mirrorInvolutePoint r₂ (contactParam₂ αw θ₂))
 
 /-- 歯車 2 側の接触点の作用線上の位置（`F₁` から測る）。 -/
 noncomputable def contactPos₂ (r₂ a αw θ₂ : ℝ) : ℝ :=
@@ -248,14 +275,14 @@ theorem contactPoint₂_eq (r₁ r₂ a αw θ₂ : ℝ) (hcos : a * Real.cos α
       lineOfActionFoot₁ r₁ αw + contactPos₂ r₂ a αw θ₂ • lineOfActionDir αw := by
   have hF₂ := lineOfActionFoot₂_eq r₁ r₂ a αw hcos
   unfold contactPoint₂ contactParam₂ contactPos₂
-  rw [rotatePoint_involutePoint_eq, show Real.pi - αw - θ₂ + θ₂ = Real.pi - αw by ring,
-    involuteNormalDir_pi_sub]
+  rw [rotatePoint_mirrorInvolutePoint_eq,
+    show -(θ₂ - Real.pi + αw) + θ₂ = Real.pi - αw by ring, involuteNormalDir_pi_sub]
   have hfoot : mkPoint a 0 + involuteNormalFoot r₂ (Real.pi - αw) =
       lineOfActionFoot₂ (mkPoint a 0) r₂ αw := rfl
-  rw [show mkPoint a 0 + (involuteNormalFoot r₂ (Real.pi - αw) -
-      (r₂ * (Real.pi - αw - θ₂)) • -lineOfActionDir αw) =
-      (mkPoint a 0 + involuteNormalFoot r₂ (Real.pi - αw)) +
-        (r₂ * (Real.pi - αw - θ₂)) • lineOfActionDir αw by module,
+  rw [show mkPoint a 0 + (involuteNormalFoot r₂ (Real.pi - αw) +
+      (r₂ * (θ₂ - Real.pi + αw)) • -lineOfActionDir αw) =
+      (mkPoint a 0 + involuteNormalFoot r₂ (Real.pi - αw)) -
+        (r₂ * (θ₂ - Real.pi + αw)) • lineOfActionDir αw by module,
     hfoot, hF₂]
   module
 
@@ -343,5 +370,73 @@ theorem angularRatio_of_contact_eq (g₁ g₂ : GearProfile) (a αw θ₁ θ₂ 
     (hne : θ₂' ≠ θ₂) :
     |θ₁' - θ₁| / |θ₂' - θ₂| = angularVelocityRatio g₁ g₂ :=
   angularRatio_of_contact g₁ g₂ a αw θ₁ θ₂ θ₁' θ₂' hm hα h h' hne
+
+/-! ## かみあい長さの導出
+
+フランクのパラメータ域 `t ∈ [0, t_max]` が、作用線上で覆う区間に対応する。
+その共通部分の長さが `Meshing/ContactRatio.lean` のかみあい長さ。 -/
+
+/-- **`approachLength g = r_b t_max`**。
+
+`√(r_a² - r_b²)` が、基円の接点から歯先までフランクが作用線上で覆う長さに等しい。 -/
+theorem approachLength_eq_baseRadius_mul_involuteTMax (g : GearProfile)
+    (hb : 0 < baseRadius g) :
+    approachLength g = baseRadius g * involuteTMax g := by
+  unfold approachLength involuteTMax
+  rw [show baseRadius g * Real.sqrt ((addendumRadius g / baseRadius g) ^ 2 - 1) =
+      Real.sqrt (baseRadius g ^ 2 * ((addendumRadius g / baseRadius g) ^ 2 - 1)) from by
+    rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hb.le]]
+  congr 1
+  field_simp
+
+theorem contactPos_eq_mul (r αw θ : ℝ) : contactPos r αw θ = r * contactParam αw θ := rfl
+
+theorem contactPos₂_eq_sub (r₂ a αw θ₂ : ℝ) :
+    contactPos₂ r₂ a αw θ₂ = a * Real.sin αw - r₂ * contactParam₂ αw θ₂ := by
+  unfold contactPos₂ contactParam₂; ring
+
+/-- 歯車 1 のフランクが作用線上で覆う区間 `[0, √(r_a²-r_b²)]`。 -/
+noncomputable def flankRange₁ (g : GearProfile) : Set ℝ := Set.Icc 0 (approachLength g)
+
+/-- 歯車 2 のフランクが作用線上で覆う区間（接点 `F₂` から `F₁` 側へ）。 -/
+noncomputable def flankRange₂ (g : GearProfile) (a αw : ℝ) : Set ℝ :=
+  Set.Icc (a * Real.sin αw - approachLength g) (a * Real.sin αw)
+
+/-- **パラメータが定義域内なら接触位置は `flankRange₁` に入る。** -/
+theorem contactPos_mem_flankRange₁ (g : GearProfile) (αw θ : ℝ) (hb : 0 < baseRadius g)
+    (h0 : 0 ≤ contactParam αw θ) (h1 : contactParam αw θ ≤ involuteTMax g) :
+    contactPos (baseRadius g) αw θ ∈ flankRange₁ g := by
+  rw [flankRange₁, approachLength_eq_baseRadius_mul_involuteTMax g hb, contactPos_eq_mul]
+  exact ⟨by positivity, by nlinarith [hb, h1]⟩
+
+/-- **パラメータが定義域内なら接触位置は `flankRange₂` に入る。** -/
+theorem contactPos₂_mem_flankRange₂ (g : GearProfile) (a αw θ₂ : ℝ) (hb : 0 < baseRadius g)
+    (h0 : 0 ≤ contactParam₂ αw θ₂) (h1 : contactParam₂ αw θ₂ ≤ involuteTMax g) :
+    contactPos₂ (baseRadius g) a αw θ₂ ∈ flankRange₂ g a αw := by
+  rw [flankRange₂, approachLength_eq_baseRadius_mul_involuteTMax g hb, contactPos₂_eq_sub]
+  exact ⟨by nlinarith [hb, h1], by nlinarith [hb, h0]⟩
+
+/-- 接触区間は両フランクが覆う区間の共通部分。 -/
+theorem flankRange_inter (g₁ g₂ : GearProfile) (a αw : ℝ) :
+    flankRange₁ g₁ ∩ flankRange₂ g₂ a αw =
+      Set.Icc (max 0 (a * Real.sin αw - approachLength g₂))
+        (min (approachLength g₁) (a * Real.sin αw)) := by
+  unfold flankRange₁ flankRange₂
+  rw [Set.Icc_inter_Icc]
+
+/-- **かみあい長さは接触区間の長さに等しい。**
+
+`ContactRatio.lean` の `lengthOfAction` が、両フランクが作用線上で同時に
+かみ合っている区間の長さであることの確認。前提は接触が両基円の接点の間で
+始まり終わること（歯先干渉がないこと）。 -/
+theorem lengthOfAction_eq_contactInterval_length (g₁ g₂ : GearProfile) (a αw : ℝ)
+    (h₁ : approachLength g₁ ≤ a * Real.sin αw)
+    (h₂ : approachLength g₂ ≤ a * Real.sin αw) :
+    min (approachLength g₁) (a * Real.sin αw) -
+        max 0 (a * Real.sin αw - approachLength g₂) =
+      lengthOfAction g₁ g₂ a αw := by
+  rw [min_eq_left h₁, max_eq_right (by linarith : (0:ℝ) ≤ a * Real.sin αw - approachLength g₂)]
+  unfold lengthOfAction
+  ring
 
 end GearMesh2D

@@ -93,6 +93,9 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `contactPos_add_toothPitchAngle` | 同上 | 1 歯分回ると接触点は基礎円ピッチだけ進む（区間モデルの根拠） |
 | `contact_iff` | 同上 | 接触条件 ⟺ `r₁θ₁ + r₂θ₂` が一定 |
 | `angularRatio_of_contact` | 同上 | **接触の維持から伝達比 `z₂/z₁` が導かれる** |
+| `approachLength_eq_baseRadius_mul_involuteTMax` | 同上 | `√(r_a²−r_b²) = r_b t_max`（フランクが覆う長さ） |
+| `contactPos_mem_flankRange₁` / `₂` | 同上 | パラメータ域 `t ∈ [0, t_max]` が作用線上の区間に対応 |
+| `lengthOfAction_eq_contactInterval_length` | 同上 | **かみあい長さ = 両フランクの接触区間の長さ** |
 
 ### かみあい率と接触の連続性
 
