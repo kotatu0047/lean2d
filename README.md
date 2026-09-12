@@ -101,3 +101,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 
 - Lean 4 (`leanprover/lean4:v4.34.0-rc2`)
 - [Mathlib4](https://github.com/leanprover-community/mathlib4) (`v4.34.0-rc2`)
+
+## ライセンス
+
+Apache License 2.0（[LICENSE](LICENSE)）。
