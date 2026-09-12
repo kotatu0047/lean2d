@@ -90,7 +90,7 @@ noncomputable def gear20_offset : GearProfile :=
 theorem within_tolerance_gear20_offset :
     within_tolerance gear20_offset gear20 0.1 := by
   unfold within_tolerance gear20_offset gear20 GearProfile.withShapeOffsets
-  refine ⟨rfl, rfl, rfl, ?_, ?_, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
   · norm_num [abs_le]
   · norm_num [abs_le]
   · intro t _ht

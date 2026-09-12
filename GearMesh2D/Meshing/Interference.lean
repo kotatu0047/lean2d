@@ -10,9 +10,9 @@ namespace GearMesh2D
 
 open GearProfile
 
-/-- 標準歯根深さ（`x = 0` + 偏差）。 -/
+/-- 歯根深さ `r_p - r_d = m (1.25 - x) - δ_d`。 -/
 noncomputable def standardDedendumDepth (g : GearProfile) : ℝ :=
-  1.25 * g.module - g.dedendumOffset
+  g.module * (1.25 - g.profileShift) - g.dedendumOffset
 
 /-- 2 歯車が中心距離 `a` で歯頂干渉を起こさない（十分条件）。 -/
 def noTipInterference (g₁ g₂ : GearProfile) (a : ℝ) : Prop :=
@@ -27,12 +27,14 @@ theorem standard_dedendum_depth_eq (g : GearProfile) :
 /-- ノミナル形状（偏差 0）同士の非干渉。 -/
 theorem noTipInterference_standard (g₁ g₂ : GearProfile)
     (hm : g₁.module = g₂.module)
+    (hx : g₁.profileShift + g₂.profileShift = 0)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
     noTipInterference g₁ g₂ (standardCenterDistance g₁ g₂) := by
+  have hx₂ : g₂.profileShift = -g₁.profileShift := by linarith
   unfold noTipInterference standardDedendumDepth standardCenterDistance
-  simp only [addendumRadius, pitchRadius, h₁, h₂, h₃, h₄]
-  rw [hm]
+  simp only [addendumRadius, pitchRadius, h₁, h₂, h₃, h₄, hx₂]
+  rw [← hm]
   ring_nf
   nlinarith [g₁.module_pos]
 
@@ -53,25 +55,27 @@ theorem L_max_nonneg (g₁ g₂ : GearProfile) : 0 ≤ L_max g₁ g₂ := by
 
 具体例ごとに数値計算せず、モジュールだけで `L_max` が決まることを示す。 -/
 
-/-- ノミナル標準歯ペア（同一モジュール・偏差 0）の噛み合い余裕は `m/2`。
+/-- 転位量の和が 0 のノミナル標準歯ペアの噛み合い余裕は `m/2`。
 
-歯底深さ `1.25m` 二つ分から歯末のたけ `m` 二つ分を引いた差で、
-歯数・圧力角には依存しない。 -/
+歯底深さ `m(1.25 - x)` 二つ分から歯末のたけ `m(1 + x)` 二つ分を引いた差で、
+`x₁ + x₂ = 0` なら歯数・圧力角・転位量に依存しない。 -/
 theorem meshClearance_standard (g₁ g₂ : GearProfile) (hm : g₁.module = g₂.module)
+    (hx : g₁.profileShift + g₂.profileShift = 0)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
     meshClearance g₁ g₂ = g₁.module / 2 := by
   unfold meshClearance standardDedendumDepth standardCenterDistance addendumRadius pitchRadius
   rw [h₁, h₂, h₃, h₄, ← hm]
-  ring
+  linear_combination (-2 * g₁.module) * hx
 
-/-- ノミナル標準歯ペアの臨界公差は `L_max = m/4`。歯数・圧力角に依存しない。 -/
+/-- 転位量の和が 0 のノミナル標準歯ペアの臨界公差は `L_max = m/4`。 -/
 theorem L_max_standard (g₁ g₂ : GearProfile) (hm : g₁.module = g₂.module)
+    (hx : g₁.profileShift + g₂.profileShift = 0)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
     L_max g₁ g₂ = g₁.module / 4 := by
   unfold L_max
-  rw [meshClearance_standard g₁ g₂ hm h₁ h₂ h₃ h₄,
+  rw [meshClearance_standard g₁ g₂ hm hx h₁ h₂ h₃ h₄,
     max_eq_right (by linarith [g₁.module_pos] : (0 : ℝ) ≤ g₁.module / 2 / 2)]
   ring
 

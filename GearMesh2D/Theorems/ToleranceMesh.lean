@@ -29,8 +29,8 @@ theorem tolerance_implies_mesh
   constructor
   · simp [centerDistanceInRange, GearProfile.standardCenterDistanceBounds,
       GearProfile.standardCenterDistance]
-    rcases h_tol1 with ⟨hm₁, hz₁, _, _, _, _⟩
-    rcases h_tol2 with ⟨_, hz₂, _, _, _, _⟩
+    rcases h_tol1 with ⟨hm₁, hz₁, _, _, _, _, _⟩
+    rcases h_tol2 with ⟨_, hz₂, _, _, _, _, _⟩
     simp [hm₁, hz₁, hz₂]
   · exact noTipInterference_of_tolerance g₁ g₂ g₁' g₂' _ L h_L h_ni
       (by linarith [h_cd.1])
@@ -48,7 +48,7 @@ noncomputable def gear40_actual : GearProfile := gear40
 theorem within_tolerance_gear20 :
     within_tolerance gear20_actual gear20 0.1 := by
   unfold within_tolerance gear20_actual gear20
-  refine ⟨rfl, rfl, rfl, ?_, ?_, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
   · norm_num [abs_le]
   · norm_num [abs_le]
   · intro t _ht
@@ -58,7 +58,7 @@ theorem within_tolerance_gear20 :
 theorem within_tolerance_gear40 :
     within_tolerance gear40_actual gear40 0.1 := by
   unfold within_tolerance gear40_actual gear40
-  refine ⟨rfl, rfl, rfl, ?_, ?_, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
   · norm_num [abs_le]
   · norm_num [abs_le]
   · intro t _ht

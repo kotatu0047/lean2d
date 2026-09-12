@@ -39,7 +39,7 @@ theorem closedTooth_is_closed_gear40 :
 /-- `gear20` の閉曲線歯廓仮定。 -/
 theorem closedToothHypotheses_gear20 : ClosedToothHypotheses gear20 :=
   ClosedToothHypotheses.of_standard gear20 gear20_addendumOffset (by norm_num [gear20])
-    cos_pressureAngle20_ge_three_quarters
+    cos_pressureAngle20_ge_three_quarters (by norm_num [gear20])
 
 /-- `gear20` の右フランクと歯頂アークは C⁰ で接続する。 -/
 theorem closedTooth_join_at_one_gear20 :
@@ -82,7 +82,7 @@ theorem fullGearOutline_domain_gear40 :
 /-- `gear40` の閉曲線歯廓仮定。 -/
 theorem closedToothHypotheses_gear40 : ClosedToothHypotheses gear40 :=
   ClosedToothHypotheses.of_standard gear40 gear40_addendumOffset (by norm_num [gear40])
-    cos_pressureAngle20_ge_three_quarters
+    cos_pressureAngle20_ge_three_quarters (by norm_num [gear40])
 
 /-- `gear40` の右フランクと歯頂アークは C⁰ で接続する。 -/
 theorem closedTooth_join_at_one_gear40 :

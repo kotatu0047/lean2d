@@ -35,7 +35,7 @@ theorem baseRadius_div_pitchRadius (g : GearProfile) :
 theorem conjugateInvolutePair_standard (g₁ g₂ : GearProfile)
     (h : standard_design g₁ g₂) :
     conjugateInvolutePair g₁ g₂ := by
-  rcases h with ⟨_, _, _, _, _, hα⟩
+  rcases h with ⟨_, _, _, _, _, hα, _⟩
   refine ⟨hα, ?_⟩
   rw [baseRadius_div_pitchRadius g₁, baseRadius_div_pitchRadius g₂, hα]
 

@@ -25,6 +25,8 @@ structure GearProfile where
   addendumOffset : ℝ
   /-- 歯底半径の偏差（ノミナル形状では 0）。 -/
   dedendumOffset : ℝ
+  /-- 歯切り量係数 `x`（標準歯では 0）。 -/
+  profileShift : ℝ := 0
   /-- 1 歯分の involute 曲線。 -/
   toothCurve : ParamCurve
   module_pos : 0 < module
@@ -46,13 +48,21 @@ noncomputable def pitchRadius (g : GearProfile) : ℝ :=
 noncomputable def baseRadius (g : GearProfile) : ℝ :=
   pitchRadius g * Real.cos g.pressureAngle
 
-/-- 歯頂円半径（`x = 0` 標準 + 偏差）。 -/
+/-- 歯頂円半径 `r_a = r_p + m (1 + x) + δ_a`。 -/
 noncomputable def addendumRadius (g : GearProfile) : ℝ :=
-  pitchRadius g + g.module + g.addendumOffset
+  pitchRadius g + g.module * (1 + g.profileShift) + g.addendumOffset
 
-/-- 歯底円半径（`x = 0` 標準 + 偏差）。 -/
+/-- 歯底円半径 `r_d = r_p - m (1.25 - x) + δ_d`。 -/
 noncomputable def dedendumRadius (g : GearProfile) : ℝ :=
-  pitchRadius g - 1.25 * g.module + g.dedendumOffset
+  pitchRadius g - g.module * (1.25 - g.profileShift) + g.dedendumOffset
+
+@[simp] theorem addendumRadius_of_profileShift_zero (g : GearProfile) (h : g.profileShift = 0) :
+    addendumRadius g = pitchRadius g + g.module + g.addendumOffset := by
+  unfold addendumRadius; rw [h]; ring
+
+@[simp] theorem dedendumRadius_of_profileShift_zero (g : GearProfile) (h : g.profileShift = 0) :
+    dedendumRadius g = pitchRadius g - 1.25 * g.module + g.dedendumOffset := by
+  unfold dedendumRadius; rw [h]; ring
 
 /-- involute パラメータの上限（歯頂円との交点近似）。 -/
 noncomputable def involuteTMax (g : GearProfile) : ℝ :=
@@ -74,8 +84,8 @@ theorem pitchRadius_nonneg (g : GearProfile) : 0 ≤ pitchRadius g := by
 
 theorem addendumRadius_gt_dedendumRadius (g : GearProfile) :
     dedendumRadius g < addendumRadius g := by
-  unfold addendumRadius dedendumRadius pitchRadius
-  linarith [g.tooth_profile_valid, g.module_pos]
+  unfold addendumRadius dedendumRadius
+  nlinarith [g.tooth_profile_valid, g.module_pos]
 
 /-- 標準歯（`x = 0`）のピッチ円上の公称歯厚 `s₀ = π m / 2` [mm]。 -/
 noncomputable def nominalToothThickness (g : GearProfile) : ℝ :=
@@ -129,6 +139,45 @@ noncomputable def mkStandard (m : ℝ) (z : ℕ) (α : ℝ)
     tooth_profile_valid := by simp; linarith [hm]
   }
   { g₀ with toothCurve := mkStandardToothCurve g₀ }
+
+/-- 歯切り量係数を `x` に変更した歯車。
+
+歯高 `r_a - r_d = 2.25 m + δ_a - δ_d` は `x` に依存しないので、
+`tooth_profile_valid` はそのまま引き継げる。 -/
+noncomputable def withProfileShift (g : GearProfile) (x : ℝ) : GearProfile :=
+  { g with profileShift := x }
+
+@[simp] theorem withProfileShift_profileShift (g : GearProfile) (x : ℝ) :
+    (g.withProfileShift x).profileShift = x := rfl
+
+@[simp] theorem withProfileShift_module (g : GearProfile) (x : ℝ) :
+    (g.withProfileShift x).module = g.module := rfl
+
+@[simp] theorem withProfileShift_teeth (g : GearProfile) (x : ℝ) :
+    (g.withProfileShift x).teeth = g.teeth := rfl
+
+@[simp] theorem withProfileShift_pressureAngle (g : GearProfile) (x : ℝ) :
+    (g.withProfileShift x).pressureAngle = g.pressureAngle := rfl
+
+@[simp] theorem withProfileShift_addendumOffset (g : GearProfile) (x : ℝ) :
+    (g.withProfileShift x).addendumOffset = g.addendumOffset := rfl
+
+@[simp] theorem withProfileShift_dedendumOffset (g : GearProfile) (x : ℝ) :
+    (g.withProfileShift x).dedendumOffset = g.dedendumOffset := rfl
+
+/-- 転位は歯頂円半径を `m x` だけ増やす。 -/
+theorem addendumRadius_withProfileShift (g : GearProfile) (x : ℝ) (h : g.profileShift = 0) :
+    addendumRadius (g.withProfileShift x) = addendumRadius g + g.module * x := by
+  unfold addendumRadius withProfileShift pitchRadius
+  simp [h]
+  ring
+
+/-- 転位は歯底円半径も `m x` だけ増やす（歯高は不変）。 -/
+theorem dedendumRadius_withProfileShift (g : GearProfile) (x : ℝ) (h : g.profileShift = 0) :
+    dedendumRadius (g.withProfileShift x) = dedendumRadius g + g.module * x := by
+  unfold dedendumRadius withProfileShift pitchRadius
+  simp [h]
+  ring
 
 /-- 公差 `L` だけ形状偏差を加えた実歯車。 -/
 noncomputable def withShapeOffsets (g : GearProfile) (δ_a δ_d : ℝ)
@@ -188,12 +237,13 @@ theorem involuteTMax_lt_pi_div_two_of_sq_le (g : GearProfile)
   rw [involuteTMax, Real.sqrt_lt' Real.pi_div_two_pos]
   linarith
 
-/-- 標準歯（`δ_a = 0`）で `z ≥ 17`、`cos α ≥ 3/4` なら `involuteTMax g < π/2`。
+/-- `δ_a = 0`、`z ≥ 17`、`cos α ≥ 3/4`、`|x| ≤ 1` なら `involuteTMax g < π/2`。
 
-実用的な圧力角（14.5°〜41°）と `z ≥ 17`（切下げ限界）をカバーする。 -/
+実用的な圧力角（14.5°〜41°）、`z ≥ 17`（切下げ限界）、
+実用的な歯切り量 `|x| ≤ 1` をカバーする。 -/
 theorem involuteTMax_lt_pi_div_two_of_standard (g : GearProfile)
     (ha : g.addendumOffset = 0) (hz : 17 ≤ g.teeth)
-    (hcos : 3 / 4 ≤ Real.cos g.pressureAngle) :
+    (hcos : 3 / 4 ≤ Real.cos g.pressureAngle) (hx : |g.profileShift| ≤ 1) :
     involuteTMax g < Real.pi / 2 := by
   have hz' : (17 : ℝ) ≤ (g.teeth : ℝ) := by exact_mod_cast hz
   have hm := g.module_pos
@@ -204,11 +254,17 @@ theorem involuteTMax_lt_pi_div_two_of_standard (g : GearProfile)
     unfold baseRadius; exact mul_pos hp hcos_pos
   refine involuteTMax_lt_pi_div_two_of_sq_le g hb ?_
   have hc2 : 9 / 16 ≤ Real.cos g.pressureAngle ^ 2 := by nlinarith [hcos]
-  have hzsq : 4 * ((g.teeth : ℝ) + 2) ^ 2 ≤ 13 * (g.teeth : ℝ) ^ 2 * (9 / 16) := by
+  have hx' := abs_le.mp hx
+  have hzsq : 4 * ((g.teeth : ℝ) + 4) ^ 2 ≤ 13 * (g.teeth : ℝ) ^ 2 * (9 / 16) := by
     nlinarith [hz']
+  have hshift : ((g.teeth : ℝ) + 2 + 2 * g.profileShift) ^ 2 ≤ ((g.teeth : ℝ) + 4) ^ 2 := by
+    have h1 : (0 : ℝ) ≤ 2 - 2 * g.profileShift := by linarith [hx'.2]
+    have h2 : (0 : ℝ) ≤ 2 * (g.teeth : ℝ) + 6 + 2 * g.profileShift := by linarith [hz', hx'.1]
+    nlinarith [mul_nonneg h1 h2]
   have hkey :
-      4 * ((g.teeth : ℝ) + 2) ^ 2 ≤ 13 * (g.teeth : ℝ) ^ 2 * Real.cos g.pressureAngle ^ 2 := by
-    nlinarith [hc2, hzsq, sq_nonneg ((g.teeth : ℝ))]
+      4 * ((g.teeth : ℝ) + 2 + 2 * g.profileShift) ^ 2 ≤
+        13 * (g.teeth : ℝ) ^ 2 * Real.cos g.pressureAngle ^ 2 := by
+    nlinarith [hc2, hzsq, hshift, sq_nonneg ((g.teeth : ℝ))]
   have hscaled := mul_le_mul_of_nonneg_left hkey (sq_nonneg g.module)
   unfold addendumRadius baseRadius pitchRadius
   rw [ha]

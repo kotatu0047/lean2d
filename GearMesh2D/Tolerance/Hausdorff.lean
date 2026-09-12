@@ -127,6 +127,6 @@ theorem within_tolerance_hausdorffDist_le {g' g : GearProfile} {L : ℝ} (hL : 0
     (hmax : g'.toothCurve.tMax = g.toothCurve.tMax)
     (h : within_tolerance g' g L) :
     Metric.hausdorffDist g'.toothCurve.image g.toothCurve.image ≤ L :=
-  hausdorffDist_image_le_of_curveWithinTolerance hL hmin hmax h.2.2.2.2.2
+  hausdorffDist_image_le_of_curveWithinTolerance hL hmin hmax h.2.2.2.2.2.2
 
 end GearMesh2D
