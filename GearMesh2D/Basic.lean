@@ -10,6 +10,7 @@ import GearMesh2D.Basic.ArcLength
 import GearMesh2D.Geometry.Transform
 import GearMesh2D.Geometry.Involute
 import GearMesh2D.Geometry.InvoluteArcLength
+import GearMesh2D.Geometry.InvoluteNormal
 import GearMesh2D.Geometry.InvoluteFunction
 import GearMesh2D.Geometry.GearProfile
 import GearMesh2D.Geometry.CircularArc

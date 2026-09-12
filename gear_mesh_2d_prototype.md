@@ -159,6 +159,7 @@ lean2d/
 │   │   ├── Involute.lean          -- involute 曲線
 │   │   ├── InvoluteFunction.lean  -- inv α = tan α - α、作用圧力角・作用中心距離
 │   │   ├── InvoluteArcLength.lean -- involute の速さと弧長 r_b T²/2
+│   │   ├── InvoluteNormal.lean    -- 法線が基円に接すること
 │   │   ├── GearProfile.lean       -- GearProfile 構造体、転位、involuteTMax の一般評価
 │   │   ├── CircularArc.lean       -- 円弧区間
 │   │   ├── ClosedTooth.lean       -- 閉曲線 1 歯分・全歯外郭・C⁰ 連続

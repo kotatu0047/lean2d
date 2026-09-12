@@ -1,6 +1,7 @@
 import GearMesh2D.Geometry.InvoluteFunction
 import GearMesh2D.Meshing.Region
 import GearMesh2D.Meshing.Kinematics
+import GearMesh2D.Geometry.InvoluteNormal
 
 /-!
 # 角度転位歯車（`x₁ + x₂ ≠ 0`）
@@ -216,6 +217,25 @@ theorem workingPitchRadius_ratio (g₁ g₂ : GearProfile) {αw : ℝ}
   have hm0 : g₁.module ≠ 0 := g₁.module_pos.ne'
   unfold workingPitchRadius pitchRadius
   rw [← hα, ← hm]
+  field_simp
+
+/-- **伝達比は基円半径の比だけで決まる。**
+
+`Geometry/InvoluteNormal.lean` が示すとおり、involute の法線は常に基円に接する。
+基円半径は中心距離に依存しないので、作用中心距離が `a₀` から `a_w` に変わっても
+（＝中心距離に誤差があっても）伝達比は変わらない。involute 歯形が使われる最大の
+理由。 -/
+theorem workingPitchRadius_ratio_eq_baseRadius_ratio (g₁ g₂ : GearProfile) {αw : ℝ}
+    (hα : g₁.pressureAngle = g₂.pressureAngle) (hαw : αw ∈ Ico 0 (π / 2)) :
+    workingPitchRadius g₂ αw / workingPitchRadius g₁ αw = baseRadius g₂ / baseRadius g₁ := by
+  have hcos : 0 < Real.cos g₁.pressureAngle :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [g₁.pressureAngle_pos, Real.pi_pos],
+      g₁.pressureAngle_lt_pi_div_two⟩
+  have hcosw : 0 < Real.cos αw :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [hαw.1, Real.pi_pos], hαw.2⟩
+  have hp₁ := pitchRadius_pos g₁
+  unfold workingPitchRadius baseRadius
+  rw [← hα]
   field_simp
 
 /-- 作用ピッチ点でのすべりなし条件。 -/

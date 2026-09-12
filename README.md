@@ -73,6 +73,15 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `rollingContact_opposite_sign` | 同上 | 外歯車ペアは互いに逆回転 |
 | `kinematicTransmission_standard` | 同上 | 運動学的内容を含む伝達条件 |
 
+### involute 歯形の理論的な核
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `involuteNormalFoot_eq` | `Geometry/InvoluteNormal.lean` | 法線上の点 `r_b(cos t, sin t)` が基円上にある |
+| `inner_involuteNormalFoot_normalDir` | 同上 | その点は原点から法線への垂線の足 |
+| `infDist_origin_normalLine` | 同上 | **involute のどの点でも法線と原点の距離は `r_b`**（法線は常に基円に接する） |
+| `workingPitchRadius_ratio_eq_baseRadius_ratio` | `Theorems/AngleShiftMesh.lean` | 伝達比は基円半径の比だけで決まる（中心距離の誤差に鈍感） |
+
 ### かみあい率と接触の連続性
 
 | 定理 | ファイル | 内容 |
