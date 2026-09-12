@@ -1,0 +1,30 @@
+/-
+Copyright (c) 2026 GearMesh2D contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: GearMesh2D contributors
+-/
+
+import GearMesh2D.Basic.Real
+import GearMesh2D.Basic.Curve2D
+import GearMesh2D.Geometry.Transform
+import GearMesh2D.Geometry.Involute
+import GearMesh2D.Geometry.GearProfile
+import GearMesh2D.Geometry.CircularArc
+import GearMesh2D.Geometry.ClosedTooth
+import GearMesh2D.Tolerance.Deviation
+import GearMesh2D.Tolerance.Clearance
+import GearMesh2D.Meshing.CenterDistance
+import GearMesh2D.Meshing.Interference
+import GearMesh2D.Meshing.Meshes
+import GearMesh2D.Meshing.Contact
+import GearMesh2D.Meshing.Transmission
+import GearMesh2D.Theorems.NominalMesh
+import GearMesh2D.Theorems.ToleranceMesh
+import GearMesh2D.Theorems.TransmissionMesh
+import GearMesh2D.Theorems.ClosedToothMesh
+
+/-!
+# GearMesh2D 集約モジュール
+
+Basic / Geometry / Tolerance / Meshing / Theorems の各サブモジュールを import する。
+-/
