@@ -155,6 +155,7 @@ lean2d/
 │   │   └── Curve2D.lean           -- ParamCurve、curveWithinTolerance
 │   ├── Geometry/
 │   │   ├── Involute.lean          -- involute 曲線
+│   │   ├── InvoluteFunction.lean  -- inv α = tan α - α、作用圧力角・作用中心距離
 │   │   ├── GearProfile.lean       -- GearProfile 構造体、転位、involuteTMax の一般評価
 │   │   ├── CircularArc.lean       -- 円弧区間
 │   │   ├── ClosedTooth.lean       -- 閉曲線 1 歯分・全歯外郭・C⁰ 連続
@@ -401,7 +402,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 
 | 項目 | 内容 |
 |---|---|
-| 角度転位 | `x₁ + x₂ ≠ 0` では作用圧力角 `α_w` を `inv α_w = inv α + 2 (x₁ + x₂) tan α / (z₁ + z₂)` から求める必要があり、involute 関数の逆解の形式化が要る |
+| 角度転位 | involute 関数の単調性・作用圧力角の存在と一意性・作用中心距離 `a_w = a₀ cos α / cos α_w` は `InvoluteFunction.lean` で形式化済み。残るのは噛み合い定理側を `a₀` 固定から `a_w` ベースに一般化すること（`standard_design` / `Meshes` / `L_max` の作り直しを伴う） |
 | 歯面どうしの接触判定 | 現在の非干渉は歯頂円板と歯底円板の分離。回転に伴う歯の噛み合わせ（接触点の追跡、かみあい率）は未対応 |
 | 実測歯厚 | `curveToothThicknessBudget = 2L` は現状 **定義** であって、歯廓の偏差からの導出ではない |
 | 弧長 | `Curve2D.lean` に未実装 |

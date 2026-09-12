@@ -30,7 +30,7 @@
 GearMesh2D/
 ├── Basic/          -- ℝ² 距離、パラメータ曲線
 ├── Geometry/       -- involute、歯車プロファイル、円弧、閉曲線歯廓、
-│                      歯廓の半径範囲、SE(2)
+│                      歯廓の半径範囲、involute 関数、SE(2)
 ├── Tolerance/      -- within_tolerance、Hausdorff 公差、クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、伝達比、運動学
 └── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/領域の各定理
@@ -106,6 +106,10 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `nominal_meshes_withProfileShift` | `Theorems/ProfileShiftMesh.lean` | 高さ転位ペアも標準中心距離で噛み合う |
 | `L_max_withProfileShift` | 同上 | 転位しても `L_max = m/4` |
 | `addendumRadius_withProfileShift` | `Geometry/GearProfile.lean` | 転位で歯頂円半径が `m x` 増える |
+| `strictMonoOn_involuteFunction` | `Geometry/InvoluteFunction.lean` | `inv α = tan α - α` は `[0, π/2)` で狭義単調増加 |
+| `exists_workingPressureAngle` | 同上 | 作用圧力角の存在（中間値の定理）と一意性 |
+| `workingCenterDistance_eq_standard` | 同上 | 転位量の和が 0 なら作用中心距離 = 標準中心距離 |
+| `standardCenterDistance_le_workingCenterDistance` | 同上 | 正の転位和は中心距離を広げる |
 
 ## 任意パラメータの歯車
 
