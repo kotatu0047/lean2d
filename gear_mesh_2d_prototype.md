@@ -172,6 +172,7 @@ lean2d/
 │   │   ├── Meshes.lean            -- Meshes（各方向の頂隙）、standard_design
 │   │   ├── Region.lean            -- rootCore / tipEnvelope、領域レベルの非干渉
 │   │   ├── Contact.lean           -- pitchPointContact（Phase 3）
+│   │   ├── ContactRatio.lean      -- かみあい率、接触の連続性
 │   │   ├── Transmission.lean      -- angularVelocityRatio（Phase 3）
 │   │   └── Kinematics.lean        -- SE(2) 運動学、rollingContact からの伝達比導出
 │   └── Theorems/
@@ -179,6 +180,7 @@ lean2d/
 │       ├── ToleranceMesh.lean     -- tolerance_implies_mesh
 │       ├── TransmissionMesh.lean  -- tolerance_preserves_transmission
 │       ├── ClosedToothMesh.lean   -- closedTooth_is_closed_gear20 など
+│       ├── ContactRatioMesh.lean  -- かみあい率の具体例
 │       ├── StandardGearMesh.lean  -- 任意歯数の一般定理、mkStandard セクション
 │       ├── ProfileShiftMesh.lean  -- 高さ転位（転位量の和が 0）
 │       ├── AngleShiftMesh.lean    -- 角度転位（転位量の和が 0 でない）
@@ -404,8 +406,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 
 | 項目 | 内容 |
 |---|---|
-| 歯面どうしの接触判定（再掲） | `Meshes` は歯頂円と歯底円の半径関係で噛み合いを判定する。回転に伴う歯の噛み合わせ（接触点の追跡、かみあい率）は未対応 |
-| 歯面どうしの接触判定 | 現在の非干渉は歯頂円板と歯底円板の分離。回転に伴う歯の噛み合わせ（接触点の追跡、かみあい率）は未対応 |
+| 歯面どうしの接触判定 | かみあい率は `ContactRatio.lean` で扱い、`ε ≥ 1` から接触の連続性を導いた。ただし接触点が作用線上を等速で動くことは区間モデルの仮定であって、歯廓の幾何からの導出ではない。歯面どうしの実際の接触点計算（共役曲線の解）は未対応 |
 | 実測歯厚 | `curveToothThicknessBudget = 2L` は現状 **定義** であって、歯廓の偏差からの導出ではない |
 | 弧長 | `Curve2D.lean` に未実装 |
 | 3D 化 | 下記「3D への拡張パス」を参照 |

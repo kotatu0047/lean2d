@@ -73,6 +73,18 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `rollingContact_opposite_sign` | 同上 | 外歯車ペアは互いに逆回転 |
 | `kinematicTransmission_standard` | 同上 | 運動学的内容を含む伝達条件 |
 
+### かみあい率と接触の連続性
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `basePitch_eq_baseCircumference_div_teeth` | `Meshing/ContactRatio.lean` | 基礎円ピッチ `p_b = π m cos α = 2π r_b / z` |
+| `contactPointParam_add_toothPitchAngle` | 同上 | 1 歯分 `2π/z` 回ると接触点は作用線上を `p_b` 進む |
+| `exists_contact_of_one_le_contactRatio` | 同上 | **かみあい率 `ε ≥ 1` なら常に少なくとも 1 対の歯が接触** |
+| `exists_contact_at_angle` | 同上 | 同上を回転角の言葉で述べたもの |
+| `two_contacts_of_two_le_contactRatio` | 同上 | `ε ≥ 2` なら常に 2 対以上が接触 |
+| `one_le_contactRatio_gear20` | `Theorems/ContactRatioMesh.lean` | `gear20` ペアの `ε ≥ 1`（実際は ≈1.56） |
+| `one_le_contactRatio_gear20_gear40` | 同上 | 20×40 ペアの `ε ≥ 1`（実際は ≈1.64） |
+
 ### 歯廓の幾何
 
 | 定理 | ファイル | 内容 |
@@ -177,7 +189,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | 形状誤差 | 法線方向偏差 + 歯頂/歯底オフセット |
 | 非干渉 | 各方向の頂隙が非負（`Meshes`）と、歯頂包絡と相手の芯の分離（`noCoreOverlap`）。歯面どうしの接触判定は未対応 |
 | 噛み合い | 中心距離 + 非干渉 |
-| 接触 | ピッチ円外接 + 共役ペア（簡略版） |
+| 接触 | ピッチ円外接 + 共役ペア（簡略版）。かみあい率は作用線上の接触区間モデルで、接触点が等速で動くことは仮定 |
 | 伝達 | すべりなし条件から角速度比を導出。接触点の追跡は未対応 |
 
 ## ソースの読み方

@@ -19,6 +19,7 @@ import GearMesh2D.Tolerance.Hausdorff
 import GearMesh2D.Meshing.CenterDistance
 import GearMesh2D.Meshing.Interference
 import GearMesh2D.Meshing.Meshes
+import GearMesh2D.Meshing.ContactRatio
 import GearMesh2D.Meshing.Region
 import GearMesh2D.Meshing.Contact
 import GearMesh2D.Meshing.Transmission
@@ -27,6 +28,7 @@ import GearMesh2D.Theorems.NominalMesh
 import GearMesh2D.Theorems.ToleranceMesh
 import GearMesh2D.Theorems.TransmissionMesh
 import GearMesh2D.Theorems.ClosedToothMesh
+import GearMesh2D.Theorems.ContactRatioMesh
 import GearMesh2D.Theorems.StandardGearMesh
 import GearMesh2D.Theorems.ProfileShiftMesh
 import GearMesh2D.Theorems.AngleShiftMesh
