@@ -31,7 +31,7 @@ GearMesh2D/
 ├── Basic/          -- ℝ² 距離、パラメータ曲線、弧長
 ├── Geometry/       -- involute、歯車プロファイル、円弧、閉曲線歯廓、
 │                      歯廓の半径範囲、involute 関数、SE(2)
-├── Tolerance/      -- within_tolerance、Hausdorff 公差、クリアランス
+├── Tolerance/      -- within_tolerance、Hausdorff 公差、実測歯厚、クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、伝達比、運動学
 └── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理
 
@@ -62,6 +62,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `tolerance_implies_mesh_standard` | `Theorems/StandardGearMesh.lean` | 同、標準歯ペア向けに前提を整理した版 |
 | `L_max_standard` | `Meshing/Interference.lean` | 臨界公差は `L_max = m/4`（歯数・圧力角に非依存） |
 | `within_tolerance_tooth_thickness_offset_bound` | `Tolerance/Deviation.lean` | 設計歯厚の偏差 `≤ 2L` |
+| `toothThicknessTotalBudget_eq` | 同上 | 合成歯厚誤差の上界 `(2 + π) L` |
 
 ### 伝達比と運動学
 
@@ -127,6 +128,8 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 
 | 定理 | ファイル | 内容 |
 |------|---------|------|
+| `arc_le_of_dist_le` | `Tolerance/ToothThickness.lean` | 同一円周上の 2 点の距離が `L` 以内なら弧長は `(π/2) L` 以下（Jordan の不等式） |
+| `measuredToothThickness_deviation_le` | 同上 | **実測歯厚の偏差は `π L` 以下**（`curveToothThicknessBudget` の幾何的裏付け） |
 | `curveWithinTolerance_hausdorff` | `Tolerance/Hausdorff.lean` | パラメータごとの公差 ⇒ Hausdorff 公差 |
 | `hausdorffDist_image_le` | 同上 | `Metric.hausdorffDist` による上界 |
 | `curveHausdorffWithinTolerance_congr_image` | 同上 | 再パラメータ化に対する不変性 |

@@ -19,6 +19,7 @@ import GearMesh2D.Geometry.OutlineBounds
 import GearMesh2D.Tolerance.Deviation
 import GearMesh2D.Tolerance.Clearance
 import GearMesh2D.Tolerance.Hausdorff
+import GearMesh2D.Tolerance.ToothThickness
 import GearMesh2D.Meshing.CenterDistance
 import GearMesh2D.Meshing.Interference
 import GearMesh2D.Meshing.Meshes

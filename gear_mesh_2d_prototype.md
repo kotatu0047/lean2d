@@ -168,6 +168,7 @@ lean2d/
 │   ├── Tolerance/
 │   │   ├── Deviation.lean         -- within_tolerance、actualCenterDistance
 │   │   ├── Hausdorff.lean         -- Hausdorff 距離による公差
+│   │   ├── ToothThickness.lean    -- ピッチ円上の実測歯厚の偏差
 │   │   └── Clearance.lean         -- クリアランス保存 ↔ h_couple
 │   ├── Meshing/
 │   │   ├── CenterDistance.lean
@@ -410,7 +411,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 | 項目 | 内容 |
 |---|---|
 | 歯面どうしの接触判定 | かみあい率は `ContactRatio.lean` で扱い、`ε ≥ 1` から接触の連続性を導いた。ただし接触点が作用線上を等速で動くことは区間モデルの仮定であって、歯廓の幾何からの導出ではない。歯面どうしの実際の接触点計算（共役曲線の解）は未対応 |
-| 実測歯厚 | `curveToothThicknessBudget = 2L` は現状 **定義** であって、歯廓の偏差からの導出ではない |
+| 実測歯厚（一部残） | 弦と弧の関係（`arc_le_of_dist_le`）から偏差の上界 `π L` を導出し、`curveToothThicknessBudget` をこの値に置き換えた。ただしピッチ円と歯廓の交点の存在・一意性は未証明で、`measuredToothThickness` は交点の極角を引数に取る形にとどまる |
 | 3D 化 | 下記「3D への拡張パス」を参照 |
 
 ## 次のアクション（完了済み）

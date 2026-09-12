@@ -130,10 +130,14 @@ theorem actualCenterDistance_eq_standard {g₁ g₁' g₂ g₂' : GearProfile} {
 /-- 半径オフセット公差が歯厚に与える上界 `|Δδ_a| + |Δδ_d| ≤ 2L`。 -/
 noncomputable def toothThicknessOffsetBudget (L : ℝ) : ℝ := 2 * L
 
-/-- `curveWithinTolerance` から見積もる歯厚寄与の保守的上界（両フランク各 `L`）。 -/
-noncomputable def curveToothThicknessBudget (L : ℝ) : ℝ := 2 * L
+/-- 歯廓曲線の偏差が実測歯厚に与える寄与の上界（両フランク各 `(π/2) L`）。
 
-/-- オフセット + 曲線の合成歯厚誤差上界 `4L`。 -/
+値は `Tolerance/ToothThickness.lean` の `measuredToothThickness_deviation_le` で
+幾何から導出したもの。ピッチ円上の交点が距離 `L` 以内で動くとき、周方向の弧長の
+ずれは `(π/2) L` 以下（Jordan の不等式）で、左右 2 フランク分を足して `π L`。 -/
+noncomputable def curveToothThicknessBudget (L : ℝ) : ℝ := Real.pi * L
+
+/-- オフセット + 曲線の合成歯厚誤差上界 `(2 + π) L`。 -/
 noncomputable def toothThicknessTotalBudget (L : ℝ) : ℝ :=
   toothThicknessOffsetBudget L + curveToothThicknessBudget L
 
@@ -141,10 +145,10 @@ theorem toothThicknessOffsetBudget_eq (L : ℝ) :
     toothThicknessOffsetBudget L = 2 * L := rfl
 
 theorem curveToothThicknessBudget_eq (L : ℝ) :
-    curveToothThicknessBudget L = 2 * L := rfl
+    curveToothThicknessBudget L = Real.pi * L := rfl
 
 theorem toothThicknessTotalBudget_eq (L : ℝ) :
-    toothThicknessTotalBudget L = 4 * L := by
+    toothThicknessTotalBudget L = (2 + Real.pi) * L := by
   unfold toothThicknessTotalBudget toothThicknessOffsetBudget curveToothThicknessBudget
   ring
 
@@ -196,6 +200,6 @@ theorem within_tolerance_tooth_thickness_total_bound {g' g : GearProfile} {L : �
 theorem curveToothThicknessBudget_nonneg {L : ℝ} (hL : 0 ≤ L) :
     0 ≤ curveToothThicknessBudget L := by
   unfold curveToothThicknessBudget
-  linarith
+  positivity
 
 end GearMesh2D
