@@ -31,24 +31,29 @@ open GearProfile
 /-- 転位量の和が 0 なら、ペアの噛み合い余裕は転位量に依存せず `m/2`。 -/
 theorem meshClearance_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
     (hm : g₁.module = g₂.module)
+    (hΔ₁ : g₁.addendumShortening = 0) (hΔ₂ : g₂.addendumShortening = 0)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
     meshClearance (g₁.withProfileShift x) (g₂.withProfileShift (-x)) = g₁.module / 2 :=
-  meshClearance_standard _ _ hm (by simp) h₁ h₂ h₃ h₄
+  meshClearance_standard _ _ hm (by simp) (by simpa using hΔ₁) (by simpa using hΔ₂)
+    h₁ h₂ h₃ h₄
 
 /-- 転位量の和が 0 なら、臨界公差も転位量に依存せず `L_max = m/4`。 -/
 theorem L_max_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
     (hm : g₁.module = g₂.module)
+    (hΔ₁ : g₁.addendumShortening = 0) (hΔ₂ : g₂.addendumShortening = 0)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
     L_max (g₁.withProfileShift x) (g₂.withProfileShift (-x)) = g₁.module / 4 :=
-  L_max_standard _ _ hm (by simp) h₁ h₂ h₃ h₄
+  L_max_standard _ _ hm (by simp) (by simpa using hΔ₁) (by simpa using hΔ₂)
+    h₁ h₂ h₃ h₄
 
 /-- 高さ転位ペアの標準設計条件。 -/
 theorem standard_design_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
     (h : standard_design g₁ g₂) :
     standard_design (g₁.withProfileShift x) (g₂.withProfileShift (-x)) :=
-  ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, by simp⟩
+  ⟨h.module_pos₁, h.module_pos₂, h.module_eq, h.teeth₁, h.teeth₂, h.pressureAngle_eq,
+    by simp, h.addendumShortening₁, h.addendumShortening₂⟩
 
 /-- **高さ転位ペアも標準中心距離で噛み合う。** -/
 theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
@@ -68,12 +73,14 @@ theorem correctTransmission_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
       (standardCenterDistance (g₁.withProfileShift x) (g₂.withProfileShift (-x))) :=
   correctTransmission_standard _ _ (standard_design_withProfileShift g₁ g₂ x h) h₁ h₂ h₃ h₄
 
-/-- `|x| ≤ 1` の転位歯でも閉曲線歯廓の仮定が成り立つ。 -/
+/-- `|x| ≤ 1` かつ歯末のたけ減少なしの転位歯でも閉曲線歯廓の仮定が成り立つ。 -/
 theorem closedToothHypotheses_withProfileShift (g : GearProfile) (x : ℝ)
     (ha : g.addendumOffset = 0) (hz : 17 ≤ g.teeth)
-    (hcos : 3 / 4 ≤ Real.cos g.pressureAngle) (hx : |x| ≤ 1) :
+    (hcos : 3 / 4 ≤ Real.cos g.pressureAngle) (hx : |x| ≤ 1)
+    (hΔ : g.addendumShortening = 0) :
     ClosedToothHypotheses (g.withProfileShift x) :=
   ClosedToothHypotheses.of_standard _ ha hz hcos (by simpa using hx)
+    (by simp [hΔ]) (by simp [hΔ]; linarith [abs_le.mp hx |>.1])
 
 /-! ## 具体例: `m = 2`, `α = 20°` の高さ転位ペア -/
 
@@ -105,7 +112,7 @@ theorem standardCenterDistance_gear20_shift :
 theorem L_max_gear20_shift : L_max gear20_shift gear40_shift = 0.5 := by
   unfold gear20_shift gear40_shift
   rw [show (-0.3 : ℝ) = -(0.3 : ℝ) by norm_num,
-    L_max_withProfileShift gear20 gear40 0.3 rfl gear20_addendumOffset gear20_dedendumOffset
+    L_max_withProfileShift gear20 gear40 0.3 rfl rfl rfl gear20_addendumOffset gear20_dedendumOffset
     gear40_addendumOffset gear40_dedendumOffset]
   norm_num [gear20]
 
@@ -126,7 +133,7 @@ theorem toothHeight_gear20_shift :
 /-- 具体例: 転位歯でも閉曲線歯廓の仮定が成り立つ。 -/
 theorem closedToothHypotheses_gear20_shift : ClosedToothHypotheses gear20_shift :=
   closedToothHypotheses_withProfileShift gear20 0.3 gear20_addendumOffset
-    (by norm_num [gear20]) cos_pressureAngle20_ge_three_quarters (by norm_num)
+    (by norm_num [gear20]) cos_pressureAngle20_ge_three_quarters (by norm_num) rfl
 
 /-- 具体例: 転位歯の 1 歯分外郭も閉曲線。 -/
 theorem closedTooth_is_closed_gear20_shift :

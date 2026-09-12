@@ -37,12 +37,12 @@ theorem clearance_coupling_of_opposite_offsets
         standardDedendumDepth g₁' - standardDedendumDepth g₂' =
       addendumRadius g₁ + addendumRadius g₂ -
         standardDedendumDepth g₁ - standardDedendumDepth g₂ := by
-  rcases h_tol1 with ⟨hm₁, hz₁, _, hx₁, _, _, _⟩
-  rcases h_tol2 with ⟨hm₂, hz₂, _, hx₂, _, _, _⟩
+  rcases h_tol1 with ⟨hm₁, hz₁, _, hx₁, hΔ₁, _, _, _⟩
+  rcases h_tol2 with ⟨hm₂, hz₂, _, hx₂, hΔ₂, _, _, _⟩
   have hp₁ : pitchRadius g₁' = pitchRadius g₁ := by simp [pitchRadius, hm₁, hz₁]
   have hp₂ : pitchRadius g₂' = pitchRadius g₂ := by simp [pitchRadius, hm₂, hz₂]
   unfold addendumRadius standardDedendumDepth
-  rw [ha₁, hd₁, ha₂, hd₂, hopp1, hopp2, hp₁, hp₂, hm₁, hm₂, hx₁, hx₂]
+  rw [ha₁, hd₁, ha₂, hd₂, hopp1, hopp2, hp₁, hp₂, hm₁, hm₂, hx₁, hx₂, hΔ₁, hΔ₂]
   ring
 
 /-! ## 標準歯ペアの主定理（任意歯数） -/
@@ -62,9 +62,10 @@ theorem tolerance_implies_mesh_standard
     (hopp2 : g₂'.dedendumOffset = -g₂'.addendumOffset)
     (hL₀ : 0 ≤ L) (hL : L ≤ g₁.module / 4) :
     Meshes g₁' g₂' (actualCenterDistance g₁' g₂') := by
-  have hm : g₁.module = g₂.module := hdesign.2.2.1
+  have hm : g₁.module = g₂.module := hdesign.module_eq
   have hLmax : L ≤ L_max g₁ g₂ := by
-    rw [L_max_standard g₁ g₂ hm hdesign.2.2.2.2.2.2 ha₁ hd₁ ha₂ hd₂]; exact hL
+    rw [L_max_standard g₁ g₂ hm hdesign.profileShift_sum hdesign.addendumShortening₁
+      hdesign.addendumShortening₂ ha₁ hd₁ ha₂ hd₂]; exact hL
   exact tolerance_implies_mesh g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ hLmax
     (nominal_meshes g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
     (clearance_coupling_of_opposite_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
@@ -81,9 +82,10 @@ theorem tolerance_preserves_transmission_standard
     (hopp2 : g₂'.dedendumOffset = -g₂'.addendumOffset)
     (hL₀ : 0 ≤ L) (hL : L ≤ g₁.module / 4) :
     correctTransmission g₁' g₂' (actualCenterDistance g₁' g₂') := by
-  have hm : g₁.module = g₂.module := hdesign.2.2.1
+  have hm : g₁.module = g₂.module := hdesign.module_eq
   have hLmax : L ≤ L_max g₁ g₂ := by
-    rw [L_max_standard g₁ g₂ hm hdesign.2.2.2.2.2.2 ha₁ hd₁ ha₂ hd₂]; exact hL
+    rw [L_max_standard g₁ g₂ hm hdesign.profileShift_sum hdesign.addendumShortening₁
+      hdesign.addendumShortening₂ ha₁ hd₁ ha₂ hd₂]; exact hL
   exact tolerance_preserves_transmission g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ hLmax
     (correctTransmission_standard g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
     (clearance_coupling_of_opposite_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
@@ -109,10 +111,10 @@ theorem tolerance_preserves_kinematicTransmission
   refine ⟨tolerance_preserves_transmission g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ h_L h_nom.1
     h_couple, ?_⟩
   intro ω₁ ω₂ hroll hω₂
-  have hz₁ : g₁'.teeth = g₁.teeth := h_tol1.2.1
-  have hz₂ : g₂'.teeth = g₂.teeth := h_tol2.2.1
-  have hp₁ : pitchRadius g₁' = pitchRadius g₁ := by simp [pitchRadius, h_tol1.1, hz₁]
-  have hp₂ : pitchRadius g₂' = pitchRadius g₂ := by simp [pitchRadius, h_tol2.1, hz₂]
+  have hz₁ : g₁'.teeth = g₁.teeth := h_tol1.teeth_eq
+  have hz₂ : g₂'.teeth = g₂.teeth := h_tol2.teeth_eq
+  have hp₁ : pitchRadius g₁' = pitchRadius g₁ := by simp [pitchRadius, h_tol1.module_eq, hz₁]
+  have hp₂ : pitchRadius g₂' = pitchRadius g₂ := by simp [pitchRadius, h_tol2.module_eq, hz₂]
   have hroll' : rollingContact g₁ g₂ ω₁ ω₂ := by
     unfold rollingContact at hroll ⊢
     rw [← hp₁, ← hp₂]
@@ -131,9 +133,10 @@ theorem tolerance_preserves_kinematicTransmission_standard
     (hopp2 : g₂'.dedendumOffset = -g₂'.addendumOffset)
     (hL₀ : 0 ≤ L) (hL : L ≤ g₁.module / 4) :
     kinematicTransmission g₁' g₂' (actualCenterDistance g₁' g₂') := by
-  have hm : g₁.module = g₂.module := hdesign.2.2.1
+  have hm : g₁.module = g₂.module := hdesign.module_eq
   have hLmax : L ≤ L_max g₁ g₂ := by
-    rw [L_max_standard g₁ g₂ hm hdesign.2.2.2.2.2.2 ha₁ hd₁ ha₂ hd₂]; exact hL
+    rw [L_max_standard g₁ g₂ hm hdesign.profileShift_sum hdesign.addendumShortening₁
+      hdesign.addendumShortening₂ ha₁ hd₁ ha₂ hd₂]; exact hL
   exact tolerance_preserves_kinematicTransmission g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ hLmax
     (kinematicTransmission_standard g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
     (clearance_coupling_of_opposite_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
@@ -167,11 +170,14 @@ variable {m α : ℝ} {z z₁ z₂ : ℕ}
 @[simp] theorem mkStandard_profileShift (hz : 0 < z) :
     (mkStandard m z α hm hz hα hα').profileShift = 0 := rfl
 
+@[simp] theorem mkStandard_addendumShortening (hz : 0 < z) :
+    (mkStandard m z α hm hz hα hα').addendumShortening = 0 := rfl
+
 /-- `z ≥ 17` の同一モジュール・同一圧力角ペアは標準設計。 -/
 theorem standard_design_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂)
     (h₁ : 17 ≤ z₁) (h₂ : 17 ≤ z₂) :
     standard_design (mkStandard m z₁ α hm hz₁ hα hα') (mkStandard m z₂ α hm hz₂ hα hα') :=
-  ⟨hm, hm, rfl, h₁, h₂, rfl, by norm_num⟩
+  ⟨hm, hm, rfl, h₁, h₂, rfl, by norm_num, rfl, rfl⟩
 
 /-- 任意歯数の標準歯車ペアは標準中心距離で噛み合う。 -/
 theorem nominal_meshes_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂)
@@ -190,7 +196,7 @@ theorem standardCenterDistance_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂) 
 /-- 任意歯数ペアの臨界公差は `L_max = m/4`。 -/
 theorem L_max_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂) :
     L_max (mkStandard m z₁ α hm hz₁ hα hα') (mkStandard m z₂ α hm hz₂ hα hα') = m / 4 :=
-  L_max_standard _ _ rfl (by norm_num) rfl rfl rfl rfl
+  L_max_standard _ _ rfl (by norm_num) rfl rfl rfl rfl rfl rfl
 
 /-- 任意歯数ペアの角速度比は歯数比 `z₂ / z₁`。 -/
 theorem angularVelocityRatio_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂) :
@@ -213,7 +219,7 @@ theorem correctTransmission_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂)
 theorem closedToothHypotheses_mkStandard (hz : 0 < z) (h : 17 ≤ z)
     (hcos : 3 / 4 ≤ Real.cos α) :
     ClosedToothHypotheses (mkStandard m z α hm hz hα hα') :=
-  ClosedToothHypotheses.of_standard _ rfl h hcos (by norm_num)
+  ClosedToothHypotheses.of_standard _ rfl h hcos (by simp) (by simp) (by simp)
 
 /-- 任意歯数の標準歯車の 1 歯分外郭は閉曲線。 -/
 theorem closedTooth_is_closed_mkStandard (hz : 0 < z) :

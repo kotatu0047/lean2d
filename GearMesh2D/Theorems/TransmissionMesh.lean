@@ -29,11 +29,11 @@ theorem tolerance_preserves_transmission
   have h_mesh' := tolerance_implies_mesh g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ h_L h_mesh h_couple
   have h_a : actualCenterDistance g₁' g₂' = standardCenterDistance g₁ g₂ :=
     actualCenterDistance_eq_standard h_tol1 h_tol2
-  have hm₁ : g₁'.module = g₁.module := h_tol1.1
-  have hz₁ : g₁'.teeth = g₁.teeth := h_tol1.2.1
-  have hα₁ : g₁'.pressureAngle = g₁.pressureAngle := h_tol1.2.2.1
-  have hz₂ : g₂'.teeth = g₂.teeth := h_tol2.2.1
-  have hα₂ : g₂'.pressureAngle = g₂.pressureAngle := h_tol2.2.2.1
+  have hm₁ : g₁'.module = g₁.module := h_tol1.module_eq
+  have hz₁ : g₁'.teeth = g₁.teeth := h_tol1.teeth_eq
+  have hα₁ : g₁'.pressureAngle = g₁.pressureAngle := h_tol1.pressureAngle_eq
+  have hz₂ : g₂'.teeth = g₂.teeth := h_tol2.teeth_eq
+  have hα₂ : g₂'.pressureAngle = g₂.pressureAngle := h_tol2.pressureAngle_eq
   have h_std : standardCenterDistance g₁' g₂' = standardCenterDistance g₁ g₂ := by
     unfold standardCenterDistance
     simp [hm₁, hz₁, hz₂]
@@ -89,8 +89,8 @@ noncomputable def gear20_offset : GearProfile :=
 
 theorem within_tolerance_gear20_offset :
     within_tolerance gear20_offset gear20 0.1 := by
-  unfold within_tolerance gear20_offset gear20 GearProfile.withShapeOffsets
-  refine ⟨rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
+  unfold gear20_offset GearProfile.withShapeOffsets gear20
+  refine ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
   · norm_num [abs_le]
   · norm_num [abs_le]
   · intro t _ht

@@ -27,6 +27,11 @@ structure GearProfile where
   dedendumOffset : ℝ
   /-- 歯切り量係数 `x`（標準歯では 0）。 -/
   profileShift : ℝ := 0
+  /-- 歯末のたけ減少係数 `Δy`。
+
+  角度転位（`x₁ + x₂ ≠ 0`）では作用中心距離が広がるので、頂隙を `0.25 m` に
+  保つために歯先を `m Δy` だけ詰める。標準歯・高さ転位では 0。 -/
+  addendumShortening : ℝ := 0
   /-- 1 歯分の involute 曲線。 -/
   toothCurve : ParamCurve
   module_pos : 0 < module
@@ -34,7 +39,7 @@ structure GearProfile where
   pressureAngle_pos : 0 < pressureAngle
   pressureAngle_lt_pi_div_two : pressureAngle < Real.pi / 2
   /-- 歯高が正であること（偏差が標準歯高を壊さない）。 -/
-  tooth_profile_valid : dedendumOffset - addendumOffset < 2.25 * module
+  tooth_profile_valid : dedendumOffset - addendumOffset < module * (2.25 - addendumShortening)
 
 namespace GearProfile
 
@@ -48,17 +53,18 @@ noncomputable def pitchRadius (g : GearProfile) : ℝ :=
 noncomputable def baseRadius (g : GearProfile) : ℝ :=
   pitchRadius g * Real.cos g.pressureAngle
 
-/-- 歯頂円半径 `r_a = r_p + m (1 + x) + δ_a`。 -/
+/-- 歯頂円半径 `r_a = r_p + m (1 + x - Δy) + δ_a`。 -/
 noncomputable def addendumRadius (g : GearProfile) : ℝ :=
-  pitchRadius g + g.module * (1 + g.profileShift) + g.addendumOffset
+  pitchRadius g + g.module * (1 + g.profileShift - g.addendumShortening) + g.addendumOffset
 
 /-- 歯底円半径 `r_d = r_p - m (1.25 - x) + δ_d`。 -/
 noncomputable def dedendumRadius (g : GearProfile) : ℝ :=
   pitchRadius g - g.module * (1.25 - g.profileShift) + g.dedendumOffset
 
-@[simp] theorem addendumRadius_of_profileShift_zero (g : GearProfile) (h : g.profileShift = 0) :
+@[simp] theorem addendumRadius_of_profileShift_zero (g : GearProfile) (h : g.profileShift = 0)
+    (h' : g.addendumShortening = 0) :
     addendumRadius g = pitchRadius g + g.module + g.addendumOffset := by
-  unfold addendumRadius; rw [h]; ring
+  unfold addendumRadius; rw [h, h']; ring
 
 @[simp] theorem dedendumRadius_of_profileShift_zero (g : GearProfile) (h : g.profileShift = 0) :
     dedendumRadius g = pitchRadius g - 1.25 * g.module + g.dedendumOffset := by
@@ -165,6 +171,9 @@ noncomputable def withProfileShift (g : GearProfile) (x : ℝ) : GearProfile :=
 @[simp] theorem withProfileShift_dedendumOffset (g : GearProfile) (x : ℝ) :
     (g.withProfileShift x).dedendumOffset = g.dedendumOffset := rfl
 
+@[simp] theorem withProfileShift_addendumShortening (g : GearProfile) (x : ℝ) :
+    (g.withProfileShift x).addendumShortening = g.addendumShortening := rfl
+
 /-- 転位は歯頂円半径を `m x` だけ増やす。 -/
 theorem addendumRadius_withProfileShift (g : GearProfile) (x : ℝ) (h : g.profileShift = 0) :
     addendumRadius (g.withProfileShift x) = addendumRadius g + g.module * x := by
@@ -181,7 +190,7 @@ theorem dedendumRadius_withProfileShift (g : GearProfile) (x : ℝ) (h : g.profi
 
 /-- 公差 `L` だけ形状偏差を加えた実歯車。 -/
 noncomputable def withShapeOffsets (g : GearProfile) (δ_a δ_d : ℝ)
-    (h : δ_d - δ_a < 2.25 * g.module) : GearProfile :=
+    (h : δ_d - δ_a < g.module * (2.25 - g.addendumShortening)) : GearProfile :=
   { g with
     addendumOffset := δ_a
     dedendumOffset := δ_d
@@ -237,13 +246,17 @@ theorem involuteTMax_lt_pi_div_two_of_sq_le (g : GearProfile)
   rw [involuteTMax, Real.sqrt_lt' Real.pi_div_two_pos]
   linarith
 
-/-- `δ_a = 0`、`z ≥ 17`、`cos α ≥ 3/4`、`|x| ≤ 1` なら `involuteTMax g < π/2`。
+/-- `δ_a = 0`、`z ≥ 17`、`cos α ≥ 3/4`、`|x| ≤ 1`、`0 ≤ Δy ≤ 1` なら
+`involuteTMax g < π/2`。
 
-実用的な圧力角（14.5°〜41°）、`z ≥ 17`（切下げ限界）、
-実用的な歯切り量 `|x| ≤ 1` をカバーする。 -/
+実用的な圧力角（14.5°〜41°）、`z ≥ 17`（切下げ限界）、実用的な歯切り量
+`|x| ≤ 1`、そして歯先を詰める向き（`Δy ≥ 0`）で歯末のたけ `m (1 + x - Δy)` が
+非負であること、をカバーする。 -/
 theorem involuteTMax_lt_pi_div_two_of_standard (g : GearProfile)
     (ha : g.addendumOffset = 0) (hz : 17 ≤ g.teeth)
-    (hcos : 3 / 4 ≤ Real.cos g.pressureAngle) (hx : |g.profileShift| ≤ 1) :
+    (hcos : 3 / 4 ≤ Real.cos g.pressureAngle) (hx : |g.profileShift| ≤ 1)
+    (hΔ0 : 0 ≤ g.addendumShortening)
+    (hΔx : g.addendumShortening ≤ 1 + g.profileShift) :
     involuteTMax g < Real.pi / 2 := by
   have hz' : (17 : ℝ) ≤ (g.teeth : ℝ) := by exact_mod_cast hz
   have hm := g.module_pos
@@ -257,12 +270,16 @@ theorem involuteTMax_lt_pi_div_two_of_standard (g : GearProfile)
   have hx' := abs_le.mp hx
   have hzsq : 4 * ((g.teeth : ℝ) + 4) ^ 2 ≤ 13 * (g.teeth : ℝ) ^ 2 * (9 / 16) := by
     nlinarith [hz']
-  have hshift : ((g.teeth : ℝ) + 2 + 2 * g.profileShift) ^ 2 ≤ ((g.teeth : ℝ) + 4) ^ 2 := by
-    have h1 : (0 : ℝ) ≤ 2 - 2 * g.profileShift := by linarith [hx'.2]
-    have h2 : (0 : ℝ) ≤ 2 * (g.teeth : ℝ) + 6 + 2 * g.profileShift := by linarith [hz', hx'.1]
-    nlinarith [mul_nonneg h1 h2]
+  -- `v = z + 2 + 2x - 2Δy` は `[z, z + 4]` に入るので `v² ≤ (z + 4)²`
+  have hvlow : (0 : ℝ) < (g.teeth : ℝ) + 2 + 2 * g.profileShift - 2 * g.addendumShortening := by
+    linarith [hz', hΔx]
+  have hvhigh : (g.teeth : ℝ) + 2 + 2 * g.profileShift - 2 * g.addendumShortening ≤
+      (g.teeth : ℝ) + 4 := by linarith [hx'.2, hΔ0]
+  have hshift :
+      ((g.teeth : ℝ) + 2 + 2 * g.profileShift - 2 * g.addendumShortening) ^ 2 ≤
+        ((g.teeth : ℝ) + 4) ^ 2 := by nlinarith [hvlow, hvhigh]
   have hkey :
-      4 * ((g.teeth : ℝ) + 2 + 2 * g.profileShift) ^ 2 ≤
+      4 * ((g.teeth : ℝ) + 2 + 2 * g.profileShift - 2 * g.addendumShortening) ^ 2 ≤
         13 * (g.teeth : ℝ) ^ 2 * Real.cos g.pressureAngle ^ 2 := by
     nlinarith [hc2, hzsq, hshift, sq_nonneg ((g.teeth : ℝ))]
   have hscaled := mul_le_mul_of_nonneg_left hkey (sq_nonneg g.module)

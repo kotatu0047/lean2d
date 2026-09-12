@@ -94,7 +94,7 @@ theorem fullGearOutline_disjoint_rootCore_gear20_gear40 (c₂ : Point2D)
     (hdist : dist (origin : Point2D) c₂ = standardCenterDistance gear20 gear40) :
     Disjoint (fullGearOutlineCurve gear20).image (rootCore gear40 c₂) :=
   fullGearOutline_disjoint_rootCore gear20 gear40 c₂ closedToothHypotheses_gear20
-    dedendumRadius_gear20_nonneg rfl (by norm_num [gear20, gear40])
+    dedendumRadius_gear20_nonneg rfl (by norm_num [gear20, gear40]) rfl
     gear20_addendumOffset gear40_dedendumOffset hdist
 
 /-- 具体例: 逆向き（`gear40` の外郭と `gear20` の芯）も交わらない。 -/
@@ -102,13 +102,13 @@ theorem fullGearOutline_disjoint_rootCore_gear40_gear20 (c₂ : Point2D)
     (hdist : dist (origin : Point2D) c₂ = standardCenterDistance gear40 gear20) :
     Disjoint (fullGearOutlineCurve gear40).image (rootCore gear20 c₂) :=
   fullGearOutline_disjoint_rootCore gear40 gear20 c₂ closedToothHypotheses_gear40
-    dedendumRadius_gear40_nonneg rfl (by norm_num [gear20, gear40])
+    dedendumRadius_gear40_nonneg rfl (by norm_num [gear20, gear40]) rfl
     gear40_addendumOffset gear20_dedendumOffset hdist
 
 /-- 具体例: 20×40 ペアの頂隙は `0.25 m = 0.5` mm。 -/
 theorem radialGap_gear20_gear40 :
     radialGap gear20 gear40 (standardCenterDistance gear20 gear40) = 0.5 := by
-  rw [radialGap_standard gear20 gear40 rfl (by norm_num [gear20, gear40])
+  rw [radialGap_standard gear20 gear40 rfl (by norm_num [gear20, gear40]) rfl
     gear20_addendumOffset gear40_dedendumOffset]
   norm_num [gear20]
 

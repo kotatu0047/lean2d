@@ -28,12 +28,13 @@ theorem standard_dedendum_depth_eq (g : GearProfile) :
 theorem noTipInterference_standard (g₁ g₂ : GearProfile)
     (hm : g₁.module = g₂.module)
     (hx : g₁.profileShift + g₂.profileShift = 0)
+    (hΔ₁ : g₁.addendumShortening = 0) (hΔ₂ : g₂.addendumShortening = 0)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
     noTipInterference g₁ g₂ (standardCenterDistance g₁ g₂) := by
   have hx₂ : g₂.profileShift = -g₁.profileShift := by linarith
   unfold noTipInterference standardDedendumDepth standardCenterDistance
-  simp only [addendumRadius, pitchRadius, h₁, h₂, h₃, h₄, hx₂]
+  simp only [addendumRadius, pitchRadius, h₁, h₂, h₃, h₄, hΔ₁, hΔ₂, hx₂]
   rw [← hm]
   ring_nf
   nlinarith [g₁.module_pos]
@@ -61,21 +62,23 @@ theorem L_max_nonneg (g₁ g₂ : GearProfile) : 0 ≤ L_max g₁ g₂ := by
 `x₁ + x₂ = 0` なら歯数・圧力角・転位量に依存しない。 -/
 theorem meshClearance_standard (g₁ g₂ : GearProfile) (hm : g₁.module = g₂.module)
     (hx : g₁.profileShift + g₂.profileShift = 0)
+    (hΔ₁ : g₁.addendumShortening = 0) (hΔ₂ : g₂.addendumShortening = 0)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
     meshClearance g₁ g₂ = g₁.module / 2 := by
   unfold meshClearance standardDedendumDepth standardCenterDistance addendumRadius pitchRadius
-  rw [h₁, h₂, h₃, h₄, ← hm]
+  rw [h₁, h₂, h₃, h₄, hΔ₁, hΔ₂, ← hm]
   linear_combination (-2 * g₁.module) * hx
 
 /-- 転位量の和が 0 のノミナル標準歯ペアの臨界公差は `L_max = m/4`。 -/
 theorem L_max_standard (g₁ g₂ : GearProfile) (hm : g₁.module = g₂.module)
     (hx : g₁.profileShift + g₂.profileShift = 0)
+    (hΔ₁ : g₁.addendumShortening = 0) (hΔ₂ : g₂.addendumShortening = 0)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
     L_max g₁ g₂ = g₁.module / 4 := by
   unfold L_max
-  rw [meshClearance_standard g₁ g₂ hm hx h₁ h₂ h₃ h₄,
+  rw [meshClearance_standard g₁ g₂ hm hx hΔ₁ hΔ₂ h₁ h₂ h₃ h₄,
     max_eq_right (by linarith [g₁.module_pos] : (0 : ℝ) ≤ g₁.module / 2 / 2)]
   ring
 

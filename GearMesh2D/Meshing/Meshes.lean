@@ -13,15 +13,28 @@ namespace GearMesh2D
 
 歯切り量については **転位量の和が 0**（標準歯 `x₁ = x₂ = 0` または高さ転位
 `x₂ = -x₁`）に限定する。この場合に限り作用中心距離が標準中心距離
-`a₀ = m (z₁ + z₂) / 2` と厳密に一致し、噛み合い条件をそのまま適用できる。
-`x₁ + x₂ ≠ 0` の一般の転位歯車では作用圧力角を involute 関数の逆解で
-求める必要があり、本プロトタイプでは扱わない。 -/
-def standard_design (g₁ g₂ : GearProfile) : Prop :=
-  0 < g₁.module ∧ 0 < g₂.module ∧
-  g₁.module = g₂.module ∧
-  17 ≤ g₁.teeth ∧ 17 ≤ g₂.teeth ∧
-  g₁.pressureAngle = g₂.pressureAngle ∧
-  g₁.profileShift + g₂.profileShift = 0
+`a₀ = m (z₁ + z₂) / 2` と厳密に一致し（`workingCenterDistance_eq_standard`）、
+歯末のたけ減少 `Δy` も不要になる。`x₁ + x₂ ≠ 0` の角度転位は
+`Theorems/AngleShiftMesh.lean` で別途扱う。 -/
+structure standard_design (g₁ g₂ : GearProfile) : Prop where
+  /-- 歯車 1 のモジュールは正。 -/
+  module_pos₁ : 0 < g₁.module
+  /-- 歯車 2 のモジュールは正。 -/
+  module_pos₂ : 0 < g₂.module
+  /-- 同一モジュール。 -/
+  module_eq : g₁.module = g₂.module
+  /-- 歯車 1 は切下げ限界以上の歯数。 -/
+  teeth₁ : 17 ≤ g₁.teeth
+  /-- 歯車 2 は切下げ限界以上の歯数。 -/
+  teeth₂ : 17 ≤ g₂.teeth
+  /-- 同一圧力角。 -/
+  pressureAngle_eq : g₁.pressureAngle = g₂.pressureAngle
+  /-- 転位量の和は 0。 -/
+  profileShift_sum : g₁.profileShift + g₂.profileShift = 0
+  /-- 歯車 1 に歯末のたけ減少はない。 -/
+  addendumShortening₁ : g₁.addendumShortening = 0
+  /-- 歯車 2 に歯末のたけ減少はない。 -/
+  addendumShortening₂ : g₂.addendumShortening = 0
 
 /-- 2 歯車が中心距離 `a` で噛み合う（プロトタイプ版）。 -/
 def Meshes (g₁ g₂ : GearProfile) (a : ℝ) : Prop :=

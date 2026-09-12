@@ -73,20 +73,22 @@ noncomputable def radialGap (g₁ g₂ : GearProfile) (a : ℝ) : ℝ :=
 theorem radialGap_standard (g₁ g₂ : GearProfile)
     (hm : g₁.module = g₂.module)
     (hx : g₁.profileShift + g₂.profileShift = 0)
+    (hΔ₁ : g₁.addendumShortening = 0)
     (h₁ : g₁.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
     radialGap g₁ g₂ (standardCenterDistance g₁ g₂) = 0.25 * g₁.module := by
   unfold radialGap addendumRadius dedendumRadius standardCenterDistance pitchRadius
-  rw [h₁, h₄, ← hm]
+  rw [h₁, h₄, hΔ₁, ← hm]
   linear_combination (-g₁.module) * hx
 
 /-- 標準歯ペアの逆向きの頂隙も `0.25 m`。 -/
 theorem radialGap_standard' (g₁ g₂ : GearProfile)
     (hm : g₁.module = g₂.module)
     (hx : g₁.profileShift + g₂.profileShift = 0)
+    (hΔ₂ : g₂.addendumShortening = 0)
     (h₂ : g₁.dedendumOffset = 0) (h₃ : g₂.addendumOffset = 0) :
     radialGap g₂ g₁ (standardCenterDistance g₁ g₂) = 0.25 * g₁.module := by
   unfold radialGap addendumRadius dedendumRadius standardCenterDistance pitchRadius
-  rw [h₂, h₃, ← hm]
+  rw [h₂, h₃, hΔ₂, ← hm]
   linear_combination (-g₁.module) * hx
 
 /-- **標準歯ペアは領域レベルで非干渉**（中心間距離が標準中心距離のとき）。
@@ -95,12 +97,13 @@ theorem radialGap_standard' (g₁ g₂ : GearProfile)
 theorem noCoreOverlap_standard (g₁ g₂ : GearProfile) (c₁ c₂ : Point2D)
     (hm : g₁.module = g₂.module)
     (hx : g₁.profileShift + g₂.profileShift = 0)
+    (hΔ₁ : g₁.addendumShortening = 0) (hΔ₂ : g₂.addendumShortening = 0)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0)
     (hdist : dist c₁ c₂ = standardCenterDistance g₁ g₂) :
     noCoreOverlap g₁ g₂ c₁ c₂ := by
-  have hgap₁ := radialGap_standard g₁ g₂ hm hx h₁ h₄
-  have hgap₂ := radialGap_standard' g₁ g₂ hm hx h₂ h₃
+  have hgap₁ := radialGap_standard g₁ g₂ hm hx hΔ₁ h₁ h₄
+  have hgap₂ := radialGap_standard' g₁ g₂ hm hx hΔ₂ h₂ h₃
   unfold radialGap at hgap₁ hgap₂
   refine noCoreOverlap_of_radial_gap g₁ g₂ c₁ c₂ ?_ ?_ <;> rw [hdist] <;>
     linarith [g₁.module_pos]
@@ -173,11 +176,12 @@ theorem fullGearOutline_disjoint_rootCore (g₁ g₂ : GearProfile) (c₂ : Poin
     (h₁ : ClosedToothHypotheses g₁) (hd₁ : 0 ≤ dedendumRadius g₁)
     (hm : g₁.module = g₂.module)
     (hx : g₁.profileShift + g₂.profileShift = 0)
+    (hΔ₁ : g₁.addendumShortening = 0)
     (ha₁ : g₁.addendumOffset = 0) (hd₂ : g₂.dedendumOffset = 0)
     (hdist : dist (origin : Point2D) c₂ = standardCenterDistance g₁ g₂) :
     Disjoint (fullGearOutlineCurve g₁).image (rootCore g₂ c₂) := by
   have hsub := fullGearOutline_image_subset_tipEnvelope g₁ h₁ hd₁
-  have hgap := radialGap_standard g₁ g₂ hm hx ha₁ hd₂
+  have hgap := radialGap_standard g₁ g₂ hm hx hΔ₁ ha₁ hd₂
   unfold radialGap at hgap
   refine Set.disjoint_of_subset_left hsub (disjoint_closedBall_of_add_lt_dist ?_)
   rw [hdist]

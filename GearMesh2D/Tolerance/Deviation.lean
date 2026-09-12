@@ -11,43 +11,52 @@ namespace GearMesh2D
 
 /-- 実プロファイル `g'` がノミナル `g` の公差 `L` 以内にある。
 
-設計パラメータ（`m, z, α, x`）は一致し、形状偏差と曲線偏差が `L` 以内。
+設計パラメータ（`m, z, α, x, Δy`）は一致し、形状偏差と曲線偏差が `L` 以内。
 -/
-def within_tolerance (g' g : GearProfile) (L : ℝ) : Prop :=
-  g'.module = g.module ∧
-  g'.teeth = g.teeth ∧
-  g'.pressureAngle = g.pressureAngle ∧
-  g'.profileShift = g.profileShift ∧
-  |g'.addendumOffset - g.addendumOffset| ≤ L ∧
-  |g'.dedendumOffset - g.dedendumOffset| ≤ L ∧
-  curveWithinTolerance g'.toothCurve g.toothCurve L
+structure within_tolerance (g' g : GearProfile) (L : ℝ) : Prop where
+  /-- モジュールは設計どおり。 -/
+  module_eq : g'.module = g.module
+  /-- 歯数は設計どおり。 -/
+  teeth_eq : g'.teeth = g.teeth
+  /-- 圧力角は設計どおり。 -/
+  pressureAngle_eq : g'.pressureAngle = g.pressureAngle
+  /-- 歯切り量係数は設計どおり。 -/
+  profileShift_eq : g'.profileShift = g.profileShift
+  /-- 歯末のたけ減少係数は設計どおり。 -/
+  addendumShortening_eq : g'.addendumShortening = g.addendumShortening
+  /-- 歯頂半径偏差は公差以内。 -/
+  addendumOffset_le : |g'.addendumOffset - g.addendumOffset| ≤ L
+  /-- 歯底半径偏差は公差以内。 -/
+  dedendumOffset_le : |g'.dedendumOffset - g.dedendumOffset| ≤ L
+  /-- 歯廓曲線の偏差は公差以内。 -/
+  curve_le : curveWithinTolerance g'.toothCurve g.toothCurve L
 
 theorem within_tolerance_addendum_bound {g' g : GearProfile} {L : ℝ}
     (h : within_tolerance g' g L) :
     g'.addendumRadius ≤ g.addendumRadius + L := by
-  rcases h with ⟨hm, hz, _, hx, h_a, _, _⟩
+  rcases h with ⟨hm, hz, _, hx, hΔ, h_a, _, _⟩
   have hp : GearProfile.pitchRadius g' = GearProfile.pitchRadius g := by
     simp [GearProfile.pitchRadius, hm, hz]
   have h_a' := abs_le.mp h_a
   unfold GearProfile.addendumRadius
-  rw [hm, hx, hp]
+  rw [hm, hx, hΔ, hp]
   linarith [h_a'.2]
 
 theorem within_tolerance_addendum_bound' {g' g : GearProfile} {L : ℝ}
     (h : within_tolerance g' g L) :
     g.addendumRadius - L ≤ g'.addendumRadius := by
-  rcases h with ⟨hm, hz, _, hx, h_a, _, _⟩
+  rcases h with ⟨hm, hz, _, hx, hΔ, h_a, _, _⟩
   have hp : GearProfile.pitchRadius g' = GearProfile.pitchRadius g := by
     simp [GearProfile.pitchRadius, hm, hz]
   have h_a' := abs_le.mp h_a
   unfold GearProfile.addendumRadius
-  rw [hm, hx, hp]
+  rw [hm, hx, hΔ, hp]
   linarith [h_a'.1]
 
 theorem within_tolerance_dedendum_bound {g' g : GearProfile} {L : ℝ}
     (h : within_tolerance g' g L) :
     g.dedendumRadius - L ≤ g'.dedendumRadius := by
-  rcases h with ⟨hm, hz, _, hx, _, h_d, _⟩
+  rcases h with ⟨hm, hz, _, hx, _, _, h_d, _⟩
   have hp : GearProfile.pitchRadius g' = GearProfile.pitchRadius g := by
     simp [GearProfile.pitchRadius, hm, hz]
   have h_d' := abs_le.mp h_d
@@ -58,7 +67,7 @@ theorem within_tolerance_dedendum_bound {g' g : GearProfile} {L : ℝ}
 theorem within_tolerance_dedendum_bound' {g' g : GearProfile} {L : ℝ}
     (h : within_tolerance g' g L) :
     g'.dedendumRadius ≤ g.dedendumRadius + L := by
-  rcases h with ⟨hm, hz, _, hx, _, h_d, _⟩
+  rcases h with ⟨hm, hz, _, hx, _, _, h_d, _⟩
   have hp : GearProfile.pitchRadius g' = GearProfile.pitchRadius g := by
     simp [GearProfile.pitchRadius, hm, hz]
   have h_d' := abs_le.mp h_d
@@ -69,7 +78,7 @@ theorem within_tolerance_dedendum_bound' {g' g : GearProfile} {L : ℝ}
 theorem within_tolerance_dedendum_offset_le {g' g : GearProfile} {L : ℝ}
     (h : within_tolerance g' g L) :
     g'.dedendumOffset ≤ g.dedendumOffset + L := by
-  rcases h with ⟨_, _, _, _, _, h_d, _⟩
+  rcases h with ⟨_, _, _, _, _, _, h_d, _⟩
   linarith [abs_le.mp h_d |>.2]
 
 theorem within_tolerance_module_eq {g' g : GearProfile} {L : ℝ}
@@ -82,7 +91,7 @@ noncomputable def clearanceContribution (g : GearProfile) : ℝ :=
 /-- オフセットが `δ_d = -δ_a` かつノミナル偏差 0 ならクリアランス寄与を保存する。 -/
 theorem clearanceContribution_preserved (g : GearProfile) (δ_a δ_d : ℝ)
     (h₀ : g.addendumOffset = 0) (h₁ : g.dedendumOffset = 0)
-    (h : δ_d = -δ_a) (h_valid : δ_d - δ_a < 2.25 * g.module) :
+    (h : δ_d = -δ_a) (h_valid : δ_d - δ_a < g.module * (2.25 - g.addendumShortening)) :
     clearanceContribution (g.withShapeOffsets δ_a δ_d h_valid) = clearanceContribution g := by
   dsimp [clearanceContribution, GearProfile.withShapeOffsets,
     GearProfile.addendumRadius, GearProfile.pitchRadius]
@@ -94,7 +103,7 @@ noncomputable def clearanceSignature (g₁ g₂ : GearProfile) : ℝ :=
 
 theorem clearanceSignature_preserved (g : GearProfile) (δ_a δ_d : ℝ)
     (h₀ : g.addendumOffset = 0) (h₁ : g.dedendumOffset = 0)
-    (h : δ_d = -δ_a) (h_valid : δ_d - δ_a < 2.25 * g.module) :
+    (h : δ_d = -δ_a) (h_valid : δ_d - δ_a < g.module * (2.25 - g.addendumShortening)) :
     clearanceSignature (g.withShapeOffsets δ_a δ_d h_valid)
       (g.withShapeOffsets δ_a δ_d h_valid) =
       clearanceSignature g g := by
@@ -111,8 +120,8 @@ noncomputable def actualCenterDistance (g₁ g₂ : GearProfile) : ℝ :=
 theorem actualCenterDistance_eq_standard {g₁ g₁' g₂ g₂' : GearProfile} {L : ℝ}
     (h₁ : within_tolerance g₁' g₁ L) (h₂ : within_tolerance g₂' g₂ L) :
     actualCenterDistance g₁' g₂' = GearProfile.standardCenterDistance g₁ g₂ := by
-  rcases h₁ with ⟨hm₁, hz₁, _, _, _, _, _⟩
-  rcases h₂ with ⟨hm₂, hz₂, _, _, _, _, _⟩
+  rcases h₁ with ⟨hm₁, hz₁, _, _, _, _, _, _⟩
+  rcases h₂ with ⟨hm₂, hz₂, _, _, _, _, _, _⟩
   unfold actualCenterDistance GearProfile.standardCenterDistance
   simp [hm₁, hz₁, hz₂]
 
@@ -143,7 +152,7 @@ theorem within_tolerance_tooth_thickness_offset_bound {g' g : GearProfile} {L : 
     (h : within_tolerance g' g L) :
     |GearProfile.designToothThickness g' - GearProfile.designToothThickness g| ≤
       toothThicknessOffsetBudget L := by
-  rcases h with ⟨hm, _, _, _, h_a, h_d, _⟩
+  rcases h with ⟨hm, _, _, _, _, h_a, h_d, _⟩
   have h_eq : g'.designToothThickness - g.designToothThickness =
       g'.addendumOffset - g.addendumOffset - (g'.dedendumOffset - g.dedendumOffset) := by
     rw [GearProfile.designToothThickness_eq, GearProfile.designToothThickness_eq]

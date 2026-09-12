@@ -13,10 +13,10 @@ theorem nominal_meshes (g₁ g₂ : GearProfile) (h : standard_design g₁ g₂)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
     Meshes g₁ g₂ (GearProfile.standardCenterDistance g₁ g₂) := by
-  rcases h with ⟨_, _, hm, _, _, _, hx⟩
   constructor
   · exact standard_center_distance_in_range g₁ g₂
-  · exact noTipInterference_standard g₁ g₂ hm hx h₁ h₂ h₃ h₄
+  · exact noTipInterference_standard g₁ g₂ h.module_eq h.profileShift_sum
+      h.addendumShortening₁ h.addendumShortening₂ h₁ h₂ h₃ h₄
 
 namespace Example
 
@@ -84,9 +84,10 @@ theorem gear20_involuteTMax_lt_pi_div_two :
     GearProfile.involuteTMax gear20 < Real.pi / 2 :=
   GearProfile.involuteTMax_lt_pi_div_two_of_standard gear20 gear20_addendumOffset
     (by norm_num [gear20]) cos_pressureAngle20_ge_three_quarters (by norm_num [gear20])
+    (by norm_num [gear20]) (by norm_num [gear20])
 
 theorem standard_design_gear20 : standard_design gear20 gear20 := by
-  simp [standard_design, gear20]
+  constructor <;> norm_num [gear20]
 
 /-- 具体例: ノミナル 20 歯ペアは噛み合う。 -/
 theorem nominal_meshes_gear20 :
@@ -103,7 +104,7 @@ theorem standard_center_distance_gear20 :
 
 /-- 具体例: 臨界公差 `L_max = 0.5` mm。 -/
 theorem L_max_gear20 : L_max gear20 gear20 = 0.5 := by
-  rw [L_max_standard gear20 gear20 rfl (by norm_num [gear20]) gear20_addendumOffset
+  rw [L_max_standard gear20 gear20 rfl (by norm_num [gear20]) rfl rfl gear20_addendumOffset
     gear20_dedendumOffset
     gear20_addendumOffset gear20_dedendumOffset]
   norm_num [gear20]
@@ -131,9 +132,10 @@ theorem gear40_involuteTMax_lt_pi_div_two :
     GearProfile.involuteTMax gear40 < Real.pi / 2 :=
   GearProfile.involuteTMax_lt_pi_div_two_of_standard gear40 gear40_addendumOffset
     (by norm_num [gear40]) cos_pressureAngle20_ge_three_quarters (by norm_num [gear40])
+    (by norm_num [gear40]) (by norm_num [gear40])
 
 theorem standard_design_gear20_gear40 : standard_design gear20 gear40 := by
-  simp [standard_design, gear20, gear40]
+  constructor <;> norm_num [gear20, gear40]
 
 /-- 具体例: 20 歯 × 40 歯ペアは噛み合う。 -/
 theorem nominal_meshes_gear20_gear40 :
@@ -150,7 +152,8 @@ theorem standard_center_distance_gear20_gear40 :
 
 /-- 具体例: 20×40 ペアの臨界公差 `L_max = 0.5` mm。 -/
 theorem L_max_gear20_gear40 : L_max gear20 gear40 = 0.5 := by
-  rw [L_max_standard gear20 gear40 rfl (by norm_num [gear20, gear40]) gear20_addendumOffset
+  rw [L_max_standard gear20 gear40 rfl (by norm_num [gear20, gear40]) rfl rfl
+    gear20_addendumOffset
     gear20_dedendumOffset
     gear40_addendumOffset gear40_dedendumOffset]
   norm_num [gear20]

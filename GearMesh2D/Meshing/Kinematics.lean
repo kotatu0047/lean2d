@@ -172,7 +172,7 @@ theorem kinematicTransmission_standard (g₁ g₂ : GearProfile)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
     kinematicTransmission g₁ g₂ (standardCenterDistance g₁ g₂) :=
   ⟨correctTransmission_standard g₁ g₂ h h₁ h₂ h₃ h₄,
-    fun _ _ hroll hω₂ => transmission_ratio_from_kinematics g₁ g₂ _ _ h.2.2.1 hroll hω₂⟩
+    fun _ _ hroll hω₂ => transmission_ratio_from_kinematics g₁ g₂ _ _ h.module_eq hroll hω₂⟩
 
 /-! ## 具体例 -/
 

@@ -189,12 +189,14 @@ theorem of_involute_tMax_lt_pi_div_two (g : GearProfile)
       nlinarith [hratio]
     exact involute_tip_x_pos_of_tMax_lt_pi_div_two g hb ht htMax
 
-/-- `δ_a = 0`、`z ≥ 17`、`cos α ≥ 3/4`、`|x| ≤ 1` なら閉曲線歯廓の仮定が自動的に成り立つ。
+/-- `δ_a = 0`、`z ≥ 17`、`cos α ≥ 3/4`、`|x| ≤ 1`、歯末のたけが非負なら
+閉曲線歯廓の仮定が自動的に成り立つ。
 
 具体例ごとに半径の数値評価をせず、歯数・圧力角・歯切り量の条件だけから導く。 -/
 theorem of_standard (g : GearProfile) (ha : g.addendumOffset = 0)
     (hz : 17 ≤ g.teeth) (hcos : 3 / 4 ≤ Real.cos g.pressureAngle)
-    (hx : |g.profileShift| ≤ 1) :
+    (hx : |g.profileShift| ≤ 1) (hΔ0 : 0 ≤ g.addendumShortening)
+    (hΔx : g.addendumShortening ≤ 1 + g.profileShift) :
     ClosedToothHypotheses g := by
   have hz' : (17 : ℝ) ≤ (g.teeth : ℝ) := by exact_mod_cast hz
   have hm := g.module_pos
@@ -207,16 +209,20 @@ theorem of_standard (g : GearProfile) (ha : g.addendumOffset = 0)
     have := Real.cos_lt_cos_of_nonneg_of_le_pi (x := 0) (y := g.pressureAngle) le_rfl
       (by linarith [g.pressureAngle_lt_pi_div_two, Real.pi_pos]) g.pressureAngle_pos
     simpa using this
+  -- 歯末のたけ `m (1 + x - Δy)` は非負
+  have hha : 0 ≤ g.module * (1 + g.profileShift - g.addendumShortening) := by
+    have : 0 ≤ 1 + g.profileShift - g.addendumShortening := by linarith [hΔx]
+    positivity
   have hadd : 0 < addendumRadius g := by
     unfold addendumRadius
     rw [ha]
-    nlinarith [hx'.1, hm, hp]
+    linarith [hha, hp]
   have hlt : baseRadius g < addendumRadius g := by
     unfold baseRadius addendumRadius
     rw [ha]
-    nlinarith [hcos_lt_one, hp, hm, hx'.1]
+    nlinarith [hcos_lt_one, hp, hha]
   exact of_involute_tMax_lt_pi_div_two g hb hadd hlt
-    (involuteTMax_lt_pi_div_two_of_standard g ha hz hcos hx)
+    (involuteTMax_lt_pi_div_two_of_standard g ha hz hcos hx hΔ0 hΔx)
 
 end ClosedToothHypotheses
 
