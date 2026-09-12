@@ -2,19 +2,25 @@
 
 2 次元 involute 歯車の噛み合いを Lean 4 で形式化するプロトタイプ。
 
-工作機械の加工公差が許容値 `L` 以内であれば、2D 歯車ペアが正しく噛み合うことを証明するための最小骨格。
+工作機械の加工公差が許容値 `L` 以内であれば、2D 歯車ペアが正しく噛み合うことを証明する。
 
 ## ステータス
 
-**プロトタイプ完了**（Phase 0〜3）。`lake build` が通る（style 警告 2 件、いずれも証明に影響なし）。
+**プロトタイプ完了（Phase 0〜3）+ 拡張 5 項目に対応済み。** `lake build` が通り、
+すべての定理が `sorry` / 独自公理なし（`propext` / `Classical.choice` / `Quot.sound` のみに依存）。
 
-| フェーズ | 内容 |
-|---------|------|
+| 区分 | 内容 |
+|---|---|
 | Phase 0 | 距離・パラメータ曲線 |
 | Phase 1 | involute、`GearProfile`、`nominal_meshes` |
 | Phase 2 | `within_tolerance`、`tolerance_implies_mesh` |
-| Phase 3 | 接触・伝達比（簡略版） |
-| 閉曲線歯廓 | 1 歯分閉曲線・全歯外郭・閉性証明 |
+| Phase 3 | 接触・伝達比 |
+| 閉曲線歯廓 | 1 歯分閉曲線・全歯外郭・閉性・C⁰ 連続 |
+| 拡張 1 | **干渉判定の強化** — 半径の不等式から点集合の分離へ |
+| 拡張 2 | **公差モデルの拡張** — Hausdorff 距離 |
+| 拡張 3 | **剛体運動の統合** — 角速度比を微分から導出 |
+| 拡張 4 | **歯切り量** — 転位歯車（転位量の和が 0） |
+| 拡張 5 | **任意歯数の一般定理** — 具体例からパラメータ化へ |
 
 設計仕様・ロードマップの詳細は [gear_mesh_2d_prototype.md](gear_mesh_2d_prototype.md) を参照。
 
@@ -23,10 +29,11 @@
 ```
 GearMesh2D/
 ├── Basic/          -- ℝ² 距離、パラメータ曲線
-├── Geometry/       -- involute、歯車プロファイル、円弧、閉曲線歯廓、SE(2)
-├── Tolerance/      -- within_tolerance、クリアランス
-├── Meshing/        -- 中心距離、非干渉、接触、伝達比、Meshes
-└── Theorems/       -- nominal_meshes, tolerance_implies_mesh, transmission, closedTooth
+├── Geometry/       -- involute、歯車プロファイル、円弧、閉曲線歯廓、
+│                      歯廓の半径範囲、SE(2)
+├── Tolerance/      -- within_tolerance、Hausdorff 公差、クリアランス
+├── Meshing/        -- 中心距離、非干渉、領域分離、接触、伝達比、運動学
+└── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/領域の各定理
 ```
 
 ## ビルド
@@ -39,63 +46,113 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 
 ## 主要な定理
 
+### 噛み合いと公差
+
 | 定理 | ファイル | 内容 |
 |------|---------|------|
 | `nominal_meshes` | `Theorems/NominalMesh.lean` | ノミナル歯車ペアは標準中心距離で噛み合う |
 | `tolerance_implies_mesh` | `Theorems/ToleranceMesh.lean` | 公差 `L ≤ L_max` なら実形状も噛み合う |
+| `tolerance_implies_mesh_standard` | `Theorems/StandardGearMesh.lean` | 同、標準歯ペア向けに前提を整理した版 |
+| `L_max_standard` | `Meshing/Interference.lean` | 臨界公差は `L_max = m/4`（歯数・圧力角に非依存） |
 | `within_tolerance_tooth_thickness_offset_bound` | `Tolerance/Deviation.lean` | 設計歯厚の偏差 `≤ 2L` |
+
+### 伝達比と運動学
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
 | `tolerance_preserves_transmission` | `Theorems/TransmissionMesh.lean` | 公差内でもピッチ点接触と伝達比を保持 |
+| `norm_orbitVelocity` | `Meshing/Kinematics.lean` | 周速度の大きさ `= \|ω\| r`（SE(2) 回転の微分） |
+| `angularVelocityRatio_of_rollingContact` | 同上 | **すべりなし条件から** `\|ω₁\|/\|ω₂\| = z₂/z₁` を導出 |
+| `rollingContact_opposite_sign` | 同上 | 外歯車ペアは互いに逆回転 |
+| `kinematicTransmission_standard` | 同上 | 運動学的内容を含む伝達条件 |
+
+### 歯廓の幾何
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
 | `closedTooth_is_closed` | `Geometry/ClosedTooth.lean` | 1 歯分閉曲線が閉じる（`γ 4 = γ 0`） |
-| `right_flank_addendum_join` | `Geometry/ClosedTooth.lean` | 右フランク先端 = 歯頂アーク始点（C⁰） |
-| `addendum_left_flank_join` | `Geometry/ClosedTooth.lean` | 歯頂アーク終点 = 左フランク先端（C⁰） |
+| `closedTooth_join_at_one` / `_two` / `_three` | 同上 | 各区間接続点の C⁰ 連続 |
+| `ClosedToothHypotheses.of_standard` | 同上 | `z ≥ 17`, `cos α ≥ 3/4`, `\|x\| ≤ 1` から仮定を自動導出 |
+| `closedTooth_norm_le` | `Geometry/OutlineBounds.lean` | 歯廓は歯頂円の内側（`‖γ s‖ ≤ r_a`） |
+| `closedTooth_norm_ge` | 同上 | 歯廓は歯底円の外側（`r_d ≤ r_b` のとき） |
 
-### 具体例
+### 領域レベルの非干渉
 
-`GearMesh2D.Theorems.*.Example` 名前空間に証明済み:
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `radialGap_standard` | `Meshing/Region.lean` | 頂隙は `0.25 m` |
+| `fullGearOutline_image_subset_tipEnvelope` | 同上 | 全歯外郭は歯頂包絡に含まれる |
+| `fullGearOutline_disjoint_rootCore` | 同上 | **一方の外郭が他方の芯と点集合として交わらない** |
+| `noTipInterference_of_radialGap` | 同上 | 従来の半径条件が領域条件から従う |
+
+### 公差モデル
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `curveWithinTolerance_hausdorff` | `Tolerance/Hausdorff.lean` | パラメータごとの公差 ⇒ Hausdorff 公差 |
+| `hausdorffDist_image_le` | 同上 | `Metric.hausdorffDist` による上界 |
+| `curveHausdorffWithinTolerance_congr_image` | 同上 | 再パラメータ化に対する不変性 |
+
+### 転位歯車
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `nominal_meshes_withProfileShift` | `Theorems/ProfileShiftMesh.lean` | 高さ転位ペアも標準中心距離で噛み合う |
+| `L_max_withProfileShift` | 同上 | 転位しても `L_max = m/4` |
+| `addendumRadius_withProfileShift` | `Geometry/GearProfile.lean` | 転位で歯頂円半径が `m x` 増える |
+
+## 任意パラメータの歯車
+
+`Theorems/StandardGearMesh.lean` の `mkStandard` セクションでは、設計パラメータ
+`(m, z, α)` を変数のまま扱う。`z ≥ 17`、`cos α ≥ 3/4` を満たせば以下が成り立つ。
 
 | 定理 | 内容 |
 |------|------|
-| `nominal_meshes_gear20` | 20 歯同士、中心距離 40 mm |
+| `nominal_meshes_mkStandard` | 標準中心距離で噛み合う |
+| `L_max_mkStandard` | `L_max = m/4` |
+| `correctTransmission_mkStandard` | 伝達比 `z₂ : z₁` |
+| `kinematicTransmission_mkStandard` | すべりなしから伝達比を導出 |
+| `closedToothHypotheses_mkStandard` | 閉曲線歯廓の仮定 |
+| `fullGearOutline_domain_mkStandard` | 全歯外郭のパラメータ域 `[0, z]` |
+
+## 具体例
+
+テストケース: `m = 2`, `α = π/9`（≈20°）。`Example` 名前空間に `gear20`（`z = 20`）、
+`gear40`（`z = 40`）、`gear20_offset`（半径偏差付き）、`gear20_shift` / `gear40_shift`
+（転位 `x = ±0.3`）を用意し、噛み合い・公差・伝達比・閉曲線歯廓・領域分離を証明している。
+
+代表例:
+
+| 定理 | 内容 |
+|------|------|
 | `nominal_meshes_gear20_gear40` | 20×40 歯、中心距離 60 mm |
 | `L_max_gear20` | 臨界公差 `L_max = 0.5` mm |
-| `tolerance_implies_mesh_gear20` | 公差 0.1 mm で噛み合い |
-| `designToothThickness_gear20` | 公称歯厚 `π` mm |
-| `within_tolerance_tooth_thickness_gear20` | 歯厚偏差 `≤ 0.2` mm |
-| `designToothThickness_gear20_offset` | オフセットで歯厚 `+0.08` mm |
-| `tolerance_implies_mesh_gear20_gear40` | 20×40 ペア、公差 0.1 mm |
+| `tolerance_implies_mesh_gear20_gear40` | 公差 0.1 mm で噛み合い |
 | `correctTransmission_gear20_gear40` | 伝達比 2:1 |
-| `angularVelocityRatio_gear20_gear40` | `\|ω₁\|/\|ω₂\| = 2` |
-| `tolerance_preserves_transmission_gear20_offset` | 半径オフセット付き（`δ_a=0.04`, `δ_d=-0.04` mm） |
-| `tolerance_preserves_transmission_gear20_gear40` | 公差 0.1 mm でも 2:1 伝達 |
+| `angularVelocityRatio_gear20_gear40_kinematic` | すべりなしから 2:1 を導出 |
 | `closedTooth_is_closed_gear20` | 1 歯分閉曲線 `γ 4 = γ 0` |
-| `right_flank_radial_involute_join_gear20` | 右フランク内の半径↔involute 接続 |
-| `closedTooth_join_at_one_gear20` | 右フランク↔歯頂アーク C⁰ |
-| `addendum_left_flank_join_gear20` | 歯頂アーク↔左フランク C⁰ |
-| `closedToothHypotheses_gear20` | 閉曲線歯廓仮定（`gear20` で自動導出） |
-| `left_flank_root_gap_join_gear20` | 左フランク↔歯底溝アーク C⁰ |
-| `root_gap_right_flank_join_gear20` | 歯底溝アーク↔右フランク根元 C⁰ |
-| `closedToothHypotheses_gear40` | 閉曲線歯廓仮定（`gear40` で自動導出） |
-| `closedTooth_join_at_one_gear40` | `gear40` 右フランク↔歯頂アーク C⁰ |
-| `fullGearOutline_domain_gear20` | 全歯外郭のパラメータ域 `[0, 20]` |
-| `fullGearOutline_domain_gear40` | 全歯外郭のパラメータ域 `[0, 40]` |
-
-テストケース: `m=2`, `α=π/9`（≈20°）。
+| `closedTooth_norm_ge_gear20` | 歯廓は `17.5 ≤ ‖p‖ ≤ 22` mm に収まる |
+| `fullGearOutline_disjoint_rootCore_gear20_gear40` | 外郭と相手の芯が交わらない |
+| `radialGap_gear20_gear40` | 頂隙 0.5 mm |
+| `nominal_meshes_gear20_shift` | 高さ転位ペア（`x = ±0.3`）の噛み合い |
 
 ## 設計上の簡略化
 
 | 仮定 | 内容 |
 |------|------|
-| 歯切り量 | `x = 0`（標準歯） |
+| 歯切り量 | 転位量の和が 0（標準歯・高さ転位）に限定。角度転位は未対応 |
 | 形状誤差 | 法線方向偏差 + 歯頂/歯底オフセット |
-| 非干渉 | 歯頂-歯根距離の十分条件（曲線交差ではない） |
+| 非干渉 | 歯頂包絡（歯頂円板）と相手の芯（歯底円板）の分離。歯面どうしの接触判定は未対応 |
 | 噛み合い | 中心距離 + 非干渉 |
-| 接触・伝達 | ピッチ円外接 + 共役ペア（簡略版）+ 歯数比 |
+| 接触 | ピッチ円外接 + 共役ペア（簡略版） |
+| 伝達 | すべりなし条件から角速度比を導出。接触点の追跡は未対応 |
 
 ## ソースの読み方
 
 1. 全体像: [gear_mesh_2d_prototype.md](gear_mesh_2d_prototype.md)
-2. 定理から入る: `Theorems/NominalMesh.lean` → `ToleranceMesh.lean` → `TransmissionMesh.lean`
+2. 定理から入る: `Theorems/NominalMesh.lean` → `ToleranceMesh.lean` → `StandardGearMesh.lean`
 3. 定義を追う: `Geometry/GearProfile.lean` → `Geometry/ClosedTooth.lean` → `Tolerance/Deviation.lean` → `Meshing/Meshes.lean`
+4. 幾何の裏付け: `Geometry/OutlineBounds.lean` → `Meshing/Region.lean`
 
 ## 依存
 

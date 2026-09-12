@@ -1,8 +1,9 @@
 # 2D 歯車噛み合い証明プロトタイプ（Lean 4）
 
-## 実装ステータス（2026-08）
+## 実装ステータス（2026-09）
 
-**プロトタイプの成功基準は達成済み。** Phase 0〜3 の主要定理と具体例が `lake build` で通る。
+**プロトタイプの成功基準は達成済みで、当初「今後の拡張」に挙げた 5 項目にも対応した。**
+`lake build` が通り、すべての定理が `sorry` / 独自公理なし。
 
 | フェーズ | 状態 | 主な成果物 |
 |---------|------|-----------|
@@ -11,8 +12,13 @@
 | Phase 2 | 完了 | `Deviation.lean`, `Clearance.lean`, `tolerance_implies_mesh` |
 | Phase 3 | 完了（簡略版） | `Contact.lean`, `Transmission.lean`, `tolerance_preserves_transmission` |
 | 閉曲線歯廓 | 完了 | `CircularArc.lean`, `ClosedTooth.lean`, `closedTooth_is_closed`, `fullGearOutlineCurve` |
+| 拡張 1 干渉判定 | 完了 | `OutlineBounds.lean`, `Region.lean`, `fullGearOutline_disjoint_rootCore` |
+| 拡張 2 公差モデル | 完了 | `Hausdorff.lean`, `hausdorffDist_image_le` |
+| 拡張 3 剛体運動 | 完了 | `Kinematics.lean`, `angularVelocityRatio_of_rollingContact` |
+| 拡張 4 歯切り量 | 完了（転位量の和が 0） | `profileShift`, `ProfileShiftMesh.lean` |
+| 拡張 5 一般定理 | 完了 | `StandardGearMesh.lean`, `L_max_standard` |
 
-未着手・簡略のまま残る項目は [今後の拡張](#今後の拡張) を参照。
+なお残る限界は [今後の拡張](#今後の拡張) を参照。
 
 ## 目的
 
@@ -62,13 +68,17 @@
 module m          -- モジュール [mm]
 teeth z           -- 歯数
 pressure_angle α  -- 圧力角 [rad]
-profile_shift x   -- 歯切り量係数（プロトタイプでは 0 固定でも可）
+profile_shift x   -- 歯切り量係数（既定値 0）
 ```
 
 導出量:
 
 - ピッチ半径: `r_p = m * z / 2`
 - 基円半径: `r_b = r_p * cos(α)`
+- 歯頂円半径: `r_a = r_p + m (1 + x) + δ_a`
+- 歯底円半径: `r_d = r_p - m (1.25 - x) + δ_d`
+
+歯高 `r_a - r_d = 2.25 m + δ_a - δ_d` は `x` に依存しない。
 
 ### involute 歯廓
 
@@ -91,7 +101,14 @@ within_tolerance(Γ_act, Γ_nom, L) :=
   ∀ p ∈ domain, dist(Γ_act(p), Γ_nom(p)) ≤ L
 ```
 
-プロトタイプでは **形状誤差を法線方向の偏差の上界** として近似する簡略モデルから始め、必要に応じて Hausdorff 距離などに拡張する。
+プロトタイプでは **形状誤差を法線方向の偏差の上界** として近似する簡略モデルを基本とする。
+
+> **実装メモ:** `Tolerance/Hausdorff.lean` で像集合どうしの Hausdorff 距離による
+> 公差 `curveHausdorffWithinTolerance` を定義し、パラメータごとの公差がその十分条件で
+> あること（`curveWithinTolerance_hausdorff`）と、Mathlib の `Metric.hausdorffDist` に
+> よる上界（`hausdorffDist_image_le`）を証明した。Hausdorff 型は再パラメータ化に対して
+> 不変（`curveHausdorffWithinTolerance_congr_image`）で、この点がパラメータごとの
+> 公差にはない利点になる。
 
 ### 噛み合い条件（第一段階）
 
@@ -112,7 +129,18 @@ within_tolerance(Γ_act, Γ_nom, L) :=
 プロトタイプの **マイルストーン 1** では (1) と (2) のみを対象とする。
 
 > **実装メモ:** Phase 3 として (3)(4) も簡略モデルで実装済み（`pitchPointContact`, `correctTransmission`）。
-> 非干渉 (2) は曲線交差ではなく歯頂-歯根距離の十分条件で近似している。
+>
+> 非干渉 (2) は `Meshing/Region.lean` で **領域レベル** に強化した。歯車を点集合として
+> 扱い、歯頂円板 `tipEnvelope` と歯底円板 `rootCore` の disjointness を証明する。
+> `Geometry/OutlineBounds.lean` で構成した歯廓が実際に歯頂円の内側に収まること
+> （`closedTooth_norm_le`）を示しているので、`fullGearOutline_disjoint_rootCore` は
+> 「一方の歯車の外郭が他方の材料に食い込まない」という幾何的主張になっている。
+> 標準歯ペアではこの隙間がちょうど頂隙 `c = 0.25 m`。歯面どうしの接触判定
+> （回転に伴う歯の噛み合わせ）は引き続き未対応。
+>
+> 伝達 (4) は `Meshing/Kinematics.lean` で SE(2) 回転の微分から導出した。
+> 角速度比を歯数比として定義するのではなく、ピッチ点でのすべりなし条件
+> `rollingContact` から `|ω₁|/|ω₂| = z₂/z₁` を導く。
 
 ## Lean 4 プロジェクト構成（実装）
 
@@ -127,24 +155,32 @@ lean2d/
 │   │   └── Curve2D.lean           -- ParamCurve、curveWithinTolerance
 │   ├── Geometry/
 │   │   ├── Involute.lean          -- involute 曲線
-│   │   ├── GearProfile.lean       -- GearProfile 構造体
+│   │   ├── GearProfile.lean       -- GearProfile 構造体、転位、involuteTMax の一般評価
 │   │   ├── CircularArc.lean       -- 円弧区間
-│   │   ├── ClosedTooth.lean       -- 閉曲線 1 歯分・全歯外郭
+│   │   ├── ClosedTooth.lean       -- 閉曲線 1 歯分・全歯外郭・C⁰ 連続
+│   │   ├── OutlineBounds.lean     -- 歯廓の半径範囲（r_d ≤ ‖γ‖ ≤ r_a）
 │   │   └── Transform.lean         -- SE(2) 剛体変換
 │   ├── Tolerance/
 │   │   ├── Deviation.lean         -- within_tolerance、actualCenterDistance
+│   │   ├── Hausdorff.lean         -- Hausdorff 距離による公差
 │   │   └── Clearance.lean         -- クリアランス保存 ↔ h_couple
 │   ├── Meshing/
 │   │   ├── CenterDistance.lean
-│   │   ├── Interference.lean      -- noTipInterference、L_max
+│   │   ├── Interference.lean      -- noTipInterference、L_max、L_max_standard
 │   │   ├── Meshes.lean            -- Meshes、standard_design
+│   │   ├── Region.lean            -- rootCore / tipEnvelope、領域レベルの非干渉
 │   │   ├── Contact.lean           -- pitchPointContact（Phase 3）
-│   │   └── Transmission.lean      -- angularVelocityRatio（Phase 3）
+│   │   ├── Transmission.lean      -- angularVelocityRatio（Phase 3）
+│   │   └── Kinematics.lean        -- SE(2) 運動学、rollingContact からの伝達比導出
 │   └── Theorems/
 │       ├── NominalMesh.lean       -- nominal_meshes、gear20/gear40 例
 │       ├── ToleranceMesh.lean     -- tolerance_implies_mesh
 │       ├── TransmissionMesh.lean  -- tolerance_preserves_transmission
-│       └── ClosedToothMesh.lean   -- closedTooth_is_closed_gear20 など
+│       ├── ClosedToothMesh.lean   -- closedTooth_is_closed_gear20 など
+│       ├── StandardGearMesh.lean  -- 任意歯数の一般定理、mkStandard セクション
+│       ├── ProfileShiftMesh.lean  -- 転位歯車（転位量の和が 0）
+│       └── RegionMesh.lean        -- 領域レベル非干渉の具体例
+├── LICENSE
 └── README.md
 ```
 
@@ -181,7 +217,7 @@ GearMesh2D/
 - [x] Mathlib 依存のセットアップ
 - [x] `ℝ²` 上の距離の定義（`dist2D`, `mkPoint`, `norm_mkPoint`）
 - [ ] 内積の明示定義（Mathlib 経由で十分なため未実装）
-- [x] SE(2) 剛体変換の定義（`Transform.lean`、定理では未使用）
+- [x] SE(2) 剛体変換の定義（`Transform.lean`、`Kinematics.lean` で運動学に使用）
 - [x] パラメータ曲線 `γ : ℝ → ℝ²` の基本操作
 - [ ] 弧長（`Curve2D.lean` に未実装）
 
@@ -205,8 +241,20 @@ GearMesh2D/
 ### Phase 3: 接触・伝達（拡張）
 
 - [x] 共役曲線条件の形式化（簡略版: 圧力角一致 + 基円/ピッチ比）
-- [x] 角速度比の定義と具体例（歯数比として定義、剛体運動からの導出は未実装）
+- [x] 角速度比の定義と具体例
+- [x] 剛体運動からの角速度比の導出（`Kinematics.lean`、`angularVelocityRatio_of_rollingContact`）
 - [x] **定理** `tolerance_preserves_transmission`
+
+### Phase 4: 拡張（プロトタイプ完了後）
+
+- [x] 干渉判定の強化 — 領域（点集合）の分離へ（`Region.lean`, `OutlineBounds.lean`）
+- [x] 公差モデルの拡張 — Hausdorff 距離（`Hausdorff.lean`）
+- [x] 剛体運動の統合 — すべりなし条件からの伝達比導出（`Kinematics.lean`）
+- [x] 歯切り量 — 転位量の和が 0 の範囲（`profileShift`, `ProfileShiftMesh.lean`）
+- [x] 任意歯数の一般定理 — `L_max = m/4` など（`StandardGearMesh.lean`）
+- [ ] 角度転位（`x₁ + x₂ ≠ 0`）— 作用圧力角に involute 関数の逆解が必要
+- [ ] 歯面どうしの接触判定 — 回転に伴う歯の噛み合わせ
+- [ ] ピッチ円上の実測歯厚 — `curveToothThicknessBudget` は現状 **定義** であって導出ではない
 
 ## 主要な定理（プロトタイプのゴール）
 
@@ -234,6 +282,38 @@ theorem tolerance_preserves_transmission ... :
 ```
 
 `L_max` は設計パラメータから計算される臨界公差で、歯頂干渉が始まる閾値を上界とする。
+標準歯ペアでは `L_max = m/4` になり、歯数・圧力角・転位量に依存しない
+（`L_max_standard`）。
+
+### Phase 4 で追加した主定理
+
+```lean
+-- すべりなし条件から角速度比を導出する（定義ではなく導出）
+theorem angularVelocityRatio_of_rollingContact (g₁ g₂ : GearProfile) (ω₁ ω₂ : ℝ)
+    (hm : g₁.module = g₂.module) (h : rollingContact g₁ g₂ ω₁ ω₂) (hω₂ : ω₂ ≠ 0) :
+    |ω₁| / |ω₂| = angularVelocityRatio g₁ g₂
+
+-- 一方の歯車の全歯外郭が他方の芯と点集合として交わらない
+theorem fullGearOutline_disjoint_rootCore (g₁ g₂ : GearProfile) (c₂ : Point2D)
+    (h₁ : ClosedToothHypotheses g₁) (hd₁ : 0 ≤ dedendumRadius g₁) ... :
+    Disjoint (fullGearOutlineCurve g₁).image (rootCore g₂ c₂)
+
+-- 構成した歯廓が歯頂円の内側に収まる（上の定理の幾何的な裏付け）
+theorem closedTooth_norm_le (g : GearProfile) (h : ClosedToothHypotheses g)
+    (hd0 : 0 ≤ dedendumRadius g) {s : ℝ} (hs0 : 0 ≤ s) (hs4 : s ≤ 4) :
+    ‖(closedToothCurve g).γ s‖ ≤ addendumRadius g
+
+-- パラメータごとの公差から Hausdorff 距離の上界を得る
+theorem hausdorffDist_image_le_of_curveWithinTolerance {cAct cNom : ParamCurve} {L : ℝ}
+    (hL : 0 ≤ L) (hmin : cAct.tMin = cNom.tMin) (hmax : cAct.tMax = cNom.tMax)
+    (h : curveWithinTolerance cAct cNom L) :
+    Metric.hausdorffDist cAct.image cNom.image ≤ L
+
+-- 高さ転位ペアも標準中心距離で噛み合う
+theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
+    (h : standard_design g₁ g₂) ... :
+    Meshes (g₁.withProfileShift x) (g₂.withProfileShift (-x)) ...
+```
 
 ### 証明済みの具体例
 
@@ -258,6 +338,16 @@ theorem tolerance_preserves_transmission ... :
 | `closedTooth_join_at_one_gear40` | 同上 | `gear40` 右フランク↔歯頂アーク C⁰ |
 | `fullGearOutline_domain_gear20` | 同上 | 全歯外郭 `[0, 20]` |
 | `fullGearOutline_domain_gear40` | 同上 | 全歯外郭 `[0, 40]` |
+| `angularVelocityRatio_gear20_gear40_kinematic` | `Kinematics.Example` | すべりなしから 2:1 を導出 |
+| `opposite_rotation_gear20_gear40` | 同上 | 外歯車ペアは逆回転 |
+| `closedTooth_norm_ge_gear20` | `RegionMesh.Example` | 歯廓は `17.5 ≤ ‖p‖ ≤ 22` mm |
+| `fullGearOutline_disjoint_rootCore_gear20_gear40` | 同上 | 外郭と相手の芯が交わらない |
+| `radialGap_gear20_gear40` | 同上 | 頂隙 0.5 mm |
+| `nominal_meshes_gear20_shift` | `ProfileShiftMesh.Example` | 高さ転位 `x = ±0.3` の噛み合い |
+| `toothHeight_gear20_shift` | 同上 | 転位しても歯高は不変 |
+
+任意パラメータ版（`(m, z, α)` を変数のまま）は `StandardGearMesh.lean` の
+`mkStandard` セクションにある。
 
 ## 簡略化と仮定
 
@@ -265,11 +355,12 @@ theorem tolerance_preserves_transmission ... :
 
 | 仮定 | 理由 |
 |---|---|
-| 歯切り量係数 `x = 0` | パラメータを減らす |
+| 転位量の和が 0（`x₁ + x₂ = 0`） | 作用中心距離が標準中心距離と一致し、involute 関数の逆解を避けられる |
 | 歯隙は設計上の最小値で固定 | バックラッシュの連続モデルを避ける |
 | 形状誤差は法線方向偏差で表す | 全周の偏差関数を扱いやすくする |
 | 剛体のみ（弾性変形なし） | 接触力学を後回しにする |
-| 歯数は互いに素でない一般の `z₁, z₂` | 20×20 と 20×40 の具体例で検証済み |
+| 非干渉は歯頂円板と歯底円板の分離 | 歯面どうしの接触追跡を後回しにする |
+| 歯数は `z ≥ 17`、圧力角は `cos α ≥ 3/4` | 一般定理の前提。切下げ限界と実用圧力角（14.5°〜41°）をカバー |
 
 ## 成功基準
 
@@ -295,14 +386,24 @@ theorem tolerance_preserves_transmission ... :
 
 ## 今後の拡張
 
-プロトタイプ完了後に検討する項目:
+当初挙げた 6 項目はすべて対応済み。
 
-1. **干渉判定の強化** — 距離不等式から曲線交差・領域判定へ
-2. **公差モデルの拡張** — Hausdorff 距離、ピッチ円上の実測歯厚
-3. **剛体運動の統合** — `SE(2)` を噛み合い証明に組み込み、角速度比を運動学から導出
-4. **歯切り量** — `profile_shift x ≠ 0` のサポート
-5. **任意歯数の一般定理** — 具体例（20, 40）からパラメータ化された証明へ
-6. **閉曲線歯廓の連続性** — 区間端点での C⁰ 連続（フランク先端 = 歯頂アーク端点など）**（`gear20`・`gear40` まで具体例適用済み）**
+1. [x] **干渉判定の強化** — 領域（点集合）の分離へ（`Region.lean`, `OutlineBounds.lean`）
+2. [x] **公差モデルの拡張** — Hausdorff 距離（`Hausdorff.lean`）。ピッチ円上の実測歯厚は下記の残課題
+3. [x] **剛体運動の統合** — `SE(2)` 回転の微分から角速度比を導出（`Kinematics.lean`）
+4. [x] **歯切り量** — 転位量の和が 0 の範囲で対応（`profileShift`, `ProfileShiftMesh.lean`）
+5. [x] **任意歯数の一般定理** — `mkStandard` セクション（`StandardGearMesh.lean`）
+6. [x] **閉曲線歯廓の連続性** — `ClosedToothHypotheses.of_standard` により一般の標準歯で導出
+
+### 残課題
+
+| 項目 | 内容 |
+|---|---|
+| 角度転位 | `x₁ + x₂ ≠ 0` では作用圧力角 `α_w` を `inv α_w = inv α + 2 (x₁ + x₂) tan α / (z₁ + z₂)` から求める必要があり、involute 関数の逆解の形式化が要る |
+| 歯面どうしの接触判定 | 現在の非干渉は歯頂円板と歯底円板の分離。回転に伴う歯の噛み合わせ（接触点の追跡、かみあい率）は未対応 |
+| 実測歯厚 | `curveToothThicknessBudget = 2L` は現状 **定義** であって、歯廓の偏差からの導出ではない |
+| 弧長 | `Curve2D.lean` に未実装 |
+| 3D 化 | 下記「3D への拡張パス」を参照 |
 
 ## 次のアクション（完了済み）
 
@@ -310,3 +411,5 @@ theorem tolerance_preserves_transmission ... :
 2. [x] Phase 0 の `Curve2D.lean` と `Involute.lean` から実装を始める
 3. [x] 具体例 `m=2, z=20, α≈20°` をテストケースとして固定し、定理をその例に向けて先に通す
 4. [x] Phase 3（接触・伝達）と 20×40 ペア、半径オフセット例を追加する
+5. [x] 具体例ごとの数値証明を一般定理に置き換える（拡張 5）
+6. [x] 干渉判定・公差モデル・運動学・転位を拡張する（拡張 1〜4）
