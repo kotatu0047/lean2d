@@ -184,6 +184,7 @@ lean2d/
 │   │   ├── Meshes.lean            -- Meshes（各方向の頂隙）、standard_design
 │   │   ├── Region.lean            -- rootCore / tipEnvelope、領域レベルの非干渉
 │   │   ├── Contact.lean           -- pitchPointContact（Phase 3）
+│   │   ├── LineOfAction.lean      -- 作用線・接触点・共通法線
 │   │   ├── ContactRatio.lean      -- かみあい率、接触の連続性
 │   │   ├── Transmission.lean      -- angularVelocityRatio（Phase 3）
 │   │   └── Kinematics.lean        -- SE(2) 運動学、rollingContact からの伝達比導出
@@ -418,7 +419,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 
 | 項目 | 内容 |
 |---|---|
-| 歯面どうしの接触判定 | かみあい率は `ContactRatio.lean` で扱い、`ε ≥ 1` から接触の連続性を導いた。ただし接触点が作用線上を等速で動くことは区間モデルの仮定であって、歯廓の幾何からの導出ではない。歯面どうしの実際の接触点計算（共役曲線の解）は未対応 |
+| 歯面どうしの接触判定 | `LineOfAction.lean` で作用線・接触点・共通法線を involute の幾何から導出し、接触点が回転角に比例して動くこと、1 歯分で基礎円ピッチ進むこと、接触の維持から伝達比が出ることを証明した。残るのは、接触区間の端（歯先で接触が始まり終わること）を歯廓の定義域から導き、かみあい長さ `L_a` を計算で出すこと |
 | 実測歯厚（一部残） | 弦と弧の関係（`arc_le_of_dist_le`）から偏差の上界 `π L` を導出し、`curveToothThicknessBudget` をこの値に置き換えた。ピッチ円と involute の交点の存在・一意性は `InvoluteRadius.lean`（`t = tan α`）、閉曲線歯廓のパラメータとの対応づけは `PitchCrossing.lean` で与えた。交点の極角から実測歯厚を計算し、設計値 `π m / 2` と一致することも示した（`measuredToothThickness_at_pitch`）。残るのは、この実測歯厚を公差定理そのものに組み込むこと |
 | 3D 化 | 下記「3D への拡張パス」を参照 |
 

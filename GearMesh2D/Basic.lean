@@ -30,6 +30,7 @@ import GearMesh2D.Meshing.Region
 import GearMesh2D.Meshing.Contact
 import GearMesh2D.Meshing.Transmission
 import GearMesh2D.Meshing.Kinematics
+import GearMesh2D.Meshing.LineOfAction
 import GearMesh2D.Theorems.NominalMesh
 import GearMesh2D.Theorems.ToleranceMesh
 import GearMesh2D.Theorems.TransmissionMesh

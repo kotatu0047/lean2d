@@ -83,6 +83,17 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `infDist_origin_normalLine` | 同上 | **involute のどの点でも法線と原点の距離は `r_b`**（法線は常に基円に接する） |
 | `workingPitchRadius_ratio_eq_baseRadius_ratio` | `Theorems/AngleShiftMesh.lean` | 伝達比は基円半径の比だけで決まる（中心距離の誤差に鈍感） |
 
+### 作用線と接触点
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `infDist_center₁_lineOfAction` / `_center₂_` | `Meshing/LineOfAction.lean` | **作用線は両基円の共通接線** |
+| `contactPoint_eq` | 同上 | 接触点は作用線上の位置 `r_b(α_w + θ)` にある |
+| `common_normal_eq_lineOfAction` | 同上 | **両歯車の接触点における法線がともに作用線に一致（共通法線）** |
+| `contactPos_add_toothPitchAngle` | 同上 | 1 歯分回ると接触点は基礎円ピッチだけ進む（区間モデルの根拠） |
+| `contact_iff` | 同上 | 接触条件 ⟺ `r₁θ₁ + r₂θ₂` が一定 |
+| `angularRatio_of_contact` | 同上 | **接触の維持から伝達比 `z₂/z₁` が導かれる** |
+
 ### かみあい率と接触の連続性
 
 | 定理 | ファイル | 内容 |

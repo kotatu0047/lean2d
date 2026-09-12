@@ -23,10 +23,12 @@ involute 歯車の接触点は、両基円の共通接線（作用線）上を�
 
 `ε ≥ 2` なら常に 2 対以上が接触している（`two_contacts_of_two_le_contactRatio`）。
 
-## 扱っていないこと
+## 区間モデルの根拠
 
-接触点が作用線上を等速で動くこと自体は仮定（区間モデル）であって、
-歯廓の幾何から導出してはいない。
+接触点が作用線上を等速で動くこと、および 1 歯分の回転が基礎円ピッチに対応する
+ことは `Meshing/LineOfAction.lean` で involute の幾何から導出してある
+（`contactPos_add_toothPitchAngle`）。ここでの区間モデルはその帰結を
+接触区間の言葉に言い換えたもの。
 -/
 
 namespace GearMesh2D
