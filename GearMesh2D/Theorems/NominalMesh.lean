@@ -58,50 +58,19 @@ theorem cos_pressureAngle20_gt_sqrt3_div_two :
     (by unfold pressureAngle20; linarith [Real.pi_pos]) (by linarith [Real.pi_pos]) hlt
   simpa [Real.cos_pi_div_six] using hcos6
 
-/-- `gear20` の involute パラメータ上限は `π/2` 未満。 -/
+/-- `cos(π/9) > √3/2 > 3/4`。一般定理 `involuteTMax_lt_pi_div_two_of_standard` の前提。 -/
+theorem cos_pressureAngle20_ge_three_quarters :
+    3 / 4 ≤ Real.cos pressureAngle20 := by
+  have h3 : (3 : ℝ) / 2 < Real.sqrt 3 := by
+    rw [show (3 : ℝ) / 2 = Real.sqrt ((3 / 2) ^ 2) from (Real.sqrt_sq (by norm_num)).symm]
+    exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+  linarith [cos_pressureAngle20_gt_sqrt3_div_two]
+
+/-- `gear20` の involute パラメータ上限は `π/2` 未満（一般定理の具体化）。 -/
 theorem gear20_involuteTMax_lt_pi_div_two :
-    GearProfile.involuteTMax gear20 < Real.pi / 2 := by
-  have hcos := cos_pressureAngle20_gt_sqrt3_div_two
-  have hcos_pos : 0 < Real.cos pressureAngle20 :=
-    lt_trans (by norm_num : (0 : ℝ) < Real.sqrt 3 / 2) hcos
-  have hcos15 : (11 / 15 : ℝ) < Real.cos pressureAngle20 := by
-    have hhalf : (11 / 15 : ℝ) < Real.sqrt 3 / 2 := by
-      have hsq : (22 / 15 : ℝ) ^ 2 < 3 := by norm_num
-      have h22 : (22 / 15 : ℝ) < Real.sqrt 3 := by
-        calc (22 / 15 : ℝ) = Real.sqrt ((22 / 15) ^ 2) := by rw [Real.sqrt_sq (by norm_num)]
-          _ < Real.sqrt 3 := Real.sqrt_lt_sqrt (by norm_num) hsq
-      rw [lt_div_iff₀ (by norm_num : (0 : ℝ) < 2)]
-      nlinarith
-    exact lt_trans hhalf hcos
-  have hratio_one : 1 < (22 : ℝ) / (20 * Real.cos pressureAngle20) := by
-    refine (one_lt_div (by positivity)).mpr ?_
-    nlinarith [Real.cos_le_one pressureAngle20]
-  have hratio_pos : 0 < (22 : ℝ) / (20 * Real.cos pressureAngle20) :=
-    lt_trans zero_lt_one hratio_one
-  have hratio_ub : (22 : ℝ) / (20 * Real.cos pressureAngle20) < 3 / 2 := by
-    have hnum : (44 : ℝ) < 60 * Real.cos pressureAngle20 := by nlinarith [hcos15]
-    field_simp [hcos_pos.ne']
-    linarith
-  have hratio_sq_ub : ((22 : ℝ) / (20 * Real.cos pressureAngle20)) ^ 2 < (3 / 2 : ℝ) ^ 2 := by
-    have hratio := 22 / (20 * Real.cos pressureAngle20)
-    nlinarith [hratio_ub, hratio_pos, sq_nonneg hratio, sq_nonneg (3 / 2 : ℝ)]
-  have hbound : ((22 : ℝ) / (20 * Real.cos pressureAngle20)) ^ 2 - 1 < (Real.pi / 2) ^ 2 := by
-    have h125 : (1.25 : ℝ) < (Real.pi / 2) ^ 2 := by nlinarith [Real.pi_gt_three]
-    nlinarith [hratio_sq_ub, show (3 / 2 : ℝ) ^ 2 - 1 = (1.25 : ℝ) by norm_num]
-  have hpos : 0 < ((22 : ℝ) / (20 * Real.cos pressureAngle20)) ^ 2 - 1 := by nlinarith [hratio_one]
-  dsimp [gear20, GearProfile.involuteTMax, GearProfile.addendumRadius, GearProfile.baseRadius,
-    GearProfile.pitchRadius, pressureAngle20]
-  have hnorm : (20 + 2 + 0 : ℝ) = 22 := by norm_num
-  have hnorm₂ : (2 * (20 : ℝ) / 2) = 20 := by norm_num
-  simp only [hnorm, hnorm₂]
-  have hpos' : 0 < ((22 : ℝ) / (20 * Real.cos (Real.pi / 9))) ^ 2 - 1 := by
-    rw [← pressureAngle20]
-    exact hpos
-  have hbound' : ((22 : ℝ) / (20 * Real.cos (Real.pi / 9))) ^ 2 - 1 < (Real.pi / 2) ^ 2 := by
-    rw [← pressureAngle20]
-    exact hbound
-  rw [← Real.sqrt_sq (le_of_lt Real.pi_div_two_pos)]
-  exact Real.sqrt_lt_sqrt hpos'.le hbound'
+    GearProfile.involuteTMax gear20 < Real.pi / 2 :=
+  GearProfile.involuteTMax_lt_pi_div_two_of_standard gear20 gear20_addendumOffset
+    (by norm_num [gear20]) cos_pressureAngle20_ge_three_quarters
 
 theorem standard_design_gear20 : standard_design gear20 gear20 := by
   simp [standard_design, gear20]
@@ -121,9 +90,9 @@ theorem standard_center_distance_gear20 :
 
 /-- 具体例: 臨界公差 `L_max = 0.5` mm。 -/
 theorem L_max_gear20 : L_max gear20 gear20 = 0.5 := by
-  simp [L_max, meshClearance, standardDedendumDepth, gear20,
-    GearProfile.standardCenterDistance, GearProfile.addendumRadius, GearProfile.pitchRadius]
-  norm_num
+  rw [L_max_standard gear20 gear20 rfl gear20_addendumOffset gear20_dedendumOffset
+    gear20_addendumOffset gear20_dedendumOffset]
+  norm_num [gear20]
 
 /-- テストケース: `m = 2`, `z = 40`, `α = 20°`（`gear20` と同一モジュール・圧力角）。 -/
 noncomputable def gear40 : GearProfile := {
@@ -143,50 +112,11 @@ noncomputable def gear40 : GearProfile := {
 theorem gear40_addendumOffset : gear40.addendumOffset = 0 := rfl
 theorem gear40_dedendumOffset : gear40.dedendumOffset = 0 := rfl
 
-/-- `gear40` の involute パラメータ上限は `π/2` 未満。 -/
+/-- `gear40` の involute パラメータ上限は `π/2` 未満（一般定理の具体化）。 -/
 theorem gear40_involuteTMax_lt_pi_div_two :
-    GearProfile.involuteTMax gear40 < Real.pi / 2 := by
-  have hcos := cos_pressureAngle20_gt_sqrt3_div_two
-  have hcos_pos : 0 < Real.cos pressureAngle20 :=
-    lt_trans (by norm_num : (0 : ℝ) < Real.sqrt 3 / 2) hcos
-  have hcos15 : (11 / 15 : ℝ) < Real.cos pressureAngle20 := by
-    have hhalf : (11 / 15 : ℝ) < Real.sqrt 3 / 2 := by
-      have hsq : (22 / 15 : ℝ) ^ 2 < 3 := by norm_num
-      have h22 : (22 / 15 : ℝ) < Real.sqrt 3 := by
-        calc (22 / 15 : ℝ) = Real.sqrt ((22 / 15) ^ 2) := by rw [Real.sqrt_sq (by norm_num)]
-          _ < Real.sqrt 3 := Real.sqrt_lt_sqrt (by norm_num) hsq
-      rw [lt_div_iff₀ (by norm_num : (0 : ℝ) < 2)]
-      nlinarith
-    exact lt_trans hhalf hcos
-  have hratio_one : 1 < (42 : ℝ) / (40 * Real.cos pressureAngle20) := by
-    refine (one_lt_div (by positivity)).mpr ?_
-    nlinarith [Real.cos_le_one pressureAngle20]
-  have hratio_pos : 0 < (42 : ℝ) / (40 * Real.cos pressureAngle20) :=
-    lt_trans zero_lt_one hratio_one
-  have hratio_ub : (42 : ℝ) / (40 * Real.cos pressureAngle20) < 3 / 2 := by
-    have hnum : (42 : ℝ) < 60 * Real.cos pressureAngle20 := by nlinarith [hcos15]
-    field_simp [hcos_pos.ne']
-    linarith
-  have hratio_sq_ub : ((42 : ℝ) / (40 * Real.cos pressureAngle20)) ^ 2 < (3 / 2 : ℝ) ^ 2 := by
-    have hratio := 42 / (40 * Real.cos pressureAngle20)
-    nlinarith [hratio_ub, hratio_pos, sq_nonneg hratio, sq_nonneg (3 / 2 : ℝ)]
-  have hbound : ((42 : ℝ) / (40 * Real.cos pressureAngle20)) ^ 2 - 1 < (Real.pi / 2) ^ 2 := by
-    have h125 : (1.25 : ℝ) < (Real.pi / 2) ^ 2 := by nlinarith [Real.pi_gt_three]
-    nlinarith [hratio_sq_ub, show (3 / 2 : ℝ) ^ 2 - 1 = (1.25 : ℝ) by norm_num]
-  have hpos : 0 < ((42 : ℝ) / (40 * Real.cos pressureAngle20)) ^ 2 - 1 := by nlinarith [hratio_one]
-  dsimp [gear40, GearProfile.involuteTMax, GearProfile.addendumRadius, GearProfile.baseRadius,
-    GearProfile.pitchRadius, pressureAngle20]
-  have hnorm : (40 + 2 + 0 : ℝ) = 42 := by norm_num
-  have hnorm₂ : (2 * (40 : ℝ) / 2) = 40 := by norm_num
-  simp only [hnorm, hnorm₂]
-  have hpos' : 0 < ((42 : ℝ) / (40 * Real.cos (Real.pi / 9))) ^ 2 - 1 := by
-    rw [← pressureAngle20]
-    exact hpos
-  have hbound' : ((42 : ℝ) / (40 * Real.cos (Real.pi / 9))) ^ 2 - 1 < (Real.pi / 2) ^ 2 := by
-    rw [← pressureAngle20]
-    exact hbound
-  rw [← Real.sqrt_sq (le_of_lt Real.pi_div_two_pos)]
-  exact Real.sqrt_lt_sqrt hpos'.le hbound'
+    GearProfile.involuteTMax gear40 < Real.pi / 2 :=
+  GearProfile.involuteTMax_lt_pi_div_two_of_standard gear40 gear40_addendumOffset
+    (by norm_num [gear40]) cos_pressureAngle20_ge_three_quarters
 
 theorem standard_design_gear20_gear40 : standard_design gear20 gear40 := by
   simp [standard_design, gear20, gear40]
@@ -206,9 +136,9 @@ theorem standard_center_distance_gear20_gear40 :
 
 /-- 具体例: 20×40 ペアの臨界公差 `L_max = 0.5` mm。 -/
 theorem L_max_gear20_gear40 : L_max gear20 gear40 = 0.5 := by
-  simp [L_max, meshClearance, standardDedendumDepth, gear20, gear40,
-    GearProfile.standardCenterDistance, GearProfile.addendumRadius, GearProfile.pitchRadius]
-  norm_num
+  rw [L_max_standard gear20 gear40 rfl gear20_addendumOffset gear20_dedendumOffset
+    gear40_addendumOffset gear40_dedendumOffset]
+  norm_num [gear20]
 
 end Example
 

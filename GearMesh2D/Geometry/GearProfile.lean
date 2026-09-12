@@ -1,5 +1,6 @@
 import GearMesh2D.Geometry.Involute
 import GearMesh2D.Geometry.Transform
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Data.Nat.Cast.Basic
 
 /-!
@@ -167,6 +168,51 @@ theorem involute_tip_x_pos_of_tMax_lt_pi_div_two (g : GearProfile)
   have hsin : 0 < Real.sin (involuteTMax g) :=
     Real.sin_pos_of_pos_of_lt_pi ht (by linarith [hlt, Real.pi_pos])
   linarith [mul_pos ht hsin]
+
+/-! ## involute パラメータ上限の一般評価
+
+具体例ごとに数値計算するのではなく、半径比の有理数上界から
+`involuteTMax g < π/2` を導く。 -/
+
+/-- 半径比の二乗が `13/4` 以下なら `involuteTMax g < π/2`。
+
+`π > 3` より `(π/2)² > 9/4` なので、`(r_a/r_b)² - 1 ≤ 9/4` で十分。 -/
+theorem involuteTMax_lt_pi_div_two_of_sq_le (g : GearProfile)
+    (hb : 0 < baseRadius g)
+    (h : 4 * addendumRadius g ^ 2 ≤ 13 * baseRadius g ^ 2) :
+    involuteTMax g < Real.pi / 2 := by
+  have hratio_sq : (addendumRadius g / baseRadius g) ^ 2 ≤ 13 / 4 := by
+    rw [div_pow, div_le_iff₀ (by positivity : (0 : ℝ) < baseRadius g ^ 2)]
+    linarith
+  have hpi : (9 : ℝ) / 4 < (Real.pi / 2) ^ 2 := by nlinarith [Real.pi_gt_three]
+  rw [involuteTMax, Real.sqrt_lt' Real.pi_div_two_pos]
+  linarith
+
+/-- 標準歯（`δ_a = 0`）で `z ≥ 17`、`cos α ≥ 3/4` なら `involuteTMax g < π/2`。
+
+実用的な圧力角（14.5°〜41°）と `z ≥ 17`（切下げ限界）をカバーする。 -/
+theorem involuteTMax_lt_pi_div_two_of_standard (g : GearProfile)
+    (ha : g.addendumOffset = 0) (hz : 17 ≤ g.teeth)
+    (hcos : 3 / 4 ≤ Real.cos g.pressureAngle) :
+    involuteTMax g < Real.pi / 2 := by
+  have hz' : (17 : ℝ) ≤ (g.teeth : ℝ) := by exact_mod_cast hz
+  have hm := g.module_pos
+  have hcos_pos : 0 < Real.cos g.pressureAngle := by linarith
+  have hp : 0 < pitchRadius g := by
+    unfold pitchRadius; nlinarith [hm, hz']
+  have hb : 0 < baseRadius g := by
+    unfold baseRadius; exact mul_pos hp hcos_pos
+  refine involuteTMax_lt_pi_div_two_of_sq_le g hb ?_
+  have hc2 : 9 / 16 ≤ Real.cos g.pressureAngle ^ 2 := by nlinarith [hcos]
+  have hzsq : 4 * ((g.teeth : ℝ) + 2) ^ 2 ≤ 13 * (g.teeth : ℝ) ^ 2 * (9 / 16) := by
+    nlinarith [hz']
+  have hkey :
+      4 * ((g.teeth : ℝ) + 2) ^ 2 ≤ 13 * (g.teeth : ℝ) ^ 2 * Real.cos g.pressureAngle ^ 2 := by
+    nlinarith [hc2, hzsq, sq_nonneg ((g.teeth : ℝ))]
+  have hscaled := mul_le_mul_of_nonneg_left hkey (sq_nonneg g.module)
+  unfold addendumRadius baseRadius pitchRadius
+  rw [ha]
+  nlinarith [hscaled]
 
 end GearProfile
 

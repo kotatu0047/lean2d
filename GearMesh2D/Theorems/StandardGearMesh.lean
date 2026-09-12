@@ -1,0 +1,198 @@
+import GearMesh2D.Theorems.TransmissionMesh
+import GearMesh2D.Geometry.ClosedTooth
+
+/-!
+# 任意歯数の標準歯車に対する一般定理
+
+`Theorems/NominalMesh.lean` 以下の定理は具体例 `gear20` / `gear40` ごとに
+数値評価して適用されていた。ここでは設計パラメータ `(m, z, α)` を変数のまま
+扱い、噛み合い・公差・伝達比・閉曲線歯廓の各性質を一括で与える。
+
+共通の前提は次の 3 つ。
+
+* 標準歯（`addendumOffset = dedendumOffset = 0`）
+* 切下げ限界 `z ≥ 17`
+* 実用的な圧力角 `cos α ≥ 3/4`（`α ≤ 41.4°`、14.5°/20°/25° を含む）
+-/
+
+namespace GearMesh2D
+
+open GearProfile
+
+/-! ## 公差下でのクリアランス保存
+
+半径偏差が `δ_d = -δ_a`（歯頂が伸びた分だけ歯底も深くなる）なら、
+歯頂-歯底のクリアランス収支は偏差の大きさによらず保存される。 -/
+
+/-- 半径偏差が互いに逆符号なら、`tolerance_implies_mesh` の結合条件が自動的に成り立つ。 -/
+theorem clearance_coupling_of_opposite_offsets
+    (g₁ g₂ g₁' g₂' : GearProfile) (L : ℝ)
+    (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
+    (ha₁ : g₁.addendumOffset = 0) (hd₁ : g₁.dedendumOffset = 0)
+    (ha₂ : g₂.addendumOffset = 0) (hd₂ : g₂.dedendumOffset = 0)
+    (hopp1 : g₁'.dedendumOffset = -g₁'.addendumOffset)
+    (hopp2 : g₂'.dedendumOffset = -g₂'.addendumOffset) :
+    addendumRadius g₁' + addendumRadius g₂' -
+        standardDedendumDepth g₁' - standardDedendumDepth g₂' =
+      addendumRadius g₁ + addendumRadius g₂ -
+        standardDedendumDepth g₁ - standardDedendumDepth g₂ := by
+  rcases h_tol1 with ⟨hm₁, hz₁, _, _, _, _⟩
+  rcases h_tol2 with ⟨hm₂, hz₂, _, _, _, _⟩
+  have hp₁ : pitchRadius g₁' = pitchRadius g₁ := by simp [pitchRadius, hm₁, hz₁]
+  have hp₂ : pitchRadius g₂' = pitchRadius g₂ := by simp [pitchRadius, hm₂, hz₂]
+  unfold addendumRadius standardDedendumDepth
+  rw [ha₁, hd₁, ha₂, hd₂, hopp1, hopp2, hp₁, hp₂, hm₁, hm₂]
+  ring
+
+/-! ## 標準歯ペアの主定理（任意歯数） -/
+
+/-- 任意歯数の標準歯車ペアに対する噛み合い保存定理。
+
+`L_max = m/4` と `nominal_meshes` を内部で使うので、利用側は
+「標準設計」「ノミナル偏差 0」「実形状の偏差が逆符号」「`L ≤ m/4`」
+だけを与えればよい。 -/
+theorem tolerance_implies_mesh_standard
+    (g₁ g₂ g₁' g₂' : GearProfile) (L : ℝ)
+    (hdesign : standard_design g₁ g₂)
+    (ha₁ : g₁.addendumOffset = 0) (hd₁ : g₁.dedendumOffset = 0)
+    (ha₂ : g₂.addendumOffset = 0) (hd₂ : g₂.dedendumOffset = 0)
+    (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
+    (hopp1 : g₁'.dedendumOffset = -g₁'.addendumOffset)
+    (hopp2 : g₂'.dedendumOffset = -g₂'.addendumOffset)
+    (hL₀ : 0 ≤ L) (hL : L ≤ g₁.module / 4) :
+    Meshes g₁' g₂' (actualCenterDistance g₁' g₂') := by
+  have hm : g₁.module = g₂.module := hdesign.2.2.1
+  have hLmax : L ≤ L_max g₁ g₂ := by
+    rw [L_max_standard g₁ g₂ hm ha₁ hd₁ ha₂ hd₂]; exact hL
+  exact tolerance_implies_mesh g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ hLmax
+    (nominal_meshes g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
+    (clearance_coupling_of_opposite_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+      ha₁ hd₁ ha₂ hd₂ hopp1 hopp2)
+
+/-- 任意歯数の標準歯車ペアに対する伝達比保存定理。 -/
+theorem tolerance_preserves_transmission_standard
+    (g₁ g₂ g₁' g₂' : GearProfile) (L : ℝ)
+    (hdesign : standard_design g₁ g₂)
+    (ha₁ : g₁.addendumOffset = 0) (hd₁ : g₁.dedendumOffset = 0)
+    (ha₂ : g₂.addendumOffset = 0) (hd₂ : g₂.dedendumOffset = 0)
+    (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
+    (hopp1 : g₁'.dedendumOffset = -g₁'.addendumOffset)
+    (hopp2 : g₂'.dedendumOffset = -g₂'.addendumOffset)
+    (hL₀ : 0 ≤ L) (hL : L ≤ g₁.module / 4) :
+    correctTransmission g₁' g₂' (actualCenterDistance g₁' g₂') := by
+  have hm : g₁.module = g₂.module := hdesign.2.2.1
+  have hLmax : L ≤ L_max g₁ g₂ := by
+    rw [L_max_standard g₁ g₂ hm ha₁ hd₁ ha₂ hd₂]; exact hL
+  exact tolerance_preserves_transmission g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ hLmax
+    (correctTransmission_standard g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
+    (clearance_coupling_of_opposite_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+      ha₁ hd₁ ha₂ hd₂ hopp1 hopp2)
+
+/-! ## `mkStandard` による任意パラメータの歯車
+
+設計パラメータ `(m, z, α)` を変数のまま固定し、`gear20` / `gear40` で
+個別に証明していた性質をすべて一般形で与える。 -/
+
+section MkStandard
+
+variable {m α : ℝ} {z z₁ z₂ : ℕ}
+  (hm : 0 < m) (hα : 0 < α) (hα' : α < Real.pi / 2)
+
+@[simp] theorem mkStandard_module (hz : 0 < z) :
+    (mkStandard m z α hm hz hα hα').module = m := rfl
+
+@[simp] theorem mkStandard_teeth (hz : 0 < z) :
+    (mkStandard m z α hm hz hα hα').teeth = z := rfl
+
+@[simp] theorem mkStandard_pressureAngle (hz : 0 < z) :
+    (mkStandard m z α hm hz hα hα').pressureAngle = α := rfl
+
+@[simp] theorem mkStandard_addendumOffset (hz : 0 < z) :
+    (mkStandard m z α hm hz hα hα').addendumOffset = 0 := rfl
+
+@[simp] theorem mkStandard_dedendumOffset (hz : 0 < z) :
+    (mkStandard m z α hm hz hα hα').dedendumOffset = 0 := rfl
+
+/-- `z ≥ 17` の同一モジュール・同一圧力角ペアは標準設計。 -/
+theorem standard_design_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂)
+    (h₁ : 17 ≤ z₁) (h₂ : 17 ≤ z₂) :
+    standard_design (mkStandard m z₁ α hm hz₁ hα hα') (mkStandard m z₂ α hm hz₂ hα hα') :=
+  ⟨hm, hm, rfl, h₁, h₂, rfl⟩
+
+/-- 任意歯数の標準歯車ペアは標準中心距離で噛み合う。 -/
+theorem nominal_meshes_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂)
+    (h₁ : 17 ≤ z₁) (h₂ : 17 ≤ z₂) :
+    Meshes (mkStandard m z₁ α hm hz₁ hα hα') (mkStandard m z₂ α hm hz₂ hα hα')
+      (standardCenterDistance (mkStandard m z₁ α hm hz₁ hα hα')
+        (mkStandard m z₂ α hm hz₂ hα hα')) :=
+  nominal_meshes _ _ (standard_design_mkStandard hm hα hα' hz₁ hz₂ h₁ h₂) rfl rfl rfl rfl
+
+/-- 標準中心距離は `a₀ = m (z₁ + z₂) / 2`。 -/
+theorem standardCenterDistance_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂) :
+    standardCenterDistance (mkStandard m z₁ α hm hz₁ hα hα')
+        (mkStandard m z₂ α hm hz₂ hα hα') = m * ((z₁ : ℝ) + (z₂ : ℝ)) / 2 :=
+  rfl
+
+/-- 任意歯数ペアの臨界公差は `L_max = m/4`。 -/
+theorem L_max_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂) :
+    L_max (mkStandard m z₁ α hm hz₁ hα hα') (mkStandard m z₂ α hm hz₂ hα hα') = m / 4 :=
+  L_max_standard _ _ rfl rfl rfl rfl rfl
+
+/-- 任意歯数ペアの角速度比は歯数比 `z₂ / z₁`。 -/
+theorem angularVelocityRatio_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂) :
+    angularVelocityRatio (mkStandard m z₁ α hm hz₁ hα hα')
+      (mkStandard m z₂ α hm hz₂ hα hα') = (z₂ : ℝ) / (z₁ : ℝ) :=
+  rfl
+
+/-- 任意歯数ペアは設計通りの伝達比で噛み合う。 -/
+theorem correctTransmission_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂)
+    (h₁ : 17 ≤ z₁) (h₂ : 17 ≤ z₂) :
+    correctTransmission (mkStandard m z₁ α hm hz₁ hα hα') (mkStandard m z₂ α hm hz₂ hα hα')
+      (standardCenterDistance (mkStandard m z₁ α hm hz₁ hα hα')
+        (mkStandard m z₂ α hm hz₂ hα hα')) :=
+  correctTransmission_standard _ _ (standard_design_mkStandard hm hα hα' hz₁ hz₂ h₁ h₂)
+    rfl rfl rfl rfl
+
+/-! ### 閉曲線歯廓 -/
+
+/-- `z ≥ 17`、`cos α ≥ 3/4` の標準歯車は閉曲線歯廓の仮定を満たす。 -/
+theorem closedToothHypotheses_mkStandard (hz : 0 < z) (h : 17 ≤ z)
+    (hcos : 3 / 4 ≤ Real.cos α) :
+    ClosedToothHypotheses (mkStandard m z α hm hz hα hα') :=
+  ClosedToothHypotheses.of_standard _ rfl h hcos
+
+/-- 任意歯数の標準歯車の 1 歯分外郭は閉曲線。 -/
+theorem closedTooth_is_closed_mkStandard (hz : 0 < z) :
+    (closedToothCurve (mkStandard m z α hm hz hα hα')).γ 4 =
+      (closedToothCurve (mkStandard m z α hm hz hα hα')).γ 0 :=
+  closedTooth_is_closed _
+
+/-- 任意歯数の標準歯車の右フランクと歯頂アークは C⁰ で接続する。 -/
+theorem closedTooth_join_at_one_mkStandard (hz : 0 < z) (h : 17 ≤ z)
+    (hcos : 3 / 4 ≤ Real.cos α) :
+    (closedToothCurve (mkStandard m z α hm hz hα hα')).γ 1 =
+      addendumArcγ (mkStandard m z α hm hz hα hα') 0 :=
+  closedTooth_join_at_one _ (closedToothHypotheses_mkStandard hm hα hα' hz h hcos)
+
+/-- 任意歯数の標準歯車の歯頂アークと左フランクは C⁰ で接続する。 -/
+theorem addendum_left_flank_join_mkStandard (hz : 0 < z) (h : 17 ≤ z)
+    (hcos : 3 / 4 ≤ Real.cos α) :
+    addendumArcγ (mkStandard m z α hm hz hα hα') 1 =
+      leftFlankγ (mkStandard m z α hm hz hα hα') 0 :=
+  addendum_left_flank_join _ (closedToothHypotheses_mkStandard hm hα hα' hz h hcos)
+
+/-- 全歯外郭のパラメータ域は `[0, z]`。 -/
+theorem fullGearOutline_domain_mkStandard (hz : 0 < z) :
+    (fullGearOutlineCurve (mkStandard m z α hm hz hα hα')).tMin = 0 ∧
+      (fullGearOutlineCurve (mkStandard m z α hm hz hα hα')).tMax = (z : ℝ) :=
+  ⟨rfl, rfl⟩
+
+/-- 公称歯厚は `s₀ = π m / 2`。 -/
+theorem designToothThickness_mkStandard (hz : 0 < z) :
+    designToothThickness (mkStandard m z α hm hz hα hα') = Real.pi * m / 2 := by
+  unfold designToothThickness nominalToothThickness toothThicknessOffset
+  simp
+
+end MkStandard
+
+end GearMesh2D

@@ -49,6 +49,32 @@ theorem L_max_nonneg (g₁ g₂ : GearProfile) : 0 ≤ L_max g₁ g₂ := by
   unfold L_max
   exact le_max_left _ _
 
+/-! ## 標準歯ペアの臨界公差
+
+具体例ごとに数値計算せず、モジュールだけで `L_max` が決まることを示す。 -/
+
+/-- ノミナル標準歯ペア（同一モジュール・偏差 0）の噛み合い余裕は `m/2`。
+
+歯底深さ `1.25m` 二つ分から歯末のたけ `m` 二つ分を引いた差で、
+歯数・圧力角には依存しない。 -/
+theorem meshClearance_standard (g₁ g₂ : GearProfile) (hm : g₁.module = g₂.module)
+    (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
+    (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
+    meshClearance g₁ g₂ = g₁.module / 2 := by
+  unfold meshClearance standardDedendumDepth standardCenterDistance addendumRadius pitchRadius
+  rw [h₁, h₂, h₃, h₄, ← hm]
+  ring
+
+/-- ノミナル標準歯ペアの臨界公差は `L_max = m/4`。歯数・圧力角に依存しない。 -/
+theorem L_max_standard (g₁ g₂ : GearProfile) (hm : g₁.module = g₂.module)
+    (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
+    (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
+    L_max g₁ g₂ = g₁.module / 4 := by
+  unfold L_max
+  rw [meshClearance_standard g₁ g₂ hm h₁ h₂ h₃ h₄,
+    max_eq_right (by linarith [g₁.module_pos] : (0 : ℝ) ≤ g₁.module / 2 / 2)]
+  ring
+
 /-- 公差が `L_max` 以内なら、摂動後も非干渉が保たれる。 -/
 theorem noTipInterference_of_tolerance
     (g₁ g₂ g₁' g₂' : GearProfile) (a : ℝ) (L : ℝ)

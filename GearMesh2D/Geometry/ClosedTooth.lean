@@ -188,6 +188,26 @@ theorem of_involute_tMax_lt_pi_div_two (g : GearProfile)
       nlinarith [hratio]
     exact involute_tip_x_pos_of_tMax_lt_pi_div_two g hb ht htMax
 
+/-- 標準歯（`δ_a = 0`）で `z ≥ 17`、`cos α ≥ 3/4` なら閉曲線歯廓の仮定が自動的に成り立つ。
+
+具体例ごとに半径の数値評価をせず、歯数と圧力角の条件だけから導く。 -/
+theorem of_standard (g : GearProfile) (ha : g.addendumOffset = 0)
+    (hz : 17 ≤ g.teeth) (hcos : 3 / 4 ≤ Real.cos g.pressureAngle) :
+    ClosedToothHypotheses g := by
+  have hz' : (17 : ℝ) ≤ (g.teeth : ℝ) := by exact_mod_cast hz
+  have hm := g.module_pos
+  have hcos_pos : 0 < Real.cos g.pressureAngle := by linarith
+  have hp : 0 < pitchRadius g := by unfold pitchRadius; nlinarith
+  have hb : 0 < baseRadius g := by unfold baseRadius; exact mul_pos hp hcos_pos
+  have hadd : 0 < addendumRadius g := by unfold addendumRadius; rw [ha]; linarith
+  have hlt : baseRadius g < addendumRadius g := by
+    unfold baseRadius addendumRadius
+    rw [ha]
+    have := mul_le_of_le_one_right hp.le (Real.cos_le_one g.pressureAngle)
+    linarith
+  exact of_involute_tMax_lt_pi_div_two g hb hadd hlt
+    (involuteTMax_lt_pi_div_two_of_standard g ha hz hcos)
+
 end ClosedToothHypotheses
 
 /-! ## 連続性（区間端点） -/

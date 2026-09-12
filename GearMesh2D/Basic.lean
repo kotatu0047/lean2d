@@ -22,6 +22,7 @@ import GearMesh2D.Theorems.NominalMesh
 import GearMesh2D.Theorems.ToleranceMesh
 import GearMesh2D.Theorems.TransmissionMesh
 import GearMesh2D.Theorems.ClosedToothMesh
+import GearMesh2D.Theorems.StandardGearMesh
 
 /-!
 # GearMesh2D 集約モジュール
