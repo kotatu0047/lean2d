@@ -179,7 +179,8 @@ lean2d/
 │       ├── TransmissionMesh.lean  -- tolerance_preserves_transmission
 │       ├── ClosedToothMesh.lean   -- closedTooth_is_closed_gear20 など
 │       ├── StandardGearMesh.lean  -- 任意歯数の一般定理、mkStandard セクション
-│       ├── ProfileShiftMesh.lean  -- 転位歯車（転位量の和が 0）
+│       ├── ProfileShiftMesh.lean  -- 高さ転位（転位量の和が 0）
+│       ├── AngleShiftMesh.lean    -- 角度転位（転位量の和が 0 でない）
 │       └── RegionMesh.lean        -- 領域レベル非干渉の具体例
 ├── GearMesh2DTest/
 │   └── NoSorry.lean               -- sorry 不在のビルド時検査
@@ -358,7 +359,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 
 | 仮定 | 理由 |
 |---|---|
-| 転位量の和が 0（`x₁ + x₂ = 0`） | 作用中心距離が標準中心距離と一致し、involute 関数の逆解を避けられる |
+| 作用圧力角は仮定として受け取る | `inv α_w = inv α + 2(x₁+x₂)tan α/(z₁+z₂)` の解は閉じた式で書けない。存在と一意性は証明済み（`exists_workingPressureAngle`, `workingPressureAngle_unique`） |
 | 歯隙は設計上の最小値で固定 | バックラッシュの連続モデルを避ける |
 | 形状誤差は法線方向偏差で表す | 全周の偏差関数を扱いやすくする |
 | 剛体のみ（弾性変形なし） | 接触力学を後回しにする |
@@ -402,7 +403,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 
 | 項目 | 内容 |
 |---|---|
-| 角度転位 | involute 関数の単調性・作用圧力角の存在と一意性・作用中心距離 `a_w = a₀ cos α / cos α_w` は `InvoluteFunction.lean` で形式化済み。残るのは噛み合い定理側を `a₀` 固定から `a_w` ベースに一般化すること（`standard_design` / `Meshes` / `L_max` の作り直しを伴う） |
+| 角度転位の `Meshes` 統合 | `AngleShiftMesh.lean` で作用中心距離での頂隙・領域レベル非干渉・伝達比を証明したが、噛み合い述語 `Meshes` 自体は標準中心距離 `a₀` に固定されたまま。角度転位では `noCoreOverlap` で噛み合いを述べている |
 | 歯面どうしの接触判定 | 現在の非干渉は歯頂円板と歯底円板の分離。回転に伴う歯の噛み合わせ（接触点の追跡、かみあい率）は未対応 |
 | 実測歯厚 | `curveToothThicknessBudget = 2L` は現状 **定義** であって、歯廓の偏差からの導出ではない |
 | 弧長 | `Curve2D.lean` に未実装 |

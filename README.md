@@ -33,7 +33,7 @@ GearMesh2D/
 │                      歯廓の半径範囲、involute 関数、SE(2)
 ├── Tolerance/      -- within_tolerance、Hausdorff 公差、クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、伝達比、運動学
-└── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/領域の各定理
+└── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理
 
 GearMesh2DTest/     -- sorry 不在のビルド時検査
 ```
@@ -99,13 +99,33 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `hausdorffDist_image_le` | 同上 | `Metric.hausdorffDist` による上界 |
 | `curveHausdorffWithinTolerance_congr_image` | 同上 | 再パラメータ化に対する不変性 |
 
-### 転位歯車
+### 転位歯車（高さ転位: `x₁ + x₂ = 0`）
 
 | 定理 | ファイル | 内容 |
 |------|---------|------|
 | `nominal_meshes_withProfileShift` | `Theorems/ProfileShiftMesh.lean` | 高さ転位ペアも標準中心距離で噛み合う |
 | `L_max_withProfileShift` | 同上 | 転位しても `L_max = m/4` |
 | `addendumRadius_withProfileShift` | `Geometry/GearProfile.lean` | 転位で歯頂円半径が `m x` 増える |
+
+### 転位歯車（角度転位: `x₁ + x₂ ≠ 0`）
+
+中心距離が `a₀` から作用中心距離 `a_w = a₀ cos α / cos α_w` に広がるため、
+歯末のたけ減少係数 `Δy = (x₁ + x₂) - (a_w - a₀)/m` の分だけ歯先を詰める。
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `strictMonoOn_involuteFunction` | `Geometry/InvoluteFunction.lean` | `inv α = tan α - α` は `[0, π/2)` で狭義単調増加 |
+| `exists_workingPressureAngle` | 同上 | 作用圧力角の存在（中間値の定理） |
+| `workingPressureAngle_unique` | 同上 | 一意性（単調性から） |
+| `workingCenterDistance_eq_standard` | 同上 | 転位量の和が 0 なら `a_w = a₀` |
+| `standardCenterDistance_le_workingCenterDistance` | 同上 | 正の転位和は中心距離を広げる |
+| `radialGap_shifted` | `Theorems/AngleShiftMesh.lean` | **頂隙は転位量によらず `0.25 m`** |
+| `noCoreOverlap_shifted` | 同上 | 作用中心距離での領域レベル非干渉 |
+| `fullGearOutline_disjoint_rootCore_shifted` | 同上 | 外郭と相手の芯が交わらない |
+| `shiftedPair_withAddendumShortening` | 同上 | 標準の歯先詰めで整合したペアを構成 |
+| `workingPitchRadius_add` | 同上 | 作用ピッチ円は作用中心距離で外接 |
+| `angularVelocityRatio_of_rollingContactWorking` | 同上 | 伝達比は歯数比のまま |
+| `exists_workingPressureAngle_x03` | 同上 `Example` | 20×40 に `x = 0.3` ずつ与えた具体例の作用圧力角が `[0, π/6]` に存在 |
 | `strictMonoOn_involuteFunction` | `Geometry/InvoluteFunction.lean` | `inv α = tan α - α` は `[0, π/2)` で狭義単調増加 |
 | `exists_workingPressureAngle` | 同上 | 作用圧力角の存在（中間値の定理）と一意性 |
 | `workingCenterDistance_eq_standard` | 同上 | 転位量の和が 0 なら作用中心距離 = 標準中心距離 |
@@ -150,7 +170,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 
 | 仮定 | 内容 |
 |------|------|
-| 歯切り量 | 転位量の和が 0（標準歯・高さ転位）に限定。角度転位は未対応 |
+| 歯切り量 | 標準歯・高さ転位・角度転位に対応。角度転位では作用圧力角を仮定として受け取る（involute 関数の逆解は閉じた式で書けない） |
 | 形状誤差 | 法線方向偏差 + 歯頂/歯底オフセット |
 | 非干渉 | 歯頂包絡（歯頂円板）と相手の芯（歯底円板）の分離。歯面どうしの接触判定は未対応 |
 | 噛み合い | 中心距離 + 非干渉 |

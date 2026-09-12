@@ -29,6 +29,7 @@ import GearMesh2D.Theorems.TransmissionMesh
 import GearMesh2D.Theorems.ClosedToothMesh
 import GearMesh2D.Theorems.StandardGearMesh
 import GearMesh2D.Theorems.ProfileShiftMesh
+import GearMesh2D.Theorems.AngleShiftMesh
 import GearMesh2D.Theorems.RegionMesh
 
 /-!

@@ -188,6 +188,32 @@ theorem dedendumRadius_withProfileShift (g : GearProfile) (x : ℝ) (h : g.profi
   simp [h]
   ring
 
+/-- 歯末のたけ減少係数を `Δy` に変更した歯車。 -/
+noncomputable def withAddendumShortening (g : GearProfile) (Δy : ℝ)
+    (h : g.dedendumOffset - g.addendumOffset < g.module * (2.25 - Δy)) : GearProfile :=
+  { g with addendumShortening := Δy, tooth_profile_valid := h }
+
+@[simp] theorem withAddendumShortening_addendumShortening (g : GearProfile) (Δy : ℝ) (h) :
+    (g.withAddendumShortening Δy h).addendumShortening = Δy := rfl
+
+@[simp] theorem withAddendumShortening_module (g : GearProfile) (Δy : ℝ) (h) :
+    (g.withAddendumShortening Δy h).module = g.module := rfl
+
+@[simp] theorem withAddendumShortening_teeth (g : GearProfile) (Δy : ℝ) (h) :
+    (g.withAddendumShortening Δy h).teeth = g.teeth := rfl
+
+@[simp] theorem withAddendumShortening_pressureAngle (g : GearProfile) (Δy : ℝ) (h) :
+    (g.withAddendumShortening Δy h).pressureAngle = g.pressureAngle := rfl
+
+@[simp] theorem withAddendumShortening_profileShift (g : GearProfile) (Δy : ℝ) (h) :
+    (g.withAddendumShortening Δy h).profileShift = g.profileShift := rfl
+
+@[simp] theorem withAddendumShortening_addendumOffset (g : GearProfile) (Δy : ℝ) (h) :
+    (g.withAddendumShortening Δy h).addendumOffset = g.addendumOffset := rfl
+
+@[simp] theorem withAddendumShortening_dedendumOffset (g : GearProfile) (Δy : ℝ) (h) :
+    (g.withAddendumShortening Δy h).dedendumOffset = g.dedendumOffset := rfl
+
 /-- 公差 `L` だけ形状偏差を加えた実歯車。 -/
 noncomputable def withShapeOffsets (g : GearProfile) (δ_a δ_d : ℝ)
     (h : δ_d - δ_a < g.module * (2.25 - g.addendumShortening)) : GearProfile :=
