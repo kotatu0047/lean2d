@@ -1,4 +1,5 @@
 import GearMesh2D.Theorems.TransmissionMesh
+import GearMesh2D.Meshing.Kinematics
 import GearMesh2D.Geometry.ClosedTooth
 
 /-!
@@ -85,6 +86,56 @@ theorem tolerance_preserves_transmission_standard
     rw [L_max_standard g₁ g₂ hm ha₁ hd₁ ha₂ hd₂]; exact hL
   exact tolerance_preserves_transmission g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ hLmax
     (correctTransmission_standard g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
+    (clearance_coupling_of_opposite_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+      ha₁ hd₁ ha₂ hd₂ hopp1 hopp2)
+
+/-! ## 運動学を含む伝達条件の公差保存 -/
+
+/-- 公差内でも運動学的伝達条件（すべりなし ⇒ 歯数比）が保たれる。
+
+`within_tolerance` はモジュールと歯数を保つのでピッチ半径が変わらず、
+すべりなし条件そのものが実形状とノミナル形状で一致する。 -/
+theorem tolerance_preserves_kinematicTransmission
+    (g₁ g₂ g₁' g₂' : GearProfile) (L : ℝ)
+    (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
+    (hL₀ : 0 ≤ L) (h_L : L ≤ L_max g₁ g₂)
+    (h_nom : kinematicTransmission g₁ g₂ (standardCenterDistance g₁ g₂))
+    (h_couple :
+      addendumRadius g₁' + addendumRadius g₂' - standardDedendumDepth g₁' -
+          standardDedendumDepth g₂' =
+        addendumRadius g₁ + addendumRadius g₂ - standardDedendumDepth g₁ -
+          standardDedendumDepth g₂) :
+    kinematicTransmission g₁' g₂' (actualCenterDistance g₁' g₂') := by
+  refine ⟨tolerance_preserves_transmission g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ h_L h_nom.1
+    h_couple, ?_⟩
+  intro ω₁ ω₂ hroll hω₂
+  have hz₁ : g₁'.teeth = g₁.teeth := h_tol1.2.1
+  have hz₂ : g₂'.teeth = g₂.teeth := h_tol2.2.1
+  have hp₁ : pitchRadius g₁' = pitchRadius g₁ := by simp [pitchRadius, h_tol1.1, hz₁]
+  have hp₂ : pitchRadius g₂' = pitchRadius g₂ := by simp [pitchRadius, h_tol2.1, hz₂]
+  have hroll' : rollingContact g₁ g₂ ω₁ ω₂ := by
+    unfold rollingContact at hroll ⊢
+    rw [← hp₁, ← hp₂]
+    exact hroll
+  rw [hz₁, hz₂]
+  exact h_nom.2 ω₁ ω₂ hroll' hω₂
+
+/-- 任意歯数の標準歯車ペアに対する運動学的伝達条件の保存。 -/
+theorem tolerance_preserves_kinematicTransmission_standard
+    (g₁ g₂ g₁' g₂' : GearProfile) (L : ℝ)
+    (hdesign : standard_design g₁ g₂)
+    (ha₁ : g₁.addendumOffset = 0) (hd₁ : g₁.dedendumOffset = 0)
+    (ha₂ : g₂.addendumOffset = 0) (hd₂ : g₂.dedendumOffset = 0)
+    (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
+    (hopp1 : g₁'.dedendumOffset = -g₁'.addendumOffset)
+    (hopp2 : g₂'.dedendumOffset = -g₂'.addendumOffset)
+    (hL₀ : 0 ≤ L) (hL : L ≤ g₁.module / 4) :
+    kinematicTransmission g₁' g₂' (actualCenterDistance g₁' g₂') := by
+  have hm : g₁.module = g₂.module := hdesign.2.2.1
+  have hLmax : L ≤ L_max g₁ g₂ := by
+    rw [L_max_standard g₁ g₂ hm ha₁ hd₁ ha₂ hd₂]; exact hL
+  exact tolerance_preserves_kinematicTransmission g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ hLmax
+    (kinematicTransmission_standard g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
     (clearance_coupling_of_opposite_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
       ha₁ hd₁ ha₂ hd₂ hopp1 hopp2)
 
@@ -186,6 +237,23 @@ theorem fullGearOutline_domain_mkStandard (hz : 0 < z) :
     (fullGearOutlineCurve (mkStandard m z α hm hz hα hα')).tMin = 0 ∧
       (fullGearOutlineCurve (mkStandard m z α hm hz hα hα')).tMax = (z : ℝ) :=
   ⟨rfl, rfl⟩
+
+/-- 任意歯数ペアは運動学的伝達条件を満たす。 -/
+theorem kinematicTransmission_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂)
+    (h₁ : 17 ≤ z₁) (h₂ : 17 ≤ z₂) :
+    kinematicTransmission (mkStandard m z₁ α hm hz₁ hα hα') (mkStandard m z₂ α hm hz₂ hα hα')
+      (standardCenterDistance (mkStandard m z₁ α hm hz₁ hα hα')
+        (mkStandard m z₂ α hm hz₂ hα hα')) :=
+  kinematicTransmission_standard _ _ (standard_design_mkStandard hm hα hα' hz₁ hz₂ h₁ h₂)
+    rfl rfl rfl rfl
+
+/-- 任意歯数ペア: すべりなしで回るなら角速度比は歯数比 `z₂ / z₁`。 -/
+theorem transmission_ratio_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂) (ω₁ ω₂ : ℝ)
+    (hroll : rollingContact (mkStandard m z₁ α hm hz₁ hα hα')
+      (mkStandard m z₂ α hm hz₂ hα hα') ω₁ ω₂) (hω₂ : ω₂ ≠ 0) :
+    |ω₁| / |ω₂| = (z₂ : ℝ) / (z₁ : ℝ) :=
+  transmission_ratio_from_kinematics (mkStandard m z₁ α hm hz₁ hα hα')
+    (mkStandard m z₂ α hm hz₂ hα hα') ω₁ ω₂ rfl hroll hω₂
 
 /-- 公称歯厚は `s₀ = π m / 2`。 -/
 theorem designToothThickness_mkStandard (hz : 0 < z) :
