@@ -1,5 +1,6 @@
 import GearMesh2D.Geometry.CircularArc
 import GearMesh2D.Geometry.GearProfile
+import GearMesh2D.Geometry.InvoluteFunction
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Data.Real.Basic
 
@@ -28,9 +29,14 @@ noncomputable def mirrorInvolutePoint (r_b t : ℝ) : Point2D :=
   let p := involutePoint r_b t
   mkPoint (p 0) (-p 1)
 
-/-- 1 歯の半歯角 `π / z`。 -/
+/-- 基円上での半歯角 `ψ = π/(2z) + inv α`。
+
+involute の極角は基円から歯先へ向かって `φ(t) = t - arctan t` だけ増える。
+フランクを `ψ - φ(t)` に置くと極角は外側ほど小さくなり（歯が細くなる）、
+ピッチ円（`t = tan α`、`φ = inv α`）での半歯角がちょうど `π/(2z)` になる。
+このとき歯厚は標準値 `2 r_p · π/(2z) = π m / 2`。 -/
 noncomputable def toothHalfAngle (g : GearProfile) : ℝ :=
-  Real.pi / (g.teeth : ℝ)
+  Real.pi / (2 * (g.teeth : ℝ)) + involuteFunction g.pressureAngle
 
 /-- 歯底円上の右根元点 `(r_d, ψ)`。 -/
 noncomputable def rightRootPoint (g : GearProfile) : Point2D :=
@@ -66,7 +72,10 @@ noncomputable def piecewiseCurve4
 
 namespace GearProfile
 
-/-- 右フランク: 根元 `(r_d, ψ)` から歯頂 involute 先端へ。 -/
+/-- 右フランク: 根元 `(r_d, ψ)` から歯頂先端へ。
+
+極角は `ψ - φ(t)` で、外側へ向かって **減少** する（歯が細くなる）。
+そのため鏡像 involute（極角 `-φ(t)`）を `ψ` だけ回転させる。 -/
 noncomputable def rightFlankγ (g : GearProfile) (u : ℝ) : Point2D :=
   let r_b := baseRadius g
   let r_d := dedendumRadius g
@@ -75,26 +84,28 @@ noncomputable def rightFlankγ (g : GearProfile) (u : ℝ) : Point2D :=
   if u ≤ 1 / 5 then
     radialSegmentPoint r_d r_b ψ (u * 5)
   else
-    rotatePoint ψ (involutePoint r_b ((u - 1 / 5) / (4 / 5) * tM))
+    rotatePoint ψ (mirrorInvolutePoint r_b ((u - 1 / 5) / (4 / 5) * tM))
 
-/-- 歯頂円アーク（右先端 `θ₀ + ψ` → 左先端 `-θ₀ - ψ`）。 -/
+/-- 歯頂円アーク（右先端 `ψ - θ₀` → 左先端 `-ψ + θ₀`）。 -/
 noncomputable def addendumArcγ (g : GearProfile) (u : ℝ) : Point2D :=
   let r_b := baseRadius g
   let tM := involuteTMax g
   let ψ := toothHalfAngle g
   let θ₀ := involutePolarAngle r_b tM
-  let θR := θ₀ + ψ
-  let θL := -θ₀ - ψ
+  let θR := ψ - θ₀
+  let θL := -ψ + θ₀
   circularArcPoint (addendumRadius g) (θR + u * (θL - θR))
 
-/-- 左フランク: 歯頂先端から根元 `(r_d, -ψ)` へ。 -/
+/-- 左フランク: 歯頂先端から根元 `(r_d, -ψ)` へ。
+
+極角は `-ψ + φ(t)` で、外側へ向かって **増加** する（右フランクと対称）。 -/
 noncomputable def leftFlankγ (g : GearProfile) (u : ℝ) : Point2D :=
   let r_b := baseRadius g
   let r_d := dedendumRadius g
   let ψ := toothHalfAngle g
   let tM := involuteTMax g
   if u ≤ 4 / 5 then
-    rotatePoint (-ψ) (mirrorInvolutePoint r_b ((1 - u / (4 / 5)) * tM))
+    rotatePoint (-ψ) (involutePoint r_b ((1 - u / (4 / 5)) * tM))
   else
     radialSegmentPoint r_b r_d (-ψ) ((u - 4 / 5) * 5)
 
@@ -288,24 +299,24 @@ theorem right_flank_radial_involute_join (g : GearProfile) :
 theorem right_flank_addendum_join (g : GearProfile) (h : ClosedToothHypotheses g) :
     g.rightFlankγ 1 = g.addendumArcγ 0 := by
   have hu : ¬(1 : ℝ) ≤ 1 / 5 := by norm_num
-  unfold rightFlankγ addendumArcγ involutePolarAngle
-  rw [ite_eq_right hu]
-  simp only [show (1 : ℝ) - 1 / 5 = 4 / 5 by norm_num,
-    show (4 / 5 : ℝ) / (4 / 5) = 1 by field_simp, one_mul]
   let r_b := baseRadius g
   let tM := involuteTMax g
   let θ₀ := Real.arctan ((involutePoint r_b tM) 1 / (involutePoint r_b tM) 0)
-  have hinv := involutePoint_eq_circularArcPoint r_b tM h.base_pos h.tip_x_pos
+  have hmirror := mirrorInvolutePoint_eq_circularArc r_b tM h.base_pos h.tip_x_pos
   have hradius : r_b * Real.sqrt (1 + tM ^ 2) = addendumRadius g := by
     rw [← involutePoint_dist_origin r_b tM h.base_pos, ClosedToothHypotheses.tip_on_addendum g h]
-  conv_rhs => arg 2; ring_nf
-  calc rotatePoint (toothHalfAngle g) (involutePoint g.baseRadius g.involuteTMax)
-      = rotatePoint (toothHalfAngle g) (involutePoint r_b tM) := by
-        dsimp [r_b, tM]
-      _ = rotatePoint (toothHalfAngle g) (circularArcPoint (addendumRadius g) θ₀) := by
-        rw [hinv, hradius]
-      _ = circularArcPoint (addendumRadius g) (θ₀ + toothHalfAngle g) := by
-        simpa using rotatePoint_circularArc (toothHalfAngle g) (addendumRadius g) θ₀
+  have hR : g.rightFlankγ 1 = rotatePoint (toothHalfAngle g) (mirrorInvolutePoint r_b tM) := by
+    unfold rightFlankγ
+    rw [ite_eq_right hu]
+    congr 1
+    rw [show ((1 : ℝ) - 1 / 5) / (4 / 5) = 1 by norm_num, one_mul]
+  have hA : g.addendumArcγ 0 =
+      circularArcPoint (addendumRadius g) (toothHalfAngle g - θ₀) := by
+    unfold addendumArcγ involutePolarAngle
+    simp [θ₀, r_b, tM]
+  rw [hR, hA, hmirror, hradius]
+  simpa [sub_eq_neg_add] using
+    rotatePoint_circularArc (toothHalfAngle g) (addendumRadius g) (-θ₀)
 
 /-- 歯頂アーク終点と左フランク先端の接続点。 -/
 theorem addendum_left_flank_join (g : GearProfile) (h : ClosedToothHypotheses g) :
@@ -314,28 +325,20 @@ theorem addendum_left_flank_join (g : GearProfile) (h : ClosedToothHypotheses g)
   let r_b := baseRadius g
   let tM := involuteTMax g
   let θ₀ := Real.arctan ((involutePoint r_b tM) 1 / (involutePoint r_b tM) 0)
-  have hmirror := mirrorInvolutePoint_eq_circularArc r_b tM h.base_pos h.tip_x_pos
+  have hinv := involutePoint_eq_circularArcPoint r_b tM h.base_pos h.tip_x_pos
   have hradius : r_b * Real.sqrt (1 + tM ^ 2) = addendumRadius g := by
     rw [← involutePoint_dist_origin r_b tM h.base_pos, ClosedToothHypotheses.tip_on_addendum g h]
-  have hL :
-      g.addendumArcγ 1 =
-        circularArcPoint (addendumRadius g) (-θ₀ - toothHalfAngle g) := by
-    set_option linter.unusedSimpArgs false in
-    unfold addendumArcγ involutePolarAngle toothHalfAngle
-    simp [mul_one, θ₀, r_b, tM]
-  have hR :
-      g.leftFlankγ 0 = rotatePoint (-toothHalfAngle g) (mirrorInvolutePoint r_b tM) := by
-    unfold leftFlankγ toothHalfAngle
+  have hA : g.addendumArcγ 1 =
+      circularArcPoint (addendumRadius g) (-toothHalfAngle g + θ₀) := by
+    unfold addendumArcγ involutePolarAngle
+    simp [θ₀, r_b, tM]
+  have hL : g.leftFlankγ 0 = rotatePoint (-toothHalfAngle g) (involutePoint r_b tM) := by
+    unfold leftFlankγ
     rw [ite_eq_left hu]
-    simp [one_mul, sub_zero, r_b, tM]
-  calc g.addendumArcγ 1
-      = circularArcPoint (addendumRadius g) (-θ₀ - toothHalfAngle g) := hL
-    _ = rotatePoint (-toothHalfAngle g) (circularArcPoint (addendumRadius g) (-θ₀)) := by
-      simpa [sub_eq_add_neg] using
-        (rotatePoint_circularArc (-toothHalfAngle g) (addendumRadius g) (-θ₀)).symm
-    _ = rotatePoint (-toothHalfAngle g) (mirrorInvolutePoint r_b tM) := by
-      rw [hmirror, hradius]
-    _ = g.leftFlankγ 0 := hR.symm
+    simp [r_b, tM]
+  rw [hA, hL, hinv, hradius]
+  simpa [add_comm] using
+    (rotatePoint_circularArc (-toothHalfAngle g) (addendumRadius g) θ₀).symm
 
 /-- 閉曲線の区間 0/1 接続点（右フランク → 歯頂アーク）。 -/
 theorem closedTooth_join_at_one (g : GearProfile) (h : ClosedToothHypotheses g) :

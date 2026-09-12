@@ -1,4 +1,6 @@
 import GearMesh2D.Geometry.GearProfile
+import GearMesh2D.Geometry.InvoluteFunction
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 
 /-!
 # involute と同心円の交点
@@ -60,6 +62,19 @@ theorem eq_involuteParamAtRadius {r_b r t : ℝ} (hb : 0 < r_b) (hr : r_b ≤ r)
     t = involuteParamAtRadius r_b r :=
   involuteParam_unique hb ht (involuteParamAtRadius_nonneg r_b r)
     (by rw [h, dist_involutePoint_involuteParamAtRadius r_b r hb hr])
+
+/-! ## involute の極形式 -/
+
+/-- **involute の極形式**: 半径 `r_b √(1 + t²)`、極角 `φ(t) = t - arctan t`。 -/
+theorem involutePoint_eq_circularArcPoint_polar (r_b t : ℝ) :
+    involutePoint r_b t =
+      circularArcPoint (r_b * Real.sqrt (1 + t ^ 2)) (t - Real.arctan t) := by
+  have hs : Real.sqrt (1 + t ^ 2) ≠ 0 := by positivity
+  unfold involutePoint circularArcPoint
+  ext i
+  fin_cases i <;>
+    simp [mkPoint, Real.cos_sub, Real.sin_sub, Real.cos_arctan, Real.sin_arctan] <;>
+    field_simp
 
 /-! ## 歯車への適用 -/
 

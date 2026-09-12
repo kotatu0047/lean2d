@@ -99,7 +99,8 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 
 | 定理 | ファイル | 内容 |
 |------|---------|------|
-| `closedTooth_is_closed` | `Geometry/ClosedTooth.lean` | 1 歯分閉曲線が閉じる（`γ 4 = γ 0`） |
+| `toothHalfAngle` | `Geometry/ClosedTooth.lean` | 基円上の半歯角 `π/(2z) + inv α`。フランクは `ψ - φ(t)` に置かれ、歯先へ向かって細くなる |
+| `closedTooth_is_closed` | 同上 | 1 歯分閉曲線が閉じる（`γ 4 = γ 0`） |
 | `closedTooth_join_at_one` / `_two` / `_three` | 同上 | 各区間接続点の C⁰ 連続 |
 | `ClosedToothHypotheses.of_standard` | 同上 | `z ≥ 17`, `cos α ≥ 3/4`, `\|x\| ≤ 1` から仮定を自動導出 |
 | `closedTooth_norm_le` | `Geometry/OutlineBounds.lean` | 歯廓は歯頂円の内側（`‖γ s‖ ≤ r_a`） |
@@ -131,7 +132,10 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `dist_involutePoint_involuteParamAtRadius` | `Geometry/InvoluteRadius.lean` | involute と半径 `r` の円の交点は `t = √((r/r_b)²-1)`（存在） |
 | `involuteParam_unique` | 同上 | 交点のパラメータは一意（距離が `t` について狭義単調増加） |
 | `involuteParamAtRadius_pitchRadius` | 同上 | **ピッチ円との交点は `t = tan α`**（圧力角の幾何的意味） |
-| `dist_rightFlank_pitchParam` / `dist_leftFlank_pitchParam` | `Geometry/PitchCrossing.lean` | 閉曲線歯廓の左右フランクがピッチ円と交わるパラメータ |
+| `involutePoint_eq_circularArcPoint_polar` | `Geometry/InvoluteRadius.lean` | involute の極形式（極角 `φ(t) = t - arctan t`） |
+| `dist_rightFlank_pitchParam` / `dist_leftFlank_pitchParam` | `Geometry/PitchCrossing.lean` | 左右フランクがピッチ円と交わるパラメータ |
+| `rightFlank_pitchPoint` / `leftFlank_pitchPoint` | 同上 | その点の極角は `±π/(2z)` |
+| `measuredToothThickness_at_pitch` | 同上 | **ピッチ円上の歯厚は設計値 `π m / 2` に一致** |
 | `arc_le_of_dist_le` | `Tolerance/ToothThickness.lean` | 同一円周上の 2 点の距離が `L` 以内なら弧長は `(π/2) L` 以下（Jordan の不等式） |
 | `measuredToothThickness_deviation_le` | 同上 | **実測歯厚の偏差は `π L` 以下**（`curveToothThicknessBudget` の幾何的裏付け） |
 | `curveWithinTolerance_hausdorff` | `Tolerance/Hausdorff.lean` | パラメータごとの公差 ⇒ Hausdorff 公差 |

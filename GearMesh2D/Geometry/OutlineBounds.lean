@@ -126,7 +126,7 @@ theorem rightFlank_norm_le (g : GearProfile) (h : ClosedToothHypotheses g)
   split_ifs with hc
   · exact norm_radialSegment_le (by linarith) (by linarith) hd0 h.base_pos.le hd
       h.base_lt_addendum.le
-  · rw [norm_rotatePoint]
+  · rw [norm_rotatePoint, norm_mirrorInvolutePoint]
     refine involute_norm_le_addendum g h ?_ ?_
     · have : 0 ≤ (u - 1 / 5) / (4 / 5) := by
         apply div_nonneg <;> [linarith; norm_num]
@@ -149,7 +149,7 @@ theorem leftFlank_norm_le (g : GearProfile) (h : ClosedToothHypotheses g)
   have htM := involuteTMax_nonneg g
   simp only [leftFlankγ]
   split_ifs with hc
-  · rw [norm_rotatePoint, norm_mirrorInvolutePoint]
+  · rw [norm_rotatePoint]
     refine involute_norm_le_addendum g h ?_ ?_
     · have hle : u / (4 / 5) ≤ 1 := by rw [div_le_one (by norm_num)]; linarith
       have : 0 ≤ 1 - u / (4 / 5) := by linarith
@@ -198,12 +198,12 @@ theorem closedTooth_norm_ge (g : GearProfile) (h : ClosedToothHypotheses g)
   · simp only [rightFlankγ]
     split_ifs with hc
     · exact norm_radialSegment_ge (by linarith) (by linarith) hd0 h.base_pos.le le_rfl hdb
-    · rw [norm_rotatePoint]
+    · rw [norm_rotatePoint, norm_mirrorInvolutePoint]
       exact le_trans hdb (involute_norm_ge_base g h _)
   · rw [addendumArc_norm g h]; exact hd
   · simp only [leftFlankγ]
     split_ifs with hc
-    · rw [norm_rotatePoint, norm_mirrorInvolutePoint]
+    · rw [norm_rotatePoint]
       exact le_trans hdb (involute_norm_ge_base g h _)
     · exact norm_radialSegment_ge (by linarith) (by linarith) h.base_pos.le hd0 hdb le_rfl
   · rw [rootGapArc_norm g hd0]

@@ -1,5 +1,6 @@
 import GearMesh2D.Geometry.ClosedTooth
 import GearMesh2D.Theorems.NominalMesh
+import GearMesh2D.Geometry.PitchCrossing
 
 /-!
 # 閉曲線歯廓の具体例
@@ -112,6 +113,32 @@ theorem right_flank_radial_involute_join_gear40 :
       rotatePoint (toothHalfAngle gear40)
         (involutePoint (GearProfile.baseRadius gear40) 0) :=
   right_flank_radial_involute_join gear40
+
+/-! ## ピッチ円上の歯厚 -/
+
+/-- 具体例: `gear20` の基円上の半歯角は `π/40 + inv(π/9)`。 -/
+theorem toothHalfAngle_gear20 :
+    toothHalfAngle gear20 = Real.pi / 40 + involuteFunction pressureAngle20 := by
+  unfold toothHalfAngle
+  norm_num [gear20]
+
+/-- **具体例: `gear20` のピッチ円上の歯厚は設計値 `π` mm。**
+
+歯廓の構成が `nominalToothThickness = π m / 2 = π`（`m = 2`）を実現している。 -/
+theorem measuredToothThickness_gear20 :
+    measuredToothThickness (GearProfile.pitchRadius gear20)
+        (Real.pi / (2 * (gear20.teeth : ℝ))) (-(Real.pi / (2 * (gear20.teeth : ℝ)))) =
+      Real.pi := by
+  rw [measuredToothThickness_at_pitch gear20]
+  simp [GearProfile.nominalToothThickness, gear20]
+
+/-- 具体例: `gear40` のピッチ円上の歯厚も `π` mm（同一モジュール）。 -/
+theorem measuredToothThickness_gear40 :
+    measuredToothThickness (GearProfile.pitchRadius gear40)
+        (Real.pi / (2 * (gear40.teeth : ℝ))) (-(Real.pi / (2 * (gear40.teeth : ℝ)))) =
+      Real.pi := by
+  rw [measuredToothThickness_at_pitch gear40]
+  simp [GearProfile.nominalToothThickness, gear40]
 
 end Example
 
