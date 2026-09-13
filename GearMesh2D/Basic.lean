@@ -42,6 +42,7 @@ import GearMesh2D.Extrusion.Solid
 import GearMesh2D.Extrusion.Helical
 import GearMesh2D.Extrusion.HelicalContact
 import GearMesh2D.Extrusion.Hausdorff3D
+import GearMesh2D.Extrusion.ContactLine
 import GearMesh2D.Theorems.NominalMesh
 import GearMesh2D.Theorems.ToleranceMesh
 import GearMesh2D.Theorems.TransmissionMesh
