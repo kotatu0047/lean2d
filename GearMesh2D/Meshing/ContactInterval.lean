@@ -321,6 +321,17 @@ theorem contactPoint_base (g : GearProfile) (αw θ : ℝ) (hb : 0 < baseRadius 
   · rw [contactPoint_eq_lineOfActionPoint, contactPos_eq_mul, hbase, mul_zero,
       dist_lineOfActionPoint_zero _ _ hb.le]
 
+/-- **接触位置が一致すれば、両歯車の接触点は同一の点。**
+
+`Meshing/LineOfAction.lean` の `contact_iff` が「接触」と呼んでいた条件が、
+実際に 2 つの歯面が同じ点で接することを意味する、という確認。 -/
+theorem contactPoint_eq_contactPoint₂ (g₁ g₂ : GearProfile) (a αw θ₁ θ₂ : ℝ)
+    (hcos : a * Real.cos αw = baseRadius g₁ + baseRadius g₂)
+    (h : contactPos (baseRadius g₁) αw θ₁ = contactPos₂ (baseRadius g₂) a αw θ₂) :
+    contactPoint (baseRadius g₁) αw θ₁ =
+      contactPoint₂ (mkPoint a 0) (baseRadius g₂) αw θ₂ := by
+  rw [contactPoint_eq, contactPoint₂_eq (baseRadius g₁) (baseRadius g₂) a αw θ₂ hcos, h]
+
 /-! ## 区間モデルの根拠
 
 `Meshing/ContactRatio.lean` は歯 `k` の接触区間を `[k p_b, k p_b + L_a]` と

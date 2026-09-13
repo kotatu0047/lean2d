@@ -220,6 +220,9 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `contactPos_helical` | `Extrusion/ContactLine.lean` | 高さ `z` では接触点が作用線上を `r_b k z` 進む（重なりの根拠） |
 | `baseRadius_mul_helixRate` | 同上 | 接触線の傾き（基礎円筒のねじれ角）は `tan β_b = cos α tan β` |
 | `contactHeights_eq_Icc` | 同上 | 接触している高さの範囲は区間（接触線は作用平面を 1 回横切る） |
+| `contactPos_eq_at_height` | 同上 | **同じねじれ角（逆手）なら、ある高さで接触していれば歯幅全体で同時に接触** |
+| `helicalContactPoint_eq_at_height` | 同上 | 接触線上では両歯車の接触点が 3D の点として一致する |
+| `contactPoint_eq_contactPoint₂` | `Meshing/ContactInterval.lean` | 接触位置が一致すれば両歯車の接触点は同一の点 |
 | `helicalOutlineSolid_disjoint_helicalRootCoreSolid` | `Extrusion/Helical.lean` | はすばの外郭立体も相手の芯と交わらない |
 | `hausdorffDist_surface_le` | `Extrusion/Hausdorff3D.lean` | **押し出し曲面の Hausdorff 距離は 2D の公差以下** |
 | `within_tolerance_hausdorffDist_surface_le` | 同上 | 公差 `L` の歯車は歯面（3D 曲面）としても `L` 以内 |

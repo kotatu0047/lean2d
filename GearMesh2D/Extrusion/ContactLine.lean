@@ -65,6 +65,45 @@ theorem baseRadius_mul_helixRate (g : GearProfile) (β : ℝ) :
   unfold baseRadius
   field_simp
 
+/-! ## 接触線（歯幅全体での同時接触）
+
+かみ合うはすばペアは、同じねじれ角 `β` を互いに逆手に持つ。歯車 1 の断面が
+`+k₁ z`、歯車 2 の断面が `-k₂ z` だけ回るので、接触位置のずれはそれぞれ
+`r_b1 k₁ z = cos α tan β · z` と `r_b2 k₂ z = cos α tan β · z` で **等しい**。
+したがって、ある高さで接触していれば歯幅全体で同時に接触する。 -/
+
+/-- ピッチ円筒上のねじれ角 `β` に対するねじれ率 `k = tan β / r_p`。 -/
+noncomputable def helixRate (g : GearProfile) (β : ℝ) : ℝ :=
+  Real.tan β / pitchRadius g
+
+theorem baseRadius_mul_helixRate_eq (g : GearProfile) (β : ℝ) :
+    baseRadius g * helixRate g β = Real.cos g.pressureAngle * Real.tan β :=
+  baseRadius_mul_helixRate g β
+
+/-- **はすばペアの接触線**: 同じねじれ角（互いに逆手）なら、ある高さで
+接触していれば歯幅のどの高さでも同時に接触している。 -/
+theorem contactPos_eq_at_height (g₁ g₂ : GearProfile) (a αw θ₁ θ₂ β z : ℝ)
+    (hα : g₁.pressureAngle = g₂.pressureAngle)
+    (h : contactPos (baseRadius g₁) αw θ₁ = contactPos₂ (baseRadius g₂) a αw θ₂) :
+    contactPos (baseRadius g₁) αw (θ₁ + helixRate g₁ β * z) =
+      contactPos₂ (baseRadius g₂) a αw (θ₂ - helixRate g₂ β * z) := by
+  have h2 : contactPos₂ (baseRadius g₂) a αw (θ₂ - helixRate g₂ β * z) =
+      contactPos₂ (baseRadius g₂) a αw θ₂ + baseRadius g₂ * helixRate g₂ β * z := by
+    unfold contactPos₂
+    ring
+  rw [contactPos_helical, h2, h, baseRadius_mul_helixRate_eq, baseRadius_mul_helixRate_eq, hα]
+
+/-- **接触線上では、両歯車の接触点が 3D の点として一致する。** -/
+theorem helicalContactPoint_eq_at_height (g₁ g₂ : GearProfile) (a αw θ₁ θ₂ β z : ℝ)
+    (hα : g₁.pressureAngle = g₂.pressureAngle)
+    (hcos : a * Real.cos αw = baseRadius g₁ + baseRadius g₂)
+    (h : contactPos (baseRadius g₁) αw θ₁ = contactPos₂ (baseRadius g₂) a αw θ₂) :
+    extrude (contactPoint (baseRadius g₁) αw (θ₁ + helixRate g₁ β * z)) z =
+      extrude (contactPoint₂ (mkPoint a 0) (baseRadius g₂) αw (θ₂ - helixRate g₂ β * z)) z := by
+  congr 1
+  exact contactPoint_eq_contactPoint₂ g₁ g₂ a αw _ _ hcos
+    (contactPos_eq_at_height g₁ g₂ a αw θ₁ θ₂ β z hα h)
+
 /-! ## 接触している高さの範囲 -/
 
 /-- **接触線が作用平面の矩形を横切る高さの範囲は区間。**
