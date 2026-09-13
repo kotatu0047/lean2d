@@ -198,7 +198,7 @@ def elabMeshCmd : CommandElab := fun stx => do
   let s2 ← getGear b
   let sameM := s1.module == s2.module
   let sameA := s1.pressureAngleDeg == s2.pressureAngleDeg
-  let extra : Array GoalResult := #[
+  let extra : Array GoalResult := if sameM && sameA then #[] else #[
     { goal := { label := "同一モジュール", statement := "m₁ = m₂", src := "", ok := sameM
                 detail := s!"m₁ = {fmt6 s1.module}, m₂ = {fmt6 s2.module}"
                 fix := if sameM then "" else "両方のモジュールを揃える" }

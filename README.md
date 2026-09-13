@@ -50,7 +50,8 @@ GearMesh2D/
 │                      ラック・内歯車・遊星歯車、伝達比、運動学
 ├── Extrusion/      -- 3D 押し出し、平歯車の立体、はすば歯車、重なりかみあい率、
 │                      押し出し曲面の Hausdorff 公差、3D 歯面（法線・共役作用）
-└── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理
+└── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理、
+                       数値評価から定理へつなぐ橋（NumericBridge）
 
 GearMesh2DTest/     -- sorry 不在のビルド時検査
 ```
@@ -78,16 +79,23 @@ gear ring   (m = 2, z = 40, α = 20)
 m = 2.000000, z₁ = 20, z₂ = 40, α = 20.000000°, x₁ = 0.000000, x₂ = 0.000000
 中心距離 a₀ = 60.000000 mm, かみあい率 ε = 1.635186, L_max = 0.500000 mm
 
+✔ 同一モジュール                 m₁ = m₂                m = 2.000000 mm
+✔ 切下げ限界の歯数（歯車 ₁）          17 ≤ z₁                z₁ = 20
 ✔ かみ合い                    Meshes g₁ g₂ a₀        頂隙 0.500000 / 0.500000 mm
 ✔ 臨界公差                    L_max = m/4            L_max = 0.500000 mm
 ✔ 伝達比                     correctTransmission …   2.000000 : 1
 ✔ 閉曲線歯廓（歯車 ₁）             ClosedToothHypotheses g₁
 ✔ 切下げなし（歯車 ₁）             2 ≤ z₁ sin²α           z₁ = 20 ≥ 限界 17.097264
-· 歯先が尖らない（歯車 ₁）           0 < ψ_a₁               歯先歯厚 1.389760 mm
-· かみあい率                   1 ≤ ε                  ε = 1.635186
+✔ 歯先が尖らない（歯車 ₁）           0 < ψ_a₁               歯先歯厚 1.389760 mm（φ(t_max) ≤ 0.093320 ≤ ψ）
+✔ かみあい率                   1 ≤ ε                  ε = 1.635186（p_b ≤ 5.905291 ≤ L_a）
 
-かみ合う（未達なし） — Lean で証明 8 件 / 数値のみ 7 件 / 未達 0 件
+かみ合う（未達なし） — Lean で証明 15 件 / 数値のみ 0 件 / 未達 0 件
 ```
+
+標準歯（`x = 0`, `z ≥ 17`）のペアなら、表示される義務は **すべて Lean で証明済み**
+になる。数値の上下界（`π`, `sin α`, `cos α`, `t_max`, `√(r_a²−r_b²)`）は Float 側が
+外側に丸めて提案し、`Theorems/NumericBridge.lean` の橋渡し補題がそれを実数の
+結論に変換する。丸めが甘ければ Lean 側が失敗する（`⚠`）だけで、嘘の `✔` は出ない。
 
 | 記号 | 意味 |
 |---|---|
@@ -540,6 +548,25 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `kinematicTransmission_mkStandard` | すべりなしから伝達比を導出 |
 | `closedToothHypotheses_mkStandard` | 閉曲線歯廓の仮定 |
 | `fullGearOutline_domain_mkStandard` | 全歯外郭のパラメータ域 `[0, z]` |
+
+### 数値評価から定理へつなぐ橋（`Theorems/NumericBridge.lean`）
+
+`gearcad` / `GearDsl` は、与えられたパラメータについて `π`・`sin α`・`cos α`・
+`t_max`・`√(r_a²−r_b²)`・`p_b` の上下界を Float で組み立て、**外側に丸めて** Lean に
+渡す。橋渡し補題はその上下界だけを仮定に取るので、生成される証明は数値の不等式を
+`norm_num` / `nlinarith` で潰すだけになる。
+
+| 補題 | 内容 |
+|------|------|
+| `involuteTMax_le_of_sq_le` / `le_involuteTMax_of_le_sq` | `r_a² ≤ (T²+1) r_b²` から `t_max ≤ T`（逆向きも） |
+| `le_toothHalfAngle_of_bounds` | `π ≥ P`, `sin α ≥ S`, `cos α ≤ C`, `α ≤ A` から半歯角 `ψ` の下界 |
+| `toothTipNotPointed_of_bounds` | `t_max ≤ T`, `B ≤ ψ`, `T³/3 < B` から **歯先が尖らない** |
+| `le_approachLength_of_le_sq` | `A² ≤ r_a² − r_b²` から `A ≤ √(r_a²−r_b²)` |
+| `basePitch_le_of_bounds` | `π ≤ Q`, `cos α ≤ C` から `p_b ≤ Q m C` |
+| `one_le_contactRatio_of_bounds` | 上の 3 つを合わせて **かみあい率 `ε ≥ 1`** |
+
+丸めが足りなければ Lean 側の `norm_num` が失敗して `⚠` になるだけで、成り立たない
+命題が `✔` になることはない。
 
 ## 具体例
 

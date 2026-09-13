@@ -64,6 +64,7 @@ import GearMesh2D.Theorems.InternalGearMesh
 import GearMesh2D.Theorems.PlanetaryMesh
 import GearMesh2D.Theorems.ExtrusionMesh
 import GearMesh2D.Theorems.Summary
+import GearMesh2D.Theorems.NumericBridge
 import GearMesh2D.Theorems.StandardGearMesh
 import GearMesh2D.Theorems.ProfileShiftMesh
 import GearMesh2D.Theorems.AngleShiftMesh
