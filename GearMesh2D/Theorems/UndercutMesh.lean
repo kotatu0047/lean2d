@@ -78,6 +78,45 @@ theorem noUndercut_gear40 : NoUndercut gear40 := by
   rw [div_le_iff₀ (by positivity)]
   nlinarith [hlo]
 
+/-! ## 転位で切下げを避ける
+
+`z = 14` は切下げ限界 `≈ 17.097` を下回るので標準歯（`x = 0`）では切下げが
+生じるが、転位 `x = 0.2`（`x_min = (17 - 14)/17 ≈ 0.176`）で避けられる。 -/
+
+/-- テストケース: `m = 2`, `z = 14`, `α = 20°`（切下げ限界を下回る歯数）。 -/
+noncomputable def gear14 : GearProfile := {
+  module := 2
+  teeth := 14
+  pressureAngle := pressureAngle20
+  addendumOffset := 0
+  dedendumOffset := 0
+  toothCurve := involuteCurve (14 * Real.cos pressureAngle20) 0 1 (by norm_num : (0 : ℝ) ≤ 1)
+  module_pos := by norm_num
+  teeth_pos := by norm_num
+  pressureAngle_pos := pressureAngle20_pos
+  pressureAngle_lt_pi_div_two := pressureAngle20_lt
+  tooth_profile_valid := by norm_num
+}
+
+/-- **`z = 14` の標準歯には切下げが生じる。** -/
+theorem not_noUndercut_gear14 : ¬ NoUndercut gear14 := by
+  have hhi := sin_pressureAngle20_le'
+  have hlo := sin_pressureAngle20_ge
+  have hpos : 0 < Real.sin pressureAngle20 := by linarith
+  rw [noUndercut_iff_teeth_ge]
+  norm_num [gear14]
+  rw [lt_div_iff₀ (by positivity)]
+  nlinarith [hhi, hlo]
+
+/-- **転位 `x = 0.2` を与えれば `z = 14` でも切下げが避けられる。** -/
+theorem noUndercut_gear14_shift : NoUndercut (gear14.withProfileShift 0.2) := by
+  have hlo := sin_pressureAngle20_ge
+  have hpos : 0 < Real.sin pressureAngle20 := by linarith
+  rw [noUndercut_iff_teeth_ge]
+  norm_num [gear14, GearProfile.withProfileShift]
+  rw [div_le_iff₀ (by positivity)]
+  nlinarith [hlo]
+
 /-! ## フォーム点と作用線 -/
 
 theorem formPos_gear20_eq :

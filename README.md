@@ -163,6 +163,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `dist_interferencePoint_origin` | 同上 | 干渉点（ピッチ点から `r_p sin α`）は基円上 |
 | `noUndercut_iff_teeth_ge` | 同上 | **切下げ限界 `z ≥ 2(1 − x)/sin²α`**（古典的な公式） |
 | `undercutTeethLimit_antitone` | 同上 | 正の転位は切下げ限界歯数を下げる |
+| `noUndercut_iff_minProfileShift_le` | 同上 | **切下げを避ける最小転位量 `x_min = 1 − z sin²α/2`** |
 | `baseRadius_le_formRadius` | 同上 | 有効歯形の下端（フォーム円）は基円の外側 |
 | `dist_trochoidPoint_ge` / `_eq_iff` | 同上 | **歯元のトロコイドは半径 `r_p − h` の円の外側にあり 1 点で接する** |
 | `pitchRadius_sub_rackTipDepth` | 同上 | 工具歯先が届く最小半径＝歯底円半径（`r_d` の創成的な裏付け） |
@@ -171,6 +172,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `undercutTeethLimit_gt_17` / `_lt_18` | `Theorems/UndercutMesh.lean` | **`α = 20°` の切下げ限界は `17 < 2/sin²α < 18`**（≈ 17.097） |
 | `noUndercut_gear20` / `_gear40` | 同上 | 具体例には切下げがない |
 | `noFilletInterference_gear20` ほか | 同上 | 具体例には歯元干渉がない |
+| `not_noUndercut_gear14` / `noUndercut_gear14_shift` | 同上 | `z = 14` は切下げるが、転位 `x = 0.2` で避けられる |
 
 > `standard_design` が要求する `z ≥ 17` は **実用上の** 切下げ限界。上の
 > `undercutTeethLimit_gt_17` により、`α = 20°` で厳密に切下げが生じないのは

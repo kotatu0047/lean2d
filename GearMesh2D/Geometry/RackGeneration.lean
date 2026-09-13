@@ -145,6 +145,22 @@ theorem undercutTeethLimit_antitone (α : ℝ) (hs : 0 < Real.sin α) {x y : ℝ
   rw [div_le_div_iff_of_pos_right hs2]
   linarith
 
+/-- 切下げを避けるための最小転位量 `x_min = 1 - z sin²α / 2`。
+
+`α = 20°` なら `x_min = (17 - z)/17` に相当する。 -/
+noncomputable def minProfileShift (g : GearProfile) : ℝ :=
+  1 - (g.teeth : ℝ) * Real.sin g.pressureAngle ^ 2 / 2
+
+/-- **切下げを避ける転位量の条件 `x ≥ x_min`。**
+
+歯数が切下げ限界を下回っても、正の転位で切下げを避けられるという設計上の事実。 -/
+theorem noUndercut_iff_minProfileShift_le (g : GearProfile) :
+    NoUndercut g ↔ minProfileShift g ≤ g.profileShift := by
+  have hs := sin_pressureAngle_pos g
+  have hm := g.module_pos
+  unfold NoUndercut rackCutDepth interferenceDepth pitchRadius minProfileShift
+  constructor <;> intro h <;> nlinarith [h, hs, hm, sq_nonneg (Real.sin g.pressureAngle)]
+
 /-! ## 有効歯形の下端（フォーム円）
 
 工具の歯先線が作用線を横切る点より内側には involute は作られない。その点の
