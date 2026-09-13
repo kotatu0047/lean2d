@@ -37,6 +37,10 @@ import GearMesh2D.Meshing.Kinematics
 import GearMesh2D.Meshing.LineOfAction
 import GearMesh2D.Meshing.ContactInterval
 import GearMesh2D.Meshing.FilletInterference
+import GearMesh2D.Extrusion.Point3D
+import GearMesh2D.Extrusion.Solid
+import GearMesh2D.Extrusion.Helical
+import GearMesh2D.Extrusion.HelicalContact
 import GearMesh2D.Theorems.NominalMesh
 import GearMesh2D.Theorems.ToleranceMesh
 import GearMesh2D.Theorems.TransmissionMesh
@@ -45,6 +49,7 @@ import GearMesh2D.Theorems.ContactRatioMesh
 import GearMesh2D.Theorems.ToothTipMesh
 import GearMesh2D.Theorems.ContactIntervalMesh
 import GearMesh2D.Theorems.UndercutMesh
+import GearMesh2D.Theorems.ExtrusionMesh
 import GearMesh2D.Theorems.StandardGearMesh
 import GearMesh2D.Theorems.ProfileShiftMesh
 import GearMesh2D.Theorems.AngleShiftMesh
@@ -53,5 +58,5 @@ import GearMesh2D.Theorems.RegionMesh
 /-!
 # GearMesh2D 集約モジュール
 
-Basic / Geometry / Tolerance / Meshing / Theorems の各サブモジュールを import する。
+Basic / Geometry / Tolerance / Meshing / Extrusion / Theorems の各サブモジュールを import する。
 -/

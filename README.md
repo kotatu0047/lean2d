@@ -23,6 +23,7 @@
 | 拡張 5 | **任意歯数の一般定理** — 具体例からパラメータ化へ |
 | 残課題の解消 | 接触区間の端点＝歯先円と作用線の交点、実測歯厚の公差定理、歯先が尖らない条件 |
 | ラック創成 | **創成定理（削られる歯面は involute）**、切下げ限界 `z ≥ 2(1−x)/sin²α`、トロコイド歯元曲線、トロコイド干渉 |
+| 3D 化（第一歩） | 押し出し立体、平歯車の 3D 非干渉＝2D 非干渉、**はすば歯車の非干渉と重なりかみあい率** |
 
 設計仕様・ロードマップの詳細は [gear_mesh_2d_prototype.md](gear_mesh_2d_prototype.md) を参照。
 
@@ -37,6 +38,7 @@ GearMesh2D/
 │                      クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、歯元干渉、
 │                      伝達比、運動学
+├── Extrusion/      -- 3D 押し出し、平歯車の立体、はすば歯車、重なりかみあい率
 └── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理
 
 GearMesh2DTest/     -- sorry 不在のビルド時検査
@@ -186,6 +188,25 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `fullGearOutline_image_subset_tipEnvelope` | 同上 | 全歯外郭は歯頂包絡に含まれる |
 | `fullGearOutline_disjoint_rootCore` | 同上 | **一方の外郭が他方の芯と点集合として交わらない** |
 | `noTipInterference_of_radialGap` | `Meshing/Interference.lean` | 旧・和形式の条件が各方向の条件から従う |
+
+### 3D への押し出しとはすば歯車
+
+平歯車は 2D 歯廓の押し出し、はすば歯車は高さに比例して回しながらの押し出し。
+2D で作った公差・非干渉の議論をそのまま 3D に持ち上げられる。
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `dist3D_extrude` | `Extrusion/Point3D.lean` | 押し出した 2 点の距離は `√(2D 距離² + 高さの差²)` |
+| `dist3D_extrude_same` | 同上 | **同じ高さなら 3D の距離は 2D の距離に一致** |
+| `dist3D_extrudeSurface_le` | 同上 | 2D の公差はそのまま押し出し曲面の公差になる |
+| `extrudeSet_disjoint_iff` | `Extrusion/Solid.lean` | **立体の非干渉 ⟺ 断面の非干渉** |
+| `noCoreOverlap3D_iff` / `_standard` | 同上 | 平歯車の 3D 非干渉は 2D に帰着する |
+| `gearOutlineSolid_disjoint_rootCoreSolid` | 同上 | 外郭立体は相手の芯の立体と交わらない |
+| `helicalSolid_section` | `Extrusion/Helical.lean` | 高さ `z` の断面は 2D 歯廓を `k z` 回したもの |
+| `helicalNoCoreOverlap_standard` | 同上 | **はすばにしても（ねじれ角によらず）領域レベルで非干渉** |
+| `overlapRatio` / `overlapRatio_of_helixAngle` | `Extrusion/HelicalContact.lean` | 重なりかみあい率 `ε_β = r_b k b / p_b = b tan β / (π m)` |
+| `exists_contact_of_one_le_totalContactRatio` | 同上 | **総かみあい率 `ε_γ = ε_α + ε_β ≥ 1` なら歯幅のどこかで必ず接触** |
+| `exists_contact_gear20_helical` | `Theorems/ExtrusionMesh.lean` | 具体例（`ε_α ≈ 1.56`, `ε_β ≈ 1.27`） |
 
 ### 弧長
 
