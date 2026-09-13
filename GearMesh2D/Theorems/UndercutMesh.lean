@@ -1,0 +1,165 @@
+import GearMesh2D.Meshing.FilletInterference
+import GearMesh2D.Theorems.ToothTipMesh
+
+/-!
+# 切下げ・トロコイド干渉の具体例
+
+`Geometry/RackGeneration.lean` の切下げ限界と `Meshing/FilletInterference.lean` の
+歯元干渉条件を、テストケース `gear20` / `gear40` に適用する。
+
+あわせて、`α = 20°` の切下げ限界歯数が `17 < 2/sin²α < 18` にあることを示す。
+プロジェクト全体で使っている仮定 `z ≥ 17` は **実用上の** 限界であって、
+厳密に切下げが起きないのは `z ≥ 18` であることになる（`z = 17` では
+理論上わずかに切下げが生じるが、実用では許容される）。
+-/
+
+namespace GearMesh2D
+
+open GearProfile RigidTransform
+
+namespace Example
+
+/-! ## `sin(π/9)` の上界 -/
+
+/-- `sin(π/9) ≤ 0.3421`。`|sin x - (x - x³/6)| ≤ |x|⁵/100` による。 -/
+theorem sin_pressureAngle20_le' : Real.sin pressureAngle20 ≤ 0.3421 := by
+  obtain ⟨hlo, hhi⟩ := pressureAngle20_bounds
+  have habs : |pressureAngle20| ≤ 1 := by
+    rw [abs_of_pos pressureAngle20_pos]; linarith
+  have h := abs_le.mp (Real.sin_bound habs)
+  rw [abs_of_pos pressureAngle20_pos] at h
+  have hx2lo : (0.121801 : ℝ) ≤ pressureAngle20 ^ 2 := by nlinarith [hlo, pressureAngle20_pos]
+  have hx3 : (0.0425 : ℝ) ≤ pressureAngle20 ^ 3 := by
+    nlinarith [hx2lo, hlo, pressureAngle20_pos]
+  have hx2 : pressureAngle20 ^ 2 ≤ 0.12188 := by nlinarith [hhi, pressureAngle20_pos]
+  have hx5 : pressureAngle20 ^ 5 ≤ 0.0052 := by
+    have h3 : pressureAngle20 ^ 3 ≤ 0.0426 := by nlinarith [hx2, hhi, pressureAngle20_pos]
+    nlinarith [hx2, h3, pressureAngle20_pos]
+  linarith [h.2, hx3, hx5]
+
+/-! ## 切下げ限界 -/
+
+/-- **`α = 20°` の切下げ限界歯数は 17 より大きい。**
+
+すなわち `z = 17` では（理論上は）切下げが生じる。 -/
+theorem undercutTeethLimit_gt_17 : 17 < undercutTeethLimit pressureAngle20 0 := by
+  have hhi := sin_pressureAngle20_le'
+  have hlo := sin_pressureAngle20_ge
+  have hpos : 0 < Real.sin pressureAngle20 := by linarith
+  unfold undercutTeethLimit
+  rw [lt_div_iff₀ (by positivity)]
+  nlinarith [hhi, hlo]
+
+/-- **`α = 20°` の切下げ限界歯数は 18 より小さい。**
+
+すなわち `z ≥ 18` なら切下げは生じない（実際の値は `≈ 17.097`）。 -/
+theorem undercutTeethLimit_lt_18 : undercutTeethLimit pressureAngle20 0 < 18 := by
+  have hlo := sin_pressureAngle20_ge
+  have hpos : 0 < Real.sin pressureAngle20 := by linarith
+  unfold undercutTeethLimit
+  rw [div_lt_iff₀ (by positivity)]
+  nlinarith [hlo]
+
+/-- **`gear20`（`z = 20`）には切下げがない。** -/
+theorem noUndercut_gear20 : NoUndercut gear20 := by
+  have hlo := sin_pressureAngle20_ge
+  have hpos : 0 < Real.sin pressureAngle20 := by linarith
+  rw [noUndercut_iff_teeth_ge]
+  norm_num [gear20]
+  rw [div_le_iff₀ (by positivity)]
+  nlinarith [hlo]
+
+/-- **`gear40`（`z = 40`）にも切下げがない。** -/
+theorem noUndercut_gear40 : NoUndercut gear40 := by
+  have hlo := sin_pressureAngle20_ge
+  have hpos : 0 < Real.sin pressureAngle20 := by linarith
+  rw [noUndercut_iff_teeth_ge]
+  norm_num [gear40]
+  rw [div_le_iff₀ (by positivity)]
+  nlinarith [hlo]
+
+/-! ## フォーム点と作用線 -/
+
+theorem formPos_gear20_eq :
+    formPos gear20 = 20 * Real.sin pressureAngle20 - 2 / Real.sin pressureAngle20 := by
+  unfold formPos interferenceDistance rackCutDistance rackCutDepth
+  norm_num [pitchRadius, gear20]
+
+theorem formPos_gear40_eq :
+    formPos gear40 = 40 * Real.sin pressureAngle20 - 2 / Real.sin pressureAngle20 := by
+  unfold formPos interferenceDistance rackCutDistance rackCutDepth
+  norm_num [pitchRadius, gear40]
+
+theorem two_div_sin_ge : (5.84 : ℝ) ≤ 2 / Real.sin pressureAngle20 := by
+  have hhi := sin_pressureAngle20_le'
+  have hlo := sin_pressureAngle20_ge
+  have hpos : 0 < Real.sin pressureAngle20 := by linarith
+  rw [le_div_iff₀ hpos]
+  nlinarith [hhi]
+
+theorem formPos_gear20_le : formPos gear20 ≤ 1.01 := by
+  have hhi := sin_pressureAngle20_le'
+  rw [formPos_gear20_eq]
+  linarith [two_div_sin_ge, hhi]
+
+theorem formPos_gear40_le : formPos gear40 ≤ 7.85 := by
+  have hhi := sin_pressureAngle20_le'
+  rw [formPos_gear40_eq]
+  linarith [two_div_sin_ge, hhi]
+
+/-! ## かみあい長さの上界 -/
+
+theorem approachLength_gear20_le : approachLength gear20 ≤ 11.46 := by
+  have hcos_ge := cos_pressureAngle20_ge
+  have hcos_le := cos_pressureAngle20_le
+  unfold approachLength
+  rw [addendumRadius_sq_sub_baseRadius_sq_gear20,
+    Real.sqrt_le_left (by norm_num : (0 : ℝ) ≤ 11.46)]
+  nlinarith [hcos_ge, hcos_le]
+
+theorem approachLength_gear40_le : approachLength gear40 ≤ 18.8 := by
+  have hcos_ge := cos_pressureAngle20_ge
+  have hcos_le := cos_pressureAngle20_le
+  unfold approachLength
+  rw [addendumRadius_sq_sub_baseRadius_sq_gear40,
+    Real.sqrt_le_left (by norm_num : (0 : ℝ) ≤ 18.8)]
+  nlinarith [hcos_ge, hcos_le]
+
+/-! ## トロコイド干渉 -/
+
+/-- **`gear20` ペアには歯元干渉がない。**
+
+相手の歯先が作用線上でフォーム点に届く前に接触が始まる。 -/
+theorem noFilletInterference_gear20 :
+    NoFilletInterference gear20 gear20 40 pressureAngle20 := by
+  refine noFilletInterference_of_approachLength_le gear20 gear20 40 pressureAngle20 ?_
+  have hlo := sin_pressureAngle20_ge
+  linarith [approachLength_gear20_le, formPos_gear20_le]
+
+/-- **20×40 ペアにも歯元干渉がない（`gear20` 側のフォーム円）。** -/
+theorem noFilletInterference_gear20_gear40 :
+    NoFilletInterference gear20 gear40 60 pressureAngle20 := by
+  refine noFilletInterference_of_approachLength_le gear20 gear40 60 pressureAngle20 ?_
+  have hlo := sin_pressureAngle20_ge
+  linarith [approachLength_gear40_le, formPos_gear20_le]
+
+/-- **20×40 ペアの `gear40` 側のフォーム円も干渉しない。** -/
+theorem noFilletInterference_gear40_gear20 :
+    NoFilletInterference gear40 gear20 60 pressureAngle20 := by
+  refine noFilletInterference_of_approachLength_le gear40 gear20 60 pressureAngle20 ?_
+  have hlo := sin_pressureAngle20_ge
+  linarith [approachLength_gear20_le, formPos_gear40_le]
+
+/-- **`gear20` ペアの接触は常にフォーム円の外側で起こる。**
+
+切下げがなく歯元干渉もないので、接触点は必ず involute 歯面の上にある。 -/
+theorem formRadius_le_dist_gear20 {s : ℝ}
+    (hs : s ∈ flankRange₁ gear20 ∩ flankRange₂ gear20 40 pressureAngle20) :
+    formRadius gear20 ≤
+      dist2D (lineOfActionPoint (baseRadius gear20) pressureAngle20 s) origin :=
+  formRadius_le_dist_of_noFilletInterference gear20 gear20 40 pressureAngle20
+    noUndercut_gear20 noFilletInterference_gear20 hs
+
+end Example
+
+end GearMesh2D

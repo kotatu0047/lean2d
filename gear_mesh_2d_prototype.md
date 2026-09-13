@@ -173,6 +173,7 @@ lean2d/
 │   │   ├── InvoluteRadius.lean    -- 同心円との交点（存在・一意性・t = tan α）
 │   │   ├── PitchCrossing.lean     -- 歯廓パラメータでのピッチ円交点
 │   │   ├── ToothTip.lean          -- 歯先の半歯角、歯先が尖らない条件
+│   │   ├── RackGeneration.lean    -- ラック創成、切下げ限界、トロコイド歯元曲線
 │   │   ├── GearProfile.lean       -- GearProfile 構造体、転位、involuteTMax の一般評価
 │   │   ├── CircularArc.lean       -- 円弧区間
 │   │   ├── ClosedTooth.lean       -- 閉曲線 1 歯分・全歯外郭・C⁰ 連続
@@ -193,6 +194,7 @@ lean2d/
 │   │   ├── Contact.lean           -- pitchPointContact（Phase 3）
 │   │   ├── LineOfAction.lean      -- 作用線・接触点・共通法線
 │   │   ├── ContactInterval.lean   -- 接触区間の端＝歯先円と作用線の交点
+│   │   ├── FilletInterference.lean -- トロコイド干渉（フォーム円と接触区間）
 │   │   ├── ContactRatio.lean      -- かみあい率、接触の連続性
 │   │   ├── Transmission.lean      -- angularVelocityRatio（Phase 3）
 │   │   └── Kinematics.lean        -- SE(2) 運動学、rollingContact からの伝達比導出
@@ -204,6 +206,7 @@ lean2d/
 │       ├── ContactRatioMesh.lean  -- かみあい率の具体例
 │       ├── ToothTipMesh.lean      -- 歯先が尖らないことの具体例
 │       ├── ContactIntervalMesh.lean -- 接触区間・実測歯厚・バックラッシュの具体例
+│       ├── UndercutMesh.lean      -- 切下げ・歯元干渉の具体例、20° の限界歯数
 │       ├── StandardGearMesh.lean  -- 任意歯数の一般定理、mkStandard セクション
 │       ├── ProfileShiftMesh.lean  -- 高さ転位（転位量の和が 0）
 │       ├── AngleShiftMesh.lean    -- 角度転位（転位量の和が 0 でない）
@@ -286,6 +289,7 @@ GearMesh2D/
 - [x] 歯面どうしの接触判定 — 作用線・接触点・共通法線（`LineOfAction.lean`）と接触区間の端点（`ContactInterval.lean`）
 - [x] ピッチ円上の実測歯厚 — 交点の特定（`PitchCrossing.lean`）と公差定理（`MeasuredToothThickness.lean`）。`curveToothThicknessBudget = π L` は導出値
 - [x] 歯先が尖らない条件（`ToothTip.lean`）とバックラッシュ（`Backlash.lean`）
+- [x] 歯元の切下げ・トロコイド干渉 — ラック創成モデル（`RackGeneration.lean`, `FilletInterference.lean`）
 
 ## 主要な定理（プロトタイプのゴール）
 
@@ -430,6 +434,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 
 | 項目 | 内容 |
 |---|---|
+| 歯元の切下げ・トロコイド干渉 | 決着。`RackGeneration.lean` でラック創成をモデル化し、切下げ限界 `z ≥ 2(1-x)/sin²α`、歯元トロコイドが歯底円の外側にあること、フォーム円半径を導いた。`FilletInterference.lean` で接触区間と結び付け、干渉がなければ接触が常にフォーム円の外側で起こることを示した。`α = 20°` の限界歯数が `17 < 2/sin²α < 18` であることも証明済み（`z ≥ 17` は実用上の限界） |
 | 歯面どうしの接触判定 | `ContactInterval.lean` で決着。作用線上の点と両中心の距離を三平方の定理で閉じた式にし、フランクが覆う区間が「作用線のうち歯先円の内側の部分」そのものであること（`flankRange₁_eq_setOf` / `flankRange_inter_eq_setOf`）、区間の上端が歯廓の歯先 `u = 1`、下端が基円端 `u = 1/5` に対応すること（`contactPoint_tip` / `contactPoint_base`）を証明した。区間モデル `contactInterval` も幾何の区間の平行移動として導出済み（`contactInterval_eq_image`）。残るのは歯面どうしの **干渉**（歯元での切下げ・トロコイド干渉）の判定 |
 | 実測歯厚 | 決着。`MeasuredToothThickness.lean` で、円周上の点を基準角から `π` 以内の極形式で表せることを示し、ノミナル歯廓のピッチ円交点から距離 `L` 以内にある実交点について `\|実測歯厚 - 公称歯厚\| ≤ π L`、設計歯厚との差が `(2 + π) L` 以内であることを証明した（`measuredToothThickness_within_tolerance` / `_within_totalBudget`） |
 | 歯先の尖り | 決着。`ToothTip.lean` で歯先の半歯角 `ψ_a` を定義し、判定式 `inv α_a - inv α < π/(2z)` と十分条件 `t_max³/3 < ψ` を与え、具体例で確認した。`φ` の増分の平均値評価による鋭い十分条件 `(t_max - tan α)·t_max²/(1+t_max²) < π/(2z)` も用意した（`toothTipNotPointed_of_increment_lt`）。残るのは、これを使って `z ≥ 17`・実用圧力角の範囲すべてをカバーする一般定理にすること（`t_max` を歯数でパラメータ的に下から抑える必要がある） |

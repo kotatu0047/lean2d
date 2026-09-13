@@ -22,6 +22,7 @@
 | 拡張 4 | **歯切り量** — 転位歯車（転位量の和が 0） |
 | 拡張 5 | **任意歯数の一般定理** — 具体例からパラメータ化へ |
 | 残課題の解消 | 接触区間の端点＝歯先円と作用線の交点、実測歯厚の公差定理、歯先が尖らない条件 |
+| ラック創成 | **切下げ限界 `z ≥ 2(1−x)/sin²α`**、トロコイド歯元曲線、トロコイド干渉 |
 
 設計仕様・ロードマップの詳細は [gear_mesh_2d_prototype.md](gear_mesh_2d_prototype.md) を参照。
 
@@ -30,11 +31,12 @@
 ```
 GearMesh2D/
 ├── Basic/          -- ℝ² 距離、パラメータ曲線、弧長
-├── Geometry/       -- involute、歯車プロファイル、円弧、閉曲線歯廓、
-│                      歯廓の半径範囲、歯先の尖り、involute 関数、SE(2)
+├── Geometry/       -- involute、歯車プロファイル、円弧、閉曲線歯廓、歯廓の半径範囲、
+│                      歯先の尖り、ラック創成・切下げ、involute 関数、SE(2)
 ├── Tolerance/      -- within_tolerance、Hausdorff 公差、実測歯厚、バックラッシュ、
 │                      クリアランス
-├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、伝達比、運動学
+├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、歯元干渉、
+│                      伝達比、運動学
 └── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理
 
 GearMesh2DTest/     -- sorry 不在のビルド時検査
@@ -143,6 +145,29 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `involuteAngleShift_sub_le` | 同上 | `φ(b) − φ(a) ≤ (b−a)·b²/(1+b²)`（平均値の定理の形） |
 | `toothTipNotPointed_of_increment_lt` | 同上 | より鋭い十分条件（歯数が大きい側でも有効） |
 | `toothTipNotPointed_gear20` / `_gear40` | `Theorems/ToothTipMesh.lean` | **具体例の歯先は尖らない** |
+
+### 切下げ（アンダーカット）とトロコイド干渉
+
+ラック工具（ホブ）のピッチ線が歯車のピッチ円を転がる創成モデルから導く。
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `dist_rackLineOfActionPoint_origin` | `Geometry/RackGeneration.lean` | 作用線上の点の半径は `√(r_b² + (s − r_p sin α)²)` |
+| `dist_interferencePoint_origin` | 同上 | 干渉点（ピッチ点から `r_p sin α`）は基円上 |
+| `noUndercut_iff_teeth_ge` | 同上 | **切下げ限界 `z ≥ 2(1 − x)/sin²α`**（古典的な公式） |
+| `undercutTeethLimit_antitone` | 同上 | 正の転位は切下げ限界歯数を下げる |
+| `baseRadius_le_formRadius` | 同上 | 有効歯形の下端（フォーム円）は基円の外側 |
+| `dist_trochoidPoint_ge` / `_eq_iff` | 同上 | **歯元のトロコイドは半径 `r_p − h` の円の外側にあり 1 点で接する** |
+| `pitchRadius_sub_rackTipDepth` | 同上 | 工具歯先が届く最小半径＝歯底円半径（`r_d` の創成的な裏付け） |
+| `formRadius_le_dist_of_noFilletInterference` | `Meshing/FilletInterference.lean` | **歯元干渉がなければ接触は常にフォーム円の外側** |
+| `noFilletInterference_of_approachLength_le` | 同上 | 相手の歯先が浅ければ歯元干渉は起きない |
+| `undercutTeethLimit_gt_17` / `_lt_18` | `Theorems/UndercutMesh.lean` | **`α = 20°` の切下げ限界は `17 < 2/sin²α < 18`**（≈ 17.097） |
+| `noUndercut_gear20` / `_gear40` | 同上 | 具体例には切下げがない |
+| `noFilletInterference_gear20` ほか | 同上 | 具体例には歯元干渉がない |
+
+> `standard_design` が要求する `z ≥ 17` は **実用上の** 切下げ限界。上の
+> `undercutTeethLimit_gt_17` により、`α = 20°` で厳密に切下げが生じないのは
+> `z ≥ 18` からで、`z = 17` では理論上わずかな切下げがある。
 
 ### 領域レベルの非干渉
 
@@ -266,7 +291,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 |------|------|
 | 歯切り量 | 標準歯・高さ転位・角度転位に対応。角度転位では作用圧力角を仮定として受け取る（involute 関数の逆解は閉じた式で書けない） |
 | 形状誤差 | 法線方向偏差 + 歯頂/歯底オフセット |
-| 非干渉 | 各方向の頂隙が非負（`Meshes`）と、歯頂包絡と相手の芯の分離（`noCoreOverlap`）。歯元での切下げ・トロコイド干渉は未対応 |
+| 非干渉 | 各方向の頂隙が非負（`Meshes`）、歯頂包絡と相手の芯の分離（`noCoreOverlap`）、切下げ限界（`NoUndercut`）と歯元干渉（`NoFilletInterference`） |
 | 噛み合い | 中心距離 + 非干渉 |
 | 接触 | ピッチ円外接 + 共役ペア（簡略版）。かみあい率の区間モデルは involute の幾何から導出済み（接触点が回転角に比例して動くこと、区間の端が歯先円と作用線の交点であること） |
 | 伝達 | すべりなし条件から角速度比を導出。接触点の追跡は未対応 |
