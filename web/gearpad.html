@@ -84,6 +84,14 @@
   table.goals td.stmt { white-space: nowrap; opacity: .85; }
   table.goals td.detail { opacity: .72; }
   table.goals tr.fix td { padding-bottom: 6px; color: var(--accent); }
+  table.goals td.label.has-src { cursor: pointer; text-decoration: underline dotted var(--line); }
+  table.goals td.label.has-src:hover { color: var(--accent); }
+  pre.src {
+    margin: 2px 0 8px; padding: 8px 10px; background: #101318; border-radius: 4px;
+    border-left: 2px solid var(--accent); overflow-x: auto; white-space: pre;
+    color: #cbd3de; font: inherit;
+  }
+  .metrics-line { color: var(--dim); padding: 0 0 6px; }
   .m-ok { color: var(--ok); } .m-bad { color: var(--bad); }
   .m-warn { color: var(--warn); } .m-num { color: var(--dim); }
   .summary { margin-top: 8px; color: var(--dim); }
@@ -134,7 +142,9 @@ const $status = document.getElementById("status");
 $src.value = localStorage.getItem("gearpad.src") ?? SAMPLE;
 
 const MARK_CLASS = { "✔": "m-ok", "✘": "m-bad", "⚠": "m-warn", "·": "m-num" };
-const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (x) => (typeof x === "number" ? x.toFixed(6).replace(/0+$/, "").replace(/\.$/, "") : String(x));
 
 function setStatus(text, kind) {
   $status.textContent = text;
@@ -168,16 +178,27 @@ function gotoLine(line) {
   $src.setSelectionRange(pos, pos + (lines[line]?.length ?? 0));
 }
 
+let tableSeq = 0;
+
 function goalsTable(report) {
+  report.__id = tableSeq++;
   const rows = report.goals
-    .map((r) => {
+    .map((r, i) => {
+      const idx = `${report.__id}-${i}`;
       const g = r.goal;
       const cls = MARK_CLASS[r.mark] ?? "m-num";
+      const hasSrc = !!g.src;
       let html = `<tr>
         <td class="mark ${cls}">${r.mark}</td>
-        <td class="label">${esc(g.label)}</td>
+        <td class="label${hasSrc ? " has-src" : ""}"${
+          hasSrc ? ` data-src="${idx}" title="クリックで Lean の証明を表示"` : ""
+        }>${esc(g.label)}</td>
         <td class="stmt">${esc(g.statement)}</td>
         <td class="detail">${esc(g.detail)}</td></tr>`;
+      if (hasSrc) {
+        html += `<tr class="srcrow" id="src-${idx}" hidden><td></td>
+          <td colspan="3"><pre class="src">${esc(g.src)}</pre></td></tr>`;
+      }
       if (g.fix) {
         html += `<tr class="fix"><td></td><td colspan="3">→ ${esc(g.fix)}</td></tr>`;
       }
@@ -210,10 +231,21 @@ function renderViews(views) {
       if (v.kind === "mesh") {
         const s = v.report.summary;
         const tag = s.meshes ? `<span class="m-ok">✔</span>` : `<span class="m-bad">✘</span>`;
+        const mt = v.report.metrics;
+        const shifted = Math.abs(mt.gear1.profileShift + mt.gear2.profileShift) > 1e-12;
+        const line =
+          `中心距離 a = ${fmt(mt.centerDistance)} mm` +
+          (shifted
+            ? `（標準 ${fmt(mt.standardCenterDistance)}, α_w = ${fmt(
+                mt.workingPressureAngleDeg
+              )}°, Δy = ${fmt(mt.addendumShorteningFactor)}）`
+            : "") +
+          ` / かみあい率 ε = ${fmt(mt.contactRatio)} / L_max = ${fmt(mt.lMax)} mm`;
         return `<div class="card">
           <h2><span class="tag">mesh</span> ${esc(names)}
             <span class="verdict">${tag} ${s.proved}/${s.total} 証明済み</span></h2>
-          <div class="body">${goalsTable(v.report)}</div>
+          <div class="body"><div class="metrics-line">${esc(line)}</div>
+            ${goalsTable(v.report)}</div>
           <div class="drawing">${v.svg}</div></div>`;
       }
       if (v.kind === "info") {
@@ -251,6 +283,12 @@ async function check() {
     renderGutter(new Set(diags.map((d) => d.line)));
     renderDiags(diags);
     renderViews(data.views ?? []);
+    for (const el of $view.querySelectorAll("[data-src]")) {
+      el.addEventListener("click", () => {
+        const row = document.getElementById(`src-${el.dataset.src}`);
+        if (row) row.hidden = !row.hidden;
+      });
+    }
     const meshes = (data.views ?? []).filter((v) => v.kind === "mesh");
     const proved = meshes.reduce((a, v) => a + v.report.summary.proved, 0);
     const failed = meshes.reduce((a, v) => a + v.report.summary.failed, 0);
