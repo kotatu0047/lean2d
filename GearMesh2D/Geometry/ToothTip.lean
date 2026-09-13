@@ -91,6 +91,76 @@ theorem sub_cube_div_three_le_arctan {t : ℝ} (ht : 0 ≤ t) :
     norm_num [Real.arctan_zero] at hlt
     linarith
 
+/-- **`arctan t ≥ t - t³/3 + t⁵/5 - t⁷/7`**（`t ≥ 0`）。導関数 `t⁸/(1+t²) ≥ 0` による。
+
+交代級数 `arctan t = Σ (-1)^k t^(2k+1)/(2k+1)` の部分和が交互に上下から挟むこと
+の、7 次までの版。`t - t³/3` よりずっと精度がよい。 -/
+theorem septic_le_arctan {t : ℝ} (ht : 0 ≤ t) :
+    t - t ^ 3 / 3 + t ^ 5 / 5 - t ^ 7 / 7 ≤ Real.arctan t := by
+  set f : ℝ → ℝ := fun x => Real.arctan x - (x - x ^ 3 / 3 + x ^ 5 / 5 - x ^ 7 / 7) with hf
+  have hderiv : ∀ x : ℝ, HasDerivAt f (x ^ 8 / (1 + x ^ 2)) x := by
+    intro x
+    have hx : (0 : ℝ) < 1 + x ^ 2 := by positivity
+    have h1 : HasDerivAt Real.arctan (1 / (1 + x ^ 2)) x := Real.hasDerivAt_arctan x
+    have h3 : HasDerivAt (fun y : ℝ => y ^ 3 / 3) (x ^ 2) x := by
+      have h := (hasDerivAt_pow 3 x).div_const 3
+      norm_num at h
+      exact h
+    have h5 : HasDerivAt (fun y : ℝ => y ^ 5 / 5) (x ^ 4) x := by
+      have h := (hasDerivAt_pow 5 x).div_const 5
+      norm_num at h
+      exact h
+    have h7 : HasDerivAt (fun y : ℝ => y ^ 7 / 7) (x ^ 6) x := by
+      have h := (hasDerivAt_pow 7 x).div_const 7
+      norm_num at h
+      exact h
+    have h2 : HasDerivAt (fun y : ℝ => y - y ^ 3 / 3 + y ^ 5 / 5 - y ^ 7 / 7)
+        (1 - x ^ 2 + x ^ 4 - x ^ 6) x :=
+      (((hasDerivAt_id' (𝕜 := ℝ) x).sub h3).add h5).sub h7
+    have heq : x ^ 8 / (1 + x ^ 2) = 1 / (1 + x ^ 2) - (1 - x ^ 2 + x ^ 4 - x ^ 6) := by
+      field_simp
+      ring
+    rw [hf, heq]
+    exact h1.sub h2
+  have hcont : ContinuousOn f (Set.Ici 0) := fun x _ =>
+    ((hderiv x).continuousAt).continuousWithinAt
+  have hpos : ∀ x ∈ interior (Set.Ici (0 : ℝ)), 0 < deriv f x := by
+    intro x hx
+    rw [interior_Ici] at hx
+    rw [(hderiv x).deriv]
+    have hx' : 0 < x := hx
+    positivity
+  have hmono := strictMonoOn_of_deriv_pos (convex_Ici 0) hcont hpos
+  rcases ht.eq_or_lt with h | h
+  · simp [← h]
+  · have hlt := hmono (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr ht) h
+    simp only [hf] at hlt
+    norm_num [Real.arctan_zero] at hlt
+    linarith
+
+/-- **`φ(t) ≤ t³/3 - t⁵/5 + t⁷/7`。** `t ≲ 1.18` では `t³/3` より鋭い。 -/
+theorem involuteAngleShift_le_septic {t : ℝ} (ht : 0 ≤ t) :
+    involuteAngleShift t ≤ t ^ 3 / 3 - t ^ 5 / 5 + t ^ 7 / 7 := by
+  unfold involuteAngleShift
+  linarith [septic_le_arctan ht]
+
+/-- **`φ` は `[0, ∞)` で単調増加**（`φ'(t) = t²/(1+t²) ≥ 0`）。 -/
+theorem involuteAngleShift_monotoneOn : MonotoneOn involuteAngleShift (Set.Ici 0) := by
+  have hderiv : ∀ x : ℝ, HasDerivAt involuteAngleShift (x ^ 2 / (1 + x ^ 2)) x := by
+    intro x
+    have hx : (0 : ℝ) < 1 + x ^ 2 := by positivity
+    have h1 : HasDerivAt Real.arctan (1 / (1 + x ^ 2)) x := Real.hasDerivAt_arctan x
+    have heq : x ^ 2 / (1 + x ^ 2) = 1 - 1 / (1 + x ^ 2) := by field_simp; ring
+    unfold involuteAngleShift
+    rw [heq]
+    exact (hasDerivAt_id' (𝕜 := ℝ) x).sub h1
+  refine monotoneOn_of_deriv_nonneg (convex_Ici 0)
+    (fun x _ => ((hderiv x).continuousAt).continuousWithinAt) ?_ ?_
+  · exact fun x _ => (hderiv x).differentiableAt.differentiableWithinAt
+  · intro x _
+    rw [(hderiv x).deriv]
+    positivity
+
 /-- **`φ(t) ≤ t³/3`。** -/
 theorem involuteAngleShift_le_cube {t : ℝ} (ht : 0 ≤ t) : involuteAngleShift t ≤ t ^ 3 / 3 := by
   unfold involuteAngleShift
@@ -159,15 +229,16 @@ theorem toothTipNotPointed_iff_thickness_pos (g : GearProfile) (hra : 0 < addend
   · positivity
   · nlinarith
 
-/-- **古典的な判定式 `inv α_a - inv α < π/(2z)`。**
+/-- **古典的な判定式 `inv α_a - inv α < π/(2z) + 2x tanα/z`。**
 
 `α_a = arctan t_max` は歯先円での圧力角。歯先が尖らないことは、歯先での
-involute 関数の増分が基円上の半歯角の余裕 `π/(2z)` に収まることと同値。 -/
+involute 関数の増分がピッチ円上の半歯角 `pitchHalfAngle` に収まることと同値。
+標準歯（`x = 0`）では右辺は `π/(2z)`。 -/
 theorem toothTipNotPointed_iff (g : GearProfile) :
     ToothTipNotPointed g ↔
       involuteFunction (Real.arctan (involuteTMax g)) - involuteFunction g.pressureAngle <
-        Real.pi / (2 * (g.teeth : ℝ)) := by
-  unfold ToothTipNotPointed tipHalfAngle toothHalfAngle
+        pitchHalfAngle g := by
+  unfold ToothTipNotPointed tipHalfAngle toothHalfAngle pitchHalfAngle
   rw [involuteAngleShift_eq_involuteFunction]
   constructor <;> intro h <;> linarith
 
@@ -179,10 +250,16 @@ theorem toothTipNotPointed_of_cube_lt (g : GearProfile)
 
 /-- 設計パラメータの言葉で書いた十分条件。 -/
 theorem toothTipNotPointed_of_cube_lt' (g : GearProfile)
-    (h : involuteTMax g ^ 3 / 3 <
-      Real.pi / (2 * (g.teeth : ℝ)) + involuteFunction g.pressureAngle) :
+    (h : involuteTMax g ^ 3 / 3 < pitchHalfAngle g + involuteFunction g.pressureAngle) :
     ToothTipNotPointed g :=
   toothTipNotPointed_of_cube_lt g h
+
+/-- **十分条件（7 次版）: `t_max³/3 - t_max⁵/5 + t_max⁷/7 < ψ` なら歯先は尖らない。** -/
+theorem toothTipNotPointed_of_septic_lt (g : GearProfile)
+    (h : involuteTMax g ^ 3 / 3 - involuteTMax g ^ 5 / 5 + involuteTMax g ^ 7 / 7 <
+      toothHalfAngle g) : ToothTipNotPointed g := by
+  unfold ToothTipNotPointed tipHalfAngle
+  linarith [involuteAngleShift_le_septic (involuteTMax_nonneg g)]
 
 /-! ## より鋭い評価
 
@@ -235,7 +312,7 @@ theorem toothTipNotPointed_of_increment_lt (g : GearProfile) (hb : 0 < baseRadiu
     (hpa : pitchRadius g ≤ addendumRadius g)
     (h : (involuteTMax g - Real.tan g.pressureAngle) *
         (involuteTMax g ^ 2 / (1 + involuteTMax g ^ 2)) <
-      Real.pi / (2 * (g.teeth : ℝ))) :
+      pitchHalfAngle g) :
     ToothTipNotPointed g := by
   have htan0 : 0 ≤ Real.tan g.pressureAngle :=
     (Real.tan_pos_of_pos_of_lt_pi_div_two g.pressureAngle_pos
@@ -248,6 +325,7 @@ theorem toothTipNotPointed_of_increment_lt (g : GearProfile) (hb : 0 < baseRadiu
       Real.arctan_tan (by linarith [g.pressureAngle_pos, Real.pi_pos])
         g.pressureAngle_lt_pi_div_two]
   rw [hphi] at hkey
+  unfold pitchHalfAngle at h
   unfold ToothTipNotPointed tipHalfAngle toothHalfAngle
   linarith
 

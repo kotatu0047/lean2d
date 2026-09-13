@@ -108,9 +108,35 @@ theorem exists_circularArcPoint_near {r : ℝ} (hr : 0 ≤ r) (θ₀ : ℝ) {p :
 /-- **実測歯厚は公称歯厚から `π L` 以内。**
 
 ノミナル歯廓のピッチ円交点（`rightFlank_pitchPoint` / `leftFlank_pitchPoint` で
-極角 `±π/(2z)` と特定済み）から距離 `L` 以内にある実交点 `p_R`, `p_L` について、
-そこから測った歯厚は設計値 `π m / 2` の `π L` 近傍に入る。 -/
+極角 `±pitchHalfAngle` と特定済み）から距離 `L` 以内にある実交点 `p_R`, `p_L` に
+ついて、そこから測った歯厚は設計値 `m(π/2 + 2x tan α)` の `π L` 近傍に入る
+（標準歯なら `π m / 2`）。 -/
 theorem measuredToothThickness_within_tolerance (g : GearProfile) (L : ℝ)
+    (hb : 0 < baseRadius g) (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g)
+    {pR pL : Point2D}
+    (hpR : dist2D pR origin = pitchRadius g) (hpL : dist2D pL origin = pitchRadius g)
+    (hdR : dist2D pR (g.rightFlankγ (rightFlankPitchParam g)) ≤ L)
+    (hdL : dist2D pL (g.leftFlankγ (leftFlankPitchParam g)) ≤ L) :
+    ∃ θR θL : ℝ, pR = circularArcPoint (pitchRadius g) θR ∧
+      pL = circularArcPoint (pitchRadius g) θL ∧
+      |measuredToothThickness (pitchRadius g) θR θL - pitchToothThickness g| ≤
+        curveToothThicknessBudget L := by
+  have hp : 0 ≤ pitchRadius g := pitchRadius_nonneg g
+  obtain ⟨θR, hθR, hθRnear⟩ :=
+    exists_circularArcPoint_near hp (pitchHalfAngle g) hpR
+  obtain ⟨θL, hθL, hθLnear⟩ :=
+    exists_circularArcPoint_near hp (-(pitchHalfAngle g)) hpL
+  refine ⟨θR, θL, hθR, hθL, ?_⟩
+  rw [← measuredToothThickness_at_pitch g, curveToothThicknessBudget_eq]
+  refine measuredToothThickness_deviation_le hp hθRnear hθLnear ?_ ?_
+  · rw [← hθR, ← rightFlank_pitchPoint g hb hpa htm]
+    exact hdR
+  · rw [← hθL, ← leftFlank_pitchPoint g hb hpa htm]
+    exact hdL
+
+/-- 標準歯（`x = 0`）向けの系。設計値は公称歯厚 `π m / 2`。 -/
+theorem measuredToothThickness_within_tolerance_of_standard (g : GearProfile) (L : ℝ)
+    (hx : g.profileShift = 0)
     (hb : 0 < baseRadius g) (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g)
     {pR pL : Point2D}
     (hpR : dist2D pR origin = pitchRadius g) (hpL : dist2D pL origin = pitchRadius g)
@@ -120,18 +146,9 @@ theorem measuredToothThickness_within_tolerance (g : GearProfile) (L : ℝ)
       pL = circularArcPoint (pitchRadius g) θL ∧
       |measuredToothThickness (pitchRadius g) θR θL - nominalToothThickness g| ≤
         curveToothThicknessBudget L := by
-  have hp : 0 ≤ pitchRadius g := pitchRadius_nonneg g
-  obtain ⟨θR, hθR, hθRnear⟩ :=
-    exists_circularArcPoint_near hp (Real.pi / (2 * (g.teeth : ℝ))) hpR
-  obtain ⟨θL, hθL, hθLnear⟩ :=
-    exists_circularArcPoint_near hp (-(Real.pi / (2 * (g.teeth : ℝ)))) hpL
-  refine ⟨θR, θL, hθR, hθL, ?_⟩
-  rw [← measuredToothThickness_at_pitch g, curveToothThicknessBudget_eq]
-  refine measuredToothThickness_deviation_le hp hθRnear hθLnear ?_ ?_
-  · rw [← hθR, ← rightFlank_pitchPoint g hb hpa htm]
-    exact hdR
-  · rw [← hθL, ← leftFlank_pitchPoint g hb hpa htm]
-    exact hdL
+  obtain ⟨θR, θL, h1, h2, hbnd⟩ :=
+    measuredToothThickness_within_tolerance g L hb hpa htm hpR hpL hdR hdL
+  exact ⟨θR, θL, h1, h2, by rwa [pitchToothThickness_of_profileShift_zero g hx] at hbnd⟩
 
 /-- ノミナル歯車（半径偏差 0）では設計歯厚は公称歯厚に一致する。 -/
 theorem designToothThickness_eq_nominal (g : GearProfile) (ha : g.addendumOffset = 0)
@@ -147,7 +164,7 @@ theorem designToothThickness_eq_nominal (g : GearProfile) (ha : g.addendumOffset
 * 半径オフセットの寄与 `2 L`（`within_tolerance_tooth_thickness_offset_bound`）
 * 歯廓曲線の寄与 `π L`（`measuredToothThickness_within_tolerance`）。 -/
 theorem measuredToothThickness_within_totalBudget (g g' : GearProfile) (L : ℝ)
-    (htol : within_tolerance g' g L)
+    (htol : within_tolerance g' g L) (hx : g.profileShift = 0)
     (ha : g.addendumOffset = 0) (hd : g.dedendumOffset = 0)
     (hb : 0 < baseRadius g) (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g)
     {pR pL : Point2D}
@@ -159,7 +176,7 @@ theorem measuredToothThickness_within_totalBudget (g g' : GearProfile) (L : ℝ)
       |measuredToothThickness (pitchRadius g) θR θL - designToothThickness g'| ≤
         toothThicknessTotalBudget L := by
   obtain ⟨θR, θL, hθR, hθL, hbound⟩ :=
-    measuredToothThickness_within_tolerance g L hb hpa htm hpR hpL hdR hdL
+    measuredToothThickness_within_tolerance_of_standard g L hx hb hpa htm hpR hpL hdR hdL
   refine ⟨θR, θL, hθR, hθL, ?_⟩
   have hoffset := within_tolerance_tooth_thickness_offset_bound htol
   rw [toothThicknessOffsetBudget_eq] at hoffset

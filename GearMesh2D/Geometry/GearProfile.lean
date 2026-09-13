@@ -97,6 +97,18 @@ theorem addendumRadius_gt_dedendumRadius (g : GearProfile) :
 noncomputable def nominalToothThickness (g : GearProfile) : ℝ :=
   Real.pi * g.module / 2
 
+/-- 転位込みのピッチ円上の歯厚 `s = m(π/2 + 2x tan α)`。
+
+工具を `m x` だけ外に逃がすと歯溝が `2 m x tan α` 狭くなるので、その分だけ
+歯が厚くなる。標準歯（`x = 0`）では `nominalToothThickness` に一致する。 -/
+noncomputable def pitchToothThickness (g : GearProfile) : ℝ :=
+  g.module * (Real.pi / 2 + 2 * g.profileShift * Real.tan g.pressureAngle)
+
+theorem pitchToothThickness_of_profileShift_zero (g : GearProfile) (h : g.profileShift = 0) :
+    pitchToothThickness g = nominalToothThickness g := by
+  unfold pitchToothThickness nominalToothThickness
+  rw [h]; ring
+
 /-- 半径オフセットが歯厚に与える寄与（簡略: `δ_a - δ_d`）。 -/
 noncomputable def toothThicknessOffset (g : GearProfile) : ℝ :=
   g.addendumOffset - g.dedendumOffset

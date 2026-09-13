@@ -63,20 +63,59 @@ theorem le_involuteTMax_of_le_sq (g : GearProfile) {T : ℝ} (hT : 0 ≤ T)
 
 /-! ## 半歯角の下界 -/
 
-/-- **`ψ ≥ B` の数値判定。** `π ≥ P`, `sin α ≥ S`, `cos α ≤ C`, `α ≤ A` から。 -/
-theorem le_toothHalfAngle_of_bounds (g : GearProfile) {P S C A B Z : ℝ}
-    (hZ : ((g.teeth : ℕ) : ℝ) = Z) (hZ0 : 0 < Z)
-    (hP : P ≤ Real.pi) (hS : 0 ≤ S) (hS' : S ≤ Real.sin g.pressureAngle)
-    (hC0 : 0 < C) (hC : Real.cos g.pressureAngle ≤ C)
-    (hA : g.pressureAngle ≤ A)
-    (hnum : B ≤ P / (2 * Z) + S / C - A) :
-    B ≤ toothHalfAngle g := by
+/-- **`tan α ≥ S / C` の数値判定。** -/
+theorem le_tan_of_bounds (g : GearProfile) {S C : ℝ}
+    (hS : 0 ≤ S) (hS' : S ≤ Real.sin g.pressureAngle)
+    (hC0 : 0 < C) (hC : Real.cos g.pressureAngle ≤ C) :
+    S / C ≤ Real.tan g.pressureAngle := by
   have hcos0 : 0 < Real.cos g.pressureAngle :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
       g.pressureAngle_lt_pi_div_two⟩
-  have htan : S / C ≤ Real.tan g.pressureAngle := by
-    rw [Real.tan_eq_sin_div_cos, div_le_div_iff₀ hC0 hcos0]
-    nlinarith [hS, hS', hC, hcos0]
+  rw [Real.tan_eq_sin_div_cos, div_le_div_iff₀ hC0 hcos0]
+  nlinarith [hS, hS', hC, hcos0]
+
+/-- **`tan α ≤ U / D` の数値判定。** -/
+theorem tan_le_of_bounds (g : GearProfile) {U D : ℝ}
+    (hU : Real.sin g.pressureAngle ≤ U) (hD0 : 0 < D)
+    (hD : D ≤ Real.cos g.pressureAngle) :
+    Real.tan g.pressureAngle ≤ U / D := by
+  have hcos0 : 0 < Real.cos g.pressureAngle := lt_of_lt_of_le hD0 hD
+  have hsin0 : 0 ≤ Real.sin g.pressureAngle :=
+    Real.sin_nonneg_of_nonneg_of_le_pi g.pressureAngle_pos.le
+      (by linarith [g.pressureAngle_lt_pi_div_two, Real.pi_pos])
+  rw [Real.tan_eq_sin_div_cos, div_le_div_iff₀ hcos0 hD0]
+  nlinarith [hU, hD, hcos0, hsin0]
+
+/-- **`X ≤ 2x tanα/z` の数値判定（`x ≥ 0`）。** -/
+theorem le_profileShiftAngle_of_nonneg (g : GearProfile) {Z X T : ℝ}
+    (hZ : ((g.teeth : ℕ) : ℝ) = Z) (hZ0 : 0 < Z)
+    (hx : 0 ≤ g.profileShift) (hT : T ≤ Real.tan g.pressureAngle)
+    (hnum : X * Z ≤ 2 * g.profileShift * T) :
+    X ≤ profileShiftAngle g := by
+  unfold profileShiftAngle
+  rw [hZ, le_div_iff₀ hZ0]
+  nlinarith [hnum, hx, hT]
+
+/-- **`X ≤ 2x tanα/z` の数値判定（`x ≤ 0`）。** -/
+theorem le_profileShiftAngle_of_nonpos (g : GearProfile) {Z X T : ℝ}
+    (hZ : ((g.teeth : ℕ) : ℝ) = Z) (hZ0 : 0 < Z)
+    (hx : g.profileShift ≤ 0) (hT : Real.tan g.pressureAngle ≤ T)
+    (hnum : X * Z ≤ 2 * g.profileShift * T) :
+    X ≤ profileShiftAngle g := by
+  unfold profileShiftAngle
+  rw [hZ, le_div_iff₀ hZ0]
+  nlinarith [hnum, hx, hT]
+
+/-- **`ψ ≥ B` の数値判定。** `π ≥ P`, `sin α ≥ S`, `cos α ≤ C`, `α ≤ A`、
+それに転位項の下界 `X ≤ 2x tanα/z` から。標準歯なら `X = 0`。 -/
+theorem le_toothHalfAngle_of_bounds (g : GearProfile) {P S C A B Z X : ℝ}
+    (hZ : ((g.teeth : ℕ) : ℝ) = Z) (hZ0 : 0 < Z)
+    (hP : P ≤ Real.pi) (hS : 0 ≤ S) (hS' : S ≤ Real.sin g.pressureAngle)
+    (hC0 : 0 < C) (hC : Real.cos g.pressureAngle ≤ C)
+    (hA : g.pressureAngle ≤ A) (hX : X ≤ profileShiftAngle g)
+    (hnum : B ≤ P / (2 * Z) + X + S / C - A) :
+    B ≤ toothHalfAngle g := by
+  have htan : S / C ≤ Real.tan g.pressureAngle := le_tan_of_bounds g hS hS' hC0 hC
   have hpi : P / (2 * Z) ≤ Real.pi / (2 * (g.teeth : ℝ)) := by
     rw [hZ, div_le_div_iff_of_pos_right (by linarith)]
     exact hP
@@ -94,6 +133,19 @@ theorem toothTipNotPointed_of_bounds (g : GearProfile) {T B : ℝ}
   have h0 := involuteTMax_nonneg g
   have h2 : involuteTMax g ^ 2 ≤ T ^ 2 := by nlinarith [h0, hT]
   have h3 : involuteTMax g ^ 3 ≤ T ^ 3 := by nlinarith [h0, hT, h2]
+  linarith
+
+/-- **7 次の評価で「歯先が尖らない」を出す。** `φ` の単調性と
+`φ(T) ≤ T³/3 - T⁵/5 + T⁷/7` による。`t_max ≲ 1.18` では立方評価より鋭い。 -/
+theorem toothTipNotPointed_of_bounds_septic (g : GearProfile) {T B : ℝ}
+    (hT0 : 0 ≤ T) (hT : involuteTMax g ≤ T)
+    (hB : B ≤ toothHalfAngle g)
+    (hnum : T ^ 3 / 3 - T ^ 5 / 5 + T ^ 7 / 7 < B) :
+    ToothTipNotPointed g := by
+  have h0 := involuteTMax_nonneg g
+  have hmono := involuteAngleShift_monotoneOn (Set.mem_Ici.mpr h0) (Set.mem_Ici.mpr hT0) hT
+  have hle := involuteAngleShift_le_septic hT0
+  unfold ToothTipNotPointed tipHalfAngle
   linarith
 
 /-! ## 切下げなしの数値判定（転位歯を含む） -/

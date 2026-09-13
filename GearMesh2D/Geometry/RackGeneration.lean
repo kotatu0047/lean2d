@@ -364,19 +364,19 @@ theorem dist_rackContactPoint_tan (g : GearProfile) (hb : 0 < baseRadius g) :
 `ClosedTooth.lean` の左フランク（involute を `-ψ = -(π/(2z) + inv α)` 回したもの）
 にちょうど一致する。歯廓の構成がラック創成と整合している。 -/
 theorem rotate_rackContactPoint_eq_flank (g : GearProfile) (t : ℝ) :
-    rotatePoint (-(Real.pi / (2 * (g.teeth : ℝ))))
+    rotatePoint (-(pitchHalfAngle g))
         (rotatePoint (-(Real.tan g.pressureAngle - t))
           (rackContactPoint g (Real.tan g.pressureAngle - t))) =
       rotatePoint (-toothHalfAngle g) (involutePoint (baseRadius g) t) := by
   rw [rotatePoint_rackContactPoint, rotatePoint_rotatePoint, sub_sub_cancel]
   congr 1
-  unfold toothHalfAngle
+  unfold toothHalfAngle pitchHalfAngle
   ring
 
 /-- 歯廓の左フランク上の点は、ラック創成の接触点の回転で書ける。 -/
 theorem leftFlankγ_eq_rotate_rackContactPoint (g : GearProfile) (u : ℝ) (hu : u ≤ 4 / 5) :
     g.leftFlankγ u =
-      rotatePoint (-(Real.pi / (2 * (g.teeth : ℝ))))
+      rotatePoint (-(pitchHalfAngle g))
         (rotatePoint (-(Real.tan g.pressureAngle - (1 - u / (4 / 5)) * involuteTMax g))
           (rackContactPoint g
             (Real.tan g.pressureAngle - (1 - u / (4 / 5)) * involuteTMax g))) := by

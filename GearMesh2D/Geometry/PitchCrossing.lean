@@ -135,11 +135,11 @@ theorem baseRadius_mul_sqrt_eq_pitchRadius (g : GearProfile) :
   unfold baseRadius
   field_simp
 
-/-- **右フランクのピッチ円上の点は極角 `π/(2z)` にある。** -/
+/-- **右フランクのピッチ円上の点は極角 `π/(2z) + 2x tanα/z` にある。** -/
 theorem rightFlank_pitchPoint (g : GearProfile) (hb : 0 < baseRadius g)
     (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g) :
     g.rightFlankγ (rightFlankPitchParam g) =
-      circularArcPoint (pitchRadius g) (Real.pi / (2 * (g.teeth : ℝ))) := by
+      circularArcPoint (pitchRadius g) (pitchHalfAngle g) := by
   obtain ⟨hq0, hq1⟩ := tan_div_involuteTMax_mem g hb hpa htm
   have hnot : ¬ rightFlankPitchParam g ≤ 1 / 5 := by
     unfold rightFlankPitchParam; linarith
@@ -147,19 +147,19 @@ theorem rightFlank_pitchPoint (g : GearProfile) (hb : 0 < baseRadius g)
       Real.tan g.pressureAngle := by
     unfold rightFlankPitchParam; field_simp; ring
   have hangle : -(Real.tan g.pressureAngle - Real.arctan (Real.tan g.pressureAngle)) +
-      toothHalfAngle g = Real.pi / (2 * (g.teeth : ℝ)) := by
+      toothHalfAngle g = pitchHalfAngle g := by
     rw [involutePolarShift_at_pitch g]
-    unfold toothHalfAngle
+    unfold toothHalfAngle pitchHalfAngle
     ring
   simp only [rightFlankγ]
   rw [ite_eq_right hnot, hparam, mirrorInvolutePoint_eq_circularArcPoint_polar,
     baseRadius_mul_sqrt_eq_pitchRadius, rotatePoint_circularArc, hangle]
 
-/-- **左フランクのピッチ円上の点は極角 `-π/(2z)` にある。** -/
+/-- **左フランクのピッチ円上の点は極角 `-(π/(2z) + 2x tanα/z)` にある。** -/
 theorem leftFlank_pitchPoint (g : GearProfile) (hb : 0 < baseRadius g)
     (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g) :
     g.leftFlankγ (leftFlankPitchParam g) =
-      circularArcPoint (pitchRadius g) (-(Real.pi / (2 * (g.teeth : ℝ)))) := by
+      circularArcPoint (pitchRadius g) (-(pitchHalfAngle g)) := by
   obtain ⟨hq0, hq1⟩ := tan_div_involuteTMax_mem g hb hpa htm
   have hle : leftFlankPitchParam g ≤ 4 / 5 := by
     unfold leftFlankPitchParam; linarith
@@ -167,24 +167,32 @@ theorem leftFlank_pitchPoint (g : GearProfile) (hb : 0 < baseRadius g)
       Real.tan g.pressureAngle := by
     unfold leftFlankPitchParam; field_simp; ring
   have hangle : Real.tan g.pressureAngle - Real.arctan (Real.tan g.pressureAngle) +
-      -toothHalfAngle g = -(Real.pi / (2 * (g.teeth : ℝ))) := by
+      -toothHalfAngle g = -(pitchHalfAngle g) := by
     rw [involutePolarShift_at_pitch g]
-    unfold toothHalfAngle
+    unfold toothHalfAngle pitchHalfAngle
     ring
   simp only [leftFlankγ]
   rw [ite_eq_left hle, hparam, involutePoint_eq_circularArcPoint_polar,
     baseRadius_mul_sqrt_eq_pitchRadius, rotatePoint_circularArc, hangle]
 
-/-- **ピッチ円上で測った歯厚は設計値 `π m / 2` に一致する。**
+/-- **ピッチ円上で測った歯厚は設計値 `m(π/2 + 2x tan α)` に一致する。**
 
-歯廓の構成（`toothHalfAngle`）が `nominalToothThickness` を実現していることの
-確認。公差モデルの `designToothThickness` はこの値を基準にしている。 -/
+歯廓の構成（`toothHalfAngle`）が `pitchToothThickness` を実現していることの
+確認。標準歯（`x = 0`）では `nominalToothThickness = π m / 2` で、公差モデルの
+`designToothThickness` はこの値を基準にしている。 -/
 theorem measuredToothThickness_at_pitch (g : GearProfile) :
-    measuredToothThickness (pitchRadius g) (Real.pi / (2 * (g.teeth : ℝ)))
-        (-(Real.pi / (2 * (g.teeth : ℝ)))) = nominalToothThickness g := by
+    measuredToothThickness (pitchRadius g) (pitchHalfAngle g) (-(pitchHalfAngle g)) =
+      pitchToothThickness g := by
   have hz : (g.teeth : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr g.teeth_pos.ne'
-  unfold measuredToothThickness nominalToothThickness pitchRadius
+  unfold measuredToothThickness pitchToothThickness pitchHalfAngle profileShiftAngle pitchRadius
   field_simp
   ring
+
+/-- 標準歯では実測歯厚が公称歯厚 `π m / 2` に一致する。 -/
+theorem measuredToothThickness_at_pitch_of_standard (g : GearProfile) (h : g.profileShift = 0) :
+    measuredToothThickness (pitchRadius g) (Real.pi / (2 * (g.teeth : ℝ)))
+        (-(Real.pi / (2 * (g.teeth : ℝ)))) = nominalToothThickness g := by
+  rw [← pitchHalfAngle_of_profileShift_zero g h, measuredToothThickness_at_pitch,
+    pitchToothThickness_of_profileShift_zero g h]
 
 end GearMesh2D

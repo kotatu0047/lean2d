@@ -80,8 +80,19 @@ def cosHi (v : VerifySpec) : Float :=
     ceilTo 6 (1.0 - v.alphaSqLo / 2.0 + v.alphaFourHi * 5.0 / 96.0)
   else 1.0
 
-/-- 標準歯の歯先円半径 `r_a = m z/2 + m`。 -/
-def tipRad (v : VerifySpec) (z : Nat) : Float := v.module * z.toFloat / 2.0 + v.module
+/-- `tan α` の下界 `sin_lo / cos_hi`。 -/
+def tanLo (v : VerifySpec) : Float := floorTo 6 (v.sinLo / v.cosHi)
+
+/-- `tan α` の上界 `α_hi / cos_lo`（`sin α ≤ α` による）。 -/
+def tanHi (v : VerifySpec) : Float := ceilTo 6 (v.alphaHi / v.cosLo)
+
+/-- 転位による半歯角の増分 `2x tanα/z` の下界。`x` の符号で使う `tan` の界が変わる。 -/
+def shiftAngleLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
+  floorTo 6 (2.0 * x * (if x ≥ 0.0 then v.tanLo else v.tanHi) / z.toFloat)
+
+/-- 歯先円半径 `r_a = m z/2 + m(1 + x)`。 -/
+def tipRad (v : VerifySpec) (z : Nat) (x : Float) : Float :=
+  v.module * z.toFloat / 2.0 + v.module * (1.0 + x)
 
 /-- 基円半径の下界 `m z/2 · cos_lo`。 -/
 def baseLo (v : VerifySpec) (z : Nat) : Float := v.module * z.toFloat / 2.0 * v.cosLo
@@ -90,17 +101,29 @@ def baseLo (v : VerifySpec) (z : Nat) : Float := v.module * z.toFloat / 2.0 * v.
 def baseHi (v : VerifySpec) (z : Nat) : Float := v.module * z.toFloat / 2.0 * v.cosHi
 
 /-- involute パラメータ上限 `t_max` の上界（大きい側に丸める）。 -/
-def tMaxHi (v : VerifySpec) (z : Nat) : Float :=
-  let r := v.tipRad z / v.baseLo z
+def tMaxHi (v : VerifySpec) (z : Nat) (x : Float) : Float :=
+  let r := v.tipRad z x / v.baseLo z
   ceilTo 4 (Float.sqrt (r * r - 1.0))
 
-/-- 半歯角 `ψ = π/(2z) + inv α` の下界。 -/
-def halfAngleLo (v : VerifySpec) (z : Nat) : Float :=
-  floorTo 6 (3.1415 / (2.0 * z.toFloat) + v.sinLo / v.cosHi - v.alphaHi)
+/-- 7 次評価 `T³/3 - T⁵/5 + T⁷/7` の方が立方評価より鋭いか（`T ≲ 1.18`）。 -/
+def tipUsesSeptic (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
+  let t := v.tMaxHi z x
+  t * t < 1.4
+
+/-- `φ(t_max)` の上界（立方評価と 7 次評価の小さい方）。 -/
+def tipShiftHi (v : VerifySpec) (z : Nat) (x : Float) : Float :=
+  let t := v.tMaxHi z x
+  let t3 := t * t * t
+  if v.tipUsesSeptic z x then t3 / 3.0 - t3 * t * t / 5.0 + t3 * t * t * t * t / 7.0
+  else t3 / 3.0
+
+/-- 半歯角 `ψ = π/(2z) + 2x tanα/z + inv α` の下界。 -/
+def halfAngleLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
+  floorTo 6 (3.1415 / (2.0 * z.toFloat) + v.shiftAngleLo z x + v.sinLo / v.cosHi - v.alphaHi)
 
 /-- かみあい長さの片側 `√(r_a² - r_b²)` の下界。 -/
-def approachLo (v : VerifySpec) (z : Nat) : Float :=
-  floorTo 4 (Float.sqrt (v.tipRad z * v.tipRad z - v.baseHi z * v.baseHi z))
+def approachLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
+  floorTo 4 (Float.sqrt (v.tipRad z x * v.tipRad z x - v.baseHi z * v.baseHi z))
 
 /-- 基礎円ピッチ `p_b = π m cos α` の上界。 -/
 def basePitchHi (v : VerifySpec) : Float := ceilTo 6 (3.1416 * v.module * v.cosHi)
@@ -124,16 +147,17 @@ def undercutProvable (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
   z.toFloat * v.alphaHi * v.alphaHi < 2.0 * (1.0 - x)
 
 /-- 「歯先が尖らない」を Lean で証明できるか（`t_max³/3 < ψ` が数値で通るか）。 -/
-def tipProvable (v : VerifySpec) (z : Nat) : Bool :=
-  let t := v.tMaxHi z
-  v.standard && v.cosLo > 0.0 && v.baseLo z > 0.0 && t * t * t / 3.0 < v.halfAngleLo z
+def tipProvable (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
+  (v.standard || v.shiftSumZero) && v.cosLo > 0.0 && v.baseLo z > 0.0 &&
+    v.tipShiftHi z x < v.halfAngleLo z x
 
 /-- 「かみあい率 ≥ 1」を Lean で証明できるか。 -/
 def ratioProvable (v : VerifySpec) : Bool :=
-  v.standard && v.cosLo > 0.0 &&
-    v.baseHi v.z1 * v.baseHi v.z1 < v.tipRad v.z1 * v.tipRad v.z1 &&
-    v.baseHi v.z2 * v.baseHi v.z2 < v.tipRad v.z2 * v.tipRad v.z2 &&
-    v.basePitchHi ≤ v.approachLo v.z1 + v.approachLo v.z2 - v.centerDist * v.alphaHi
+  (v.standard || v.shiftSumZero) && v.cosLo > 0.0 &&
+    v.baseHi v.z1 * v.baseHi v.z1 < v.tipRad v.z1 v.x1 * v.tipRad v.z1 v.x1 &&
+    v.baseHi v.z2 * v.baseHi v.z2 < v.tipRad v.z2 v.x2 * v.tipRad v.z2 v.x2 &&
+    v.basePitchHi ≤ v.approachLo v.z1 v.x1 + v.approachLo v.z2 v.x2 -
+      v.centerDist * v.alphaHi
 
 end VerifySpec
 
@@ -200,6 +224,8 @@ def plan (v : VerifySpec) : VerifyPlan :=
   let clo := fmt6 v.cosLo
   let chi := fmt6 v.cosHi
   let cd := fmt6 v.centerDist
+  let tlo := fmt6 v.tanLo
+  let thi := fmt6 v.tanHi
   let x1 := fmt6 v.x1
   let x2 := fmt6 v.x2
   -- 転位ペアでは `g₁' = g₁.withProfileShift x` を対象にする
@@ -242,20 +268,26 @@ s!"theorem hcos_hi : Real.cos α ≤ ({chi} : ℝ) := by
  else
 s!"theorem hcos_hi : Real.cos α ≤ ({chi} : ℝ) := by
   linarith [Real.cos_le_one α]"),
-s!"theorem hrb₁ : baseRadius g₁ = {m} * ({z1} : ℝ) / 2 * Real.cos α := by
-  norm_num [baseRadius, pitchRadius, g₁]",
-s!"theorem hra₁ : addendumRadius g₁ = {m} * ({z1} : ℝ) / 2 + {m} := by
-  norm_num [addendumRadius, pitchRadius, g₁]",
-s!"theorem hrb₂ : baseRadius g₂ = {m} * ({z2} : ℝ) / 2 * Real.cos α := by
-  norm_num [baseRadius, pitchRadius, g₂]",
-s!"theorem hra₂ : addendumRadius g₂ = {m} * ({z2} : ℝ) / 2 + {m} := by
-  norm_num [addendumRadius, pitchRadius, g₂]"] ++
+s!"theorem htan_lo : ({tlo} : ℝ) ≤ Real.tan α :=
+  le_trans (by norm_num) (le_tan_of_bounds g₁ (S := {slo}) (C := {chi})
+    (by norm_num) hsin (by norm_num) hcos_hi)",
+s!"theorem htan_hi : Real.tan α ≤ ({thi} : ℝ) :=
+  le_trans (tan_le_of_bounds g₁ (U := {ahi}) (D := {clo})
+    (le_trans (Real.sin_le hα.le) hα_hi) (by norm_num) hcos_lo) (by norm_num)"] ++
     (if v.standard then #[] else #[
 s!"noncomputable def g₁' : GearProfile := g₁.withProfileShift ({x1} : ℝ)",
 (if v.shiftSumZero then
 s!"noncomputable def g₂' : GearProfile := g₂.withProfileShift (-({x1} : ℝ))"
  else
-s!"noncomputable def g₂' : GearProfile := g₂.withProfileShift ({x2} : ℝ)")])
+s!"noncomputable def g₂' : GearProfile := g₂.withProfileShift ({x2} : ℝ)")]) ++ #[
+s!"theorem hrb₁ : baseRadius {gn "₁"} = {m} * ({z1} : ℝ) / 2 * Real.cos α := by
+  norm_num [baseRadius, pitchRadius, {gn "₁"}, g₁]",
+s!"theorem hra₁ : addendumRadius {gn "₁"} = {m} * ({z1} : ℝ) / 2 + {m} * (1 + ({x1} : ℝ)) := by
+  norm_num [addendumRadius, pitchRadius, {gn "₁"}, g₁]",
+s!"theorem hrb₂ : baseRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 * Real.cos α := by
+  norm_num [baseRadius, pitchRadius, {gn "₂"}, g₂]",
+s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (1 + {xArg "₂"}) := by
+  norm_num [addendumRadius, pitchRadius, {gn "₂"}, g₂]"]
   -- 同一設計（同じモジュール・圧力角から 2 つの歯車を作っていること）
   let sameDesign : Array Goal := #[
     { label := "同一モジュール", statement := "m₁ = m₂"
@@ -366,23 +398,37 @@ s!"noncomputable def g₂' : GearProfile := g₂.withProfileShift ({x2} : ℝ)")
         src := "", ok := z.toFloat ≥ lim
         detail := s!"z{n} = {z}, 限界 {fmt6 lim}（π の粗い評価では判定できず）"
         fix := if z.toFloat ≥ lim then "" else s!"転位 x{n} ≥ {fmt6 xmin}" }
-  let tipGoal (z : Nat) (g : GearSpec) (n : String) : Goal :=
-    let thi := fmt6 (v.tMaxHi z)
-    let blo := fmt6 (v.halfAngleLo z)
-    if v.tipProvable z then
+  let tipGoal (z : Nat) (g : GearSpec) (n : String) (x : Float) : Goal :=
+    let thi := fmt6 (v.tMaxHi z x)
+    let blo := fmt6 (v.halfAngleLo z x)
+    let xlo := fmt6 (v.shiftAngleLo z x)
+    -- 転位項 `X ≤ 2x tanα/z` の出し方は `x` の符号で変わる
+    let shiftSrc :=
+      if v.standard then s!"(by norm_num [profileShiftAngle, {gn n}, g{n}])"
+      else if x ≥ 0.0 then
+        s!"(le_profileShiftAngle_of_nonneg {gn n} (Z := {z}) (T := {fmt6 v.tanLo})
+      (by norm_num [{gn n}, g{n}]) (by norm_num) (by norm_num [{gn n}]) htan_lo
+      (by norm_num [{gn n}]))"
+      else
+        s!"(le_profileShiftAngle_of_nonpos {gn n} (Z := {z}) (T := {fmt6 v.tanHi})
+      (by norm_num [{gn n}, g{n}]) (by norm_num) (by norm_num [{gn n}]) htan_hi
+      (by norm_num [{gn n}]))"
+    if v.tipProvable z x then
       { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
-        src := s!"theorem verified_tipNotPointed{n} : ToothTipNotPointed g{n} := by
-  refine toothTipNotPointed_of_bounds g{n} (T := {thi}) (B := {blo})
+        src := s!"theorem verified_tipNotPointed{n} : ToothTipNotPointed {gn n} := by
+  refine {if v.tipUsesSeptic z x then "toothTipNotPointed_of_bounds_septic"
+          else "toothTipNotPointed_of_bounds"} {gn n} (T := {thi}) (B := {blo})
     (by norm_num) ?_ ?_ (by norm_num)
-  · refine involuteTMax_le_of_sq_le g{n} (by norm_num) ?_ ?_
+  · refine involuteTMax_le_of_sq_le {gn n} (by norm_num) ?_ ?_
     · rw [hrb{n}]; nlinarith [hcos_lo]
     · rw [hrb{n}, hra{n}]; nlinarith [hcos_lo, sq_nonneg (Real.cos α - ({clo} : ℝ))]
-  · refine le_toothHalfAngle_of_bounds g{n} (P := 3.1415) (S := {slo}) (C := {chi})
-      (A := {ahi}) (Z := {z}) (by norm_num [g{n}]) (by norm_num)
+  · refine le_toothHalfAngle_of_bounds {gn n} (P := 3.1415) (S := {slo}) (C := {chi})
+      (A := {ahi}) (Z := {z}) (X := {xlo}) (by norm_num [{gn n}, g{n}]) (by norm_num)
       (by linarith [Real.pi_gt_d4]) (by norm_num) hsin (by norm_num) hcos_hi hα_hi
-      (by norm_num)"
+      {shiftSrc} (by norm_num)"
         ok := true
-        detail := s!"歯先歯厚 {fmt6 (tipThickness g)} mm（φ(t_max) ≤ {blo} ≤ ψ）"
+        detail := s!"歯先歯厚 {fmt6 (tipThickness g)} mm（φ(t_max) ≤ {fmt6 (v.tipShiftHi z x)} \
+< {blo} ≤ ψ）"
         fix := "" }
     else
       { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
@@ -393,20 +439,21 @@ s!"noncomputable def g₂' : GearProfile := g₂.withProfileShift ({x2} : ℝ)")
     if v.ratioProvable then
       { label := "かみあい率", statement := "1 ≤ ε"
         src := s!"theorem verified_contactRatio :
-    1 ≤ contactRatio g₁ g₂ (standardCenterDistance g₁ g₂) α := by
-  have hcd : standardCenterDistance g₁ g₂ = ({cd} : ℝ) := by
-    norm_num [standardCenterDistance, g₁, g₂]
+    1 ≤ contactRatio {gn "₁"} {gn "₂"} (standardCenterDistance {gn "₁"} {gn "₂"}) α := by
+  have hcd : standardCenterDistance {gn "₁"} {gn "₂"} = ({cd} : ℝ) := by
+    norm_num [standardCenterDistance, {gn "₁"}, {gn "₂"}, g₁, g₂]
   rw [hcd]
-  refine one_le_contactRatio_of_bounds g₁ g₂ {cd} α
-    (A₁ := {fmt6 (v.approachLo v.z1)}) (A₂ := {fmt6 (v.approachLo v.z2)})
+  refine one_le_contactRatio_of_bounds {gn "₁"} {gn "₂"} {cd} α
+    (A₁ := {fmt6 (v.approachLo v.z1 v.x1)}) (A₂ := {fmt6 (v.approachLo v.z2 v.x2)})
     (P := {fmt6 v.basePitchHi}) (S := {ahi})
     ?_ ?_ (le_trans (Real.sin_le hα.le) hα_hi) (by norm_num) ?_ (by norm_num)
-  · refine le_approachLength_of_le_sq g₁ (by norm_num) ?_
+  · refine le_approachLength_of_le_sq {gn "₁"} (by norm_num) ?_
     rw [hrb₁, hra₁]; nlinarith [hcos_hi, hcos_lo]
-  · refine le_approachLength_of_le_sq g₂ (by norm_num) ?_
+  · refine le_approachLength_of_le_sq {gn "₂"} (by norm_num) ?_
     rw [hrb₂, hra₂]; nlinarith [hcos_hi, hcos_lo]
-  · exact basePitch_le_of_bounds g₁ (Q := 3.1416) (C := {chi})
-      (by linarith [Real.pi_lt_d4]) hcos_hi (by norm_num) g₁.module_pos (by norm_num [g₁])"
+  · exact basePitch_le_of_bounds {gn "₁"} (Q := 3.1416) (C := {chi})
+      (by linarith [Real.pi_lt_d4]) hcos_hi (by norm_num) {gn "₁"}.module_pos
+      (by norm_num [{gn "₁"}, g₁])"
         ok := true
         detail := s!"ε = {fmt6 p.contactRatio}（p_b ≤ {fmt6 v.basePitchHi} ≤ L_a）"
         fix := "" }
@@ -426,7 +473,7 @@ s!"noncomputable def g₂' : GearProfile := g₂.withProfileShift ({x2} : ℝ)")
       sameDesign ++ #[teethGoal v.z1 "₁", teethGoal v.z2 "₂"] ++ shiftNote ++ meshGoals ++ cosGoal ++
         closedGoal v.z1 "₁" v.x1 ++ closedGoal v.z2 "₂" v.x2 ++
         #[undercutGoal v.z1 "₁" v.x1 g1, undercutGoal v.z2 "₂" v.x2 g2,
-          tipGoal v.z1 g1 "₁", tipGoal v.z2 g2 "₂", ratioGoal] }
+          tipGoal v.z1 g1 "₁" v.x1, tipGoal v.z2 g2 "₂" v.x2, ratioGoal] }
 
 /-- 検証用 Lean ファイルを生成する。 -/
 def verifyFile (v : VerifySpec) : String :=

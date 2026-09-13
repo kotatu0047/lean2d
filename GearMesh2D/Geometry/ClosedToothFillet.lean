@@ -312,11 +312,11 @@ theorem closedToothFillet_norm_ge (g : GearProfile) (h : ℝ) (hyp : FilletHypot
 
 /-- **フォーム点でのつなぎ目**: 歯元トロコイドの端が involute 歯面の端に一致する。 -/
 theorem fillet_form_join (g : GearProfile) (h : ℝ) (hb : 0 < baseRadius g) :
-    rotatePoint (-(Real.pi / (2 * (g.teeth : ℝ)))) (filletγ g h 1) =
+    rotatePoint (-(pitchHalfAngle g)) (filletγ g h 1) =
       rotatePoint (-toothHalfAngle g) (involutePoint (baseRadius g) (formParam g h)) := by
   rw [filletγ_one, filletTrochoid_cornerContact_eq_involute g h hb, rotatePoint_rotatePoint]
   congr 1
-  unfold toothHalfAngle
+  unfold toothHalfAngle pitchHalfAngle
   ring
 
 end GearMesh2D

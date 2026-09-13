@@ -85,17 +85,18 @@ m = 2.000000, z₁ = 20, z₂ = 40, α = 20.000000°, x₁ = 0.000000, x₂ = 0.
 ✔ 臨界公差                    L_max = m/4            L_max = 0.500000 mm
 ✔ 伝達比                     correctTransmission …   2.000000 : 1
 ✔ 閉曲線歯廓（歯車 ₁）             ClosedToothHypotheses g₁
-✔ 切下げなし（歯車 ₁）             2 ≤ z₁ sin²α           z₁ = 20 ≥ 限界 17.097264
-✔ 歯先が尖らない（歯車 ₁）           0 < ψ_a₁               歯先歯厚 1.389760 mm（φ(t_max) ≤ 0.093320 ≤ ψ）
+✔ 切下げなし（歯車 ₁）             2(1 - x₁) ≤ z₁ sin²α    z₁ = 20 ≥ 限界 17.097264
+✔ 歯先が尖らない（歯車 ₁）           0 < ψ_a₁               歯先歯厚 1.389760 mm（φ(t_max) ≤ 0.063258 < 0.093320 ≤ ψ）
 ✔ かみあい率                   1 ≤ ε                  ε = 1.635186（p_b ≤ 5.905291 ≤ L_a）
 
 かみ合う（未達なし） — Lean で証明 15 件 / 数値のみ 0 件 / 未達 0 件
 ```
 
-標準歯（`x = 0`, `z ≥ 17`）のペアなら、表示される義務は **すべて Lean で証明済み**
-になる。数値の上下界（`π`, `sin α`, `cos α`, `t_max`, `√(r_a²−r_b²)`）は Float 側が
-外側に丸めて提案し、`Theorems/NumericBridge.lean` の橋渡し補題がそれを実数の
-結論に変換する。丸めが甘ければ Lean 側が失敗する（`⚠`）だけで、嘘の `✔` は出ない。
+標準歯（`x = 0`, `z ≥ 17`）のペアも、転位量の和が 0 のペアも、表示される義務は
+**すべて Lean で証明済み**になる。数値の上下界（`π`, `sin α`, `cos α`, `tan α`,
+`t_max`, `√(r_a²−r_b²)`）は Float 側が外側に丸めて提案し、
+`Theorems/NumericBridge.lean` の橋渡し補題がそれを実数の結論に変換する。
+丸めが甘ければ Lean 側が失敗する（`⚠`）だけで、嘘の `✔` は出ない。
 
 | 記号 | 意味 |
 |---|---|
@@ -123,9 +124,9 @@ gear ring_shift  (m = 2, z = 40, α = 20, x = -0.3)
 --  ✔ 切下げなし（歯車 ₁）           2(1 - x₁) ≤ z₁ sin²α   z₁ = 14 ≥ 限界 11.968085
 ```
 
-転位量の和が 0 のペア（高さ転位）なら、かみ合い・臨界公差 `L_max = m/4`・伝達比も
-`Theorems/ProfileShiftMesh.lean` の定理で証明される。和が 0 でないとき（角度転位）は
-作図と数値のみで、「`x₂ = -x₁` にする」ことを助言する。
+転位量の和が 0 のペア（高さ転位）なら、かみ合い・臨界公差 `L_max = m/4`・伝達比・
+閉曲線歯廓・歯先の尖り・かみあい率まで、**全項目が Lean で証明される**。
+和が 0 でないとき（角度転位）は作図と数値のみで、「`x₂ = -x₁` にする」ことを助言する。
 
 `GearDsl/Demo.lean` が動く例で、`lake build` にも含まれている。
 
@@ -370,7 +371,8 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 
 | 定理 | ファイル | 内容 |
 |------|---------|------|
-| `toothHalfAngle` | `Geometry/ClosedTooth.lean` | 基円上の半歯角 `π/(2z) + inv α`。フランクは `ψ - φ(t)` に置かれ、歯先へ向かって細くなる |
+| `toothHalfAngle` | `Geometry/ClosedTooth.lean` | 基円上の半歯角 `π/(2z) + 2x tanα/z + inv α`。フランクは `ψ - φ(t)` に置かれ、歯先へ向かって細くなる |
+| `pitchHalfAngle` / `profileShiftAngle` | 同上 | ピッチ円上の半歯角と、転位による増分 `2x tanα/z` |
 | `closedTooth_is_closed` | 同上 | 1 歯分閉曲線が閉じる（`γ 4 = γ 0`） |
 | `closedTooth_join_at_one` / `_two` / `_three` | 同上 | 各区間接続点の C⁰ 連続 |
 | `ClosedToothHypotheses.of_standard` | 同上 | `z ≥ 17`, `cos α ≥ 3/4`, `\|x\| ≤ 1` から仮定を自動導出 |
@@ -379,9 +381,13 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `tipHalfAngle` | `Geometry/ToothTip.lean` | 歯先の半歯角 `ψ_a = ψ − φ(t_max)` |
 | `rightFlank_tipPoint` / `leftFlank_tipPoint` | 同上 | 歯廓の歯先点は極角 `±ψ_a` にある |
 | `measuredToothThickness_at_tip` | 同上 | 歯先円上の歯厚は `2 r_a ψ_a` |
-| `toothTipNotPointed_iff` | 同上 | **尖らない条件は古典的な `inv α_a − inv α < π/(2z)`** |
+| `toothTipNotPointed_iff` | 同上 | **尖らない条件は古典的な `inv α_a − inv α < π/(2z) + 2x tanα/z`** |
 | `sub_cube_div_three_le_arctan` | 同上 | `arctan t ≥ t − t³/3`（導関数 `t⁴/(1+t²) ≥ 0` から） |
 | `toothTipNotPointed_of_cube_lt` | 同上 | 十分条件 `t_max³/3 < ψ` |
+| `septic_le_arctan` | 同上 | `arctan t ≥ t − t³/3 + t⁵/5 − t⁷/7`（導関数 `t⁸/(1+t²) ≥ 0` から） |
+| `involuteAngleShift_le_septic` | 同上 | `φ(t) ≤ t³/3 − t⁵/5 + t⁷/7`（`t ≲ 1.18` では立方評価より鋭い） |
+| `involuteAngleShift_monotoneOn` | 同上 | `φ` は `[0, ∞)` で単調増加（`φ'(t) = t²/(1+t²)`） |
+| `toothTipNotPointed_of_septic_lt` | 同上 | 7 次評価による十分条件 |
 | `involuteAngleShift_sub_le` | 同上 | `φ(b) − φ(a) ≤ (b−a)·b²/(1+b²)`（平均値の定理の形） |
 | `toothTipNotPointed_of_increment_lt` | 同上 | より鋭い十分条件（歯数が大きい側でも有効） |
 | `toothTipNotPointed_gear20` / `_gear40` | `Theorems/ToothTipMesh.lean` | **具体例の歯先は尖らない** |
@@ -556,12 +562,12 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `involuteParamAtRadius_pitchRadius` | 同上 | **ピッチ円との交点は `t = tan α`**（圧力角の幾何的意味） |
 | `involutePoint_eq_circularArcPoint_polar` | `Geometry/InvoluteRadius.lean` | involute の極形式（極角 `φ(t) = t - arctan t`） |
 | `dist_rightFlank_pitchParam` / `dist_leftFlank_pitchParam` | `Geometry/PitchCrossing.lean` | 左右フランクがピッチ円と交わるパラメータ |
-| `rightFlank_pitchPoint` / `leftFlank_pitchPoint` | 同上 | その点の極角は `±π/(2z)` |
-| `measuredToothThickness_at_pitch` | 同上 | **ピッチ円上の歯厚は設計値 `π m / 2` に一致** |
+| `rightFlank_pitchPoint` / `leftFlank_pitchPoint` | 同上 | その点の極角は `±(π/(2z) + 2x tanα/z)` |
+| `measuredToothThickness_at_pitch` | 同上 | **ピッチ円上の歯厚は設計値 `m(π/2 + 2x tan α)` に一致**（標準歯なら `π m / 2`） |
 | `arc_le_of_dist_le` | `Tolerance/ToothThickness.lean` | 同一円周上の 2 点の距離が `L` 以内なら弧長は `(π/2) L` 以下（Jordan の不等式） |
 | `measuredToothThickness_deviation_le` | 同上 | **実測歯厚の偏差は `π L` 以下**（`curveToothThicknessBudget` の幾何的裏付け） |
 | `exists_circularArcPoint_near` | `Tolerance/MeasuredToothThickness.lean` | 円周上の点は基準角から `π` 以内の極形式で表せる |
-| `measuredToothThickness_within_tolerance` | 同上 | **実測歯厚は公称歯厚から `π L` 以内** |
+| `measuredToothThickness_within_tolerance` | 同上 | **実測歯厚は設計値 `m(π/2 + 2x tan α)` から `π L` 以内** |
 | `measuredToothThickness_within_totalBudget` | 同上 | **実測歯厚は設計歯厚から `(2 + π) L` 以内**（歯厚予算が実測量の定理になる） |
 | `circumferentialBacklash` | `Tolerance/Backlash.lean` | ピッチ円上のバックラッシュ `j = π m − s₁ − s₂` |
 | `circumferentialBacklash_nominal` | 同上 | ノミナル歯厚どうしならバックラッシュは 0 |
@@ -628,8 +634,12 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | 補題 | 内容 |
 |------|------|
 | `involuteTMax_le_of_sq_le` / `le_involuteTMax_of_le_sq` | `r_a² ≤ (T²+1) r_b²` から `t_max ≤ T`（逆向きも） |
-| `le_toothHalfAngle_of_bounds` | `π ≥ P`, `sin α ≥ S`, `cos α ≤ C`, `α ≤ A` から半歯角 `ψ` の下界 |
+| `le_toothHalfAngle_of_bounds` | `π ≥ P`, `sin α ≥ S`, `cos α ≤ C`, `α ≤ A`、転位項の下界から半歯角 `ψ` の下界 |
 | `toothTipNotPointed_of_bounds` | `t_max ≤ T`, `B ≤ ψ`, `T³/3 < B` から **歯先が尖らない** |
+| `toothTipNotPointed_of_bounds_septic` | 同、`φ` の単調性と 7 次評価で（`t_max ≲ 1.18` ではこちらが鋭い） |
+| `le_tan_of_bounds` / `tan_le_of_bounds` | `sin`・`cos` の上下界から `tan α` の上下界 |
+| `le_profileShiftAngle_of_nonneg` / `_of_nonpos` | 転位項 `2x tanα/z` の下界（`x` の符号で使う `tan` の界が変わる） |
+| `noUndercut_of_bounds` | `2(1 − x) ≤ z S²` から **切下げなし**（転位込み） |
 | `le_approachLength_of_le_sq` | `A² ≤ r_a² − r_b²` から `A ≤ √(r_a²−r_b²)` |
 | `basePitch_le_of_bounds` | `π ≤ Q`, `cos α ≤ C` から `p_b ≤ Q m C` |
 | `one_le_contactRatio_of_bounds` | 上の 3 つを合わせて **かみあい率 `ε ≥ 1`** |
