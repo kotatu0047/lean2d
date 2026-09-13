@@ -17,11 +17,28 @@ namespace GearCad
 
 open Lean
 
-/-- `Float` を JSON の数値にする。 -/
+/-- 仮数の末尾 0 を落とす（`2.000000000` → `2`）。 -/
+private def normNum : Int → Nat → Int × Nat
+  | m, 0 => (m, 0)
+  | m, e + 1 => if m % 10 == 0 then normNum (m / 10) e else (m, e + 1)
+
+/-- `Float` を JSON の数値にする（小数 9 桁）。
+
+`Lean.JsonNumber.fromFloat?` は `Float.toString`（小数 6 桁）を経由するので、
+ここでは仮数を直接作って桁を落とさないようにする。 -/
 def jnum (x : Float) : Json :=
-  match JsonNumber.fromFloat? x with
-  | .inr n => .num n
-  | .inl _ => .str (toString x)
+  if x.isNaN || x.isInf then .str (toString x)
+  else
+    let neg := x < 0.0
+    let a := ((if neg then -x else x) * 1000000000.0).round
+    if a ≥ 9.0e18 then
+      match JsonNumber.fromFloat? x with
+      | .inr n => .num n
+      | .inl s => .str s
+    else
+      let n : Int := Int.ofNat a.toUInt64.toNat
+      let (m, e) := normNum (if neg then -n else n) 9
+      .num ⟨m, e⟩
 
 instance : ToJson Goal where
   toJson g := json%
