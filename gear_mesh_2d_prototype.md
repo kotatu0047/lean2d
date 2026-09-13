@@ -265,7 +265,7 @@ GearMesh2D/
 - [x] `within_tolerance` の定義
 - [x] 公差が半径オフセットに与える上界の補題（`within_tolerance_tooth_thickness_offset_bound` など）
 - [x] 中心距離が公差下で不変（`actualCenterDistance_eq_standard`）
-- [x] 歯厚誤差の上界補題（`designToothThickness`, `toothThicknessTotalBudget = 4L`）
+- [x] 歯厚誤差の上界補題（`designToothThickness`, `toothThicknessTotalBudget = (2 + π) L`）
 - [x] **定理** `tolerance_implies_mesh`（`h_couple` によるクリアランス保存が前提）
 
 ### Phase 3: 接触・伝達（拡張）
@@ -282,9 +282,10 @@ GearMesh2D/
 - [x] 剛体運動の統合 — すべりなし条件からの伝達比導出（`Kinematics.lean`）
 - [x] 歯切り量 — 転位量の和が 0 の範囲（`profileShift`, `ProfileShiftMesh.lean`）
 - [x] 任意歯数の一般定理 — `L_max = m/4` など（`StandardGearMesh.lean`）
-- [ ] 角度転位（`x₁ + x₂ ≠ 0`）— 作用圧力角に involute 関数の逆解が必要
-- [ ] 歯面どうしの接触判定 — 回転に伴う歯の噛み合わせ
-- [ ] ピッチ円上の実測歯厚 — `curveToothThicknessBudget` は現状 **定義** であって導出ではない
+- [x] 角度転位（`x₁ + x₂ ≠ 0`）— 作用圧力角を仮定として受け取る形で対応（`AngleShiftMesh.lean`）。involute 関数の逆解は閉じた式にならないので、存在・一意性で代替
+- [x] 歯面どうしの接触判定 — 作用線・接触点・共通法線（`LineOfAction.lean`）と接触区間の端点（`ContactInterval.lean`）
+- [x] ピッチ円上の実測歯厚 — 交点の特定（`PitchCrossing.lean`）と公差定理（`MeasuredToothThickness.lean`）。`curveToothThicknessBudget = π L` は導出値
+- [x] 歯先が尖らない条件（`ToothTip.lean`）とバックラッシュ（`Backlash.lean`）
 
 ## 主要な定理（プロトタイプのゴール）
 
