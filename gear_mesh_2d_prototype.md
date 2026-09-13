@@ -94,7 +94,11 @@ profile_shift x   -- 歯切り量係数（既定値 0）
 > `ψ - φ(t)`（`φ(t) = t - arctan t` は involute の極角）に置く。こうすると歯は
 > 歯先へ向かって細くなり、ピッチ円（`t = tan α`、`φ = inv α`）での半歯角が
 > `π/(2z)`、歯厚が標準値 `π m / 2` になる（`measuredToothThickness_at_pitch`）。
-> なお歯先が尖らないための条件 `ψ > φ(t_max)` は具体例では成り立つが未証明。
+> 歯先が尖らないための条件 `ψ > φ(t_max)` は `ToothTip.lean` で扱う。歯先の
+> 半歯角 `ψ_a = ψ - φ(t_max)` を定義し、判定式が古典的な
+> `inv α_a - inv α < π/(2z)` と同値であることを示したうえで、十分条件
+> `t_max³/3 < ψ`（`arctan t ≥ t - t³/3` による）で `gear20`・`gear40` の
+> 歯先が尖らないことを証明した（`toothTipNotPointed_gear20` / `_gear40`）。
 >
 > `ClosedTooth.lean` で 1 歯分の閉曲線（右フランク → 歯頂アーク → 左フランク → 歯底溝アーク）と `z` 歯の回転対称外郭 `fullGearOutlineCurve` を定義。`closedTooth_is_closed` で `γ 0 = γ 4` を証明済み。区間接続点での C⁰ 連続も `ClosedToothHypotheses` の下で証明済み。具体例 `gear20`・`gear40` では仮定パラメータなしで全接続点の C⁰ を示せる。
 
@@ -168,6 +172,7 @@ lean2d/
 │   │   ├── InvoluteNormal.lean    -- 法線が基円に接すること
 │   │   ├── InvoluteRadius.lean    -- 同心円との交点（存在・一意性・t = tan α）
 │   │   ├── PitchCrossing.lean     -- 歯廓パラメータでのピッチ円交点
+│   │   ├── ToothTip.lean          -- 歯先の半歯角、歯先が尖らない条件
 │   │   ├── GearProfile.lean       -- GearProfile 構造体、転位、involuteTMax の一般評価
 │   │   ├── CircularArc.lean       -- 円弧区間
 │   │   ├── ClosedTooth.lean       -- 閉曲線 1 歯分・全歯外郭・C⁰ 連続
@@ -177,6 +182,7 @@ lean2d/
 │   │   ├── Deviation.lean         -- within_tolerance、actualCenterDistance
 │   │   ├── Hausdorff.lean         -- Hausdorff 距離による公差
 │   │   ├── ToothThickness.lean    -- ピッチ円上の実測歯厚の偏差
+│   │   ├── MeasuredToothThickness.lean -- 実測歯厚の公差定理（極形式の存在）
 │   │   └── Clearance.lean         -- クリアランス保存 ↔ h_couple
 │   ├── Meshing/
 │   │   ├── CenterDistance.lean
@@ -185,6 +191,7 @@ lean2d/
 │   │   ├── Region.lean            -- rootCore / tipEnvelope、領域レベルの非干渉
 │   │   ├── Contact.lean           -- pitchPointContact（Phase 3）
 │   │   ├── LineOfAction.lean      -- 作用線・接触点・共通法線
+│   │   ├── ContactInterval.lean   -- 接触区間の端＝歯先円と作用線の交点
 │   │   ├── ContactRatio.lean      -- かみあい率、接触の連続性
 │   │   ├── Transmission.lean      -- angularVelocityRatio（Phase 3）
 │   │   └── Kinematics.lean        -- SE(2) 運動学、rollingContact からの伝達比導出
@@ -194,6 +201,7 @@ lean2d/
 │       ├── TransmissionMesh.lean  -- tolerance_preserves_transmission
 │       ├── ClosedToothMesh.lean   -- closedTooth_is_closed_gear20 など
 │       ├── ContactRatioMesh.lean  -- かみあい率の具体例
+│       ├── ToothTipMesh.lean      -- 歯先が尖らないことの具体例
 │       ├── StandardGearMesh.lean  -- 任意歯数の一般定理、mkStandard セクション
 │       ├── ProfileShiftMesh.lean  -- 高さ転位（転位量の和が 0）
 │       ├── AngleShiftMesh.lean    -- 角度転位（転位量の和が 0 でない）
@@ -419,8 +427,9 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 
 | 項目 | 内容 |
 |---|---|
-| 歯面どうしの接触判定 | `LineOfAction.lean` で作用線・接触点・共通法線を involute の幾何から導出し、接触点が回転角に比例して動くこと、1 歯分で基礎円ピッチ進むこと、接触の維持から伝達比が出ることを証明した。かみあい長さ `L_a` も、フランクのパラメータ域 `t ∈ [0, t_max]` が作用線上で覆う区間の共通部分として導出した（`lengthOfAction_eq_contactInterval_length`）。残るのは、接触区間の端が実際に歯先円と作用線の交点であることを閉曲線歯廓 `closedToothCurve` のパラメータで特定すること |
-| 実測歯厚（一部残） | 弦と弧の関係（`arc_le_of_dist_le`）から偏差の上界 `π L` を導出し、`curveToothThicknessBudget` をこの値に置き換えた。ピッチ円と involute の交点の存在・一意性は `InvoluteRadius.lean`（`t = tan α`）、閉曲線歯廓のパラメータとの対応づけは `PitchCrossing.lean` で与えた。交点の極角から実測歯厚を計算し、設計値 `π m / 2` と一致することも示した（`measuredToothThickness_at_pitch`）。残るのは、この実測歯厚を公差定理そのものに組み込むこと |
+| 歯面どうしの接触判定 | `ContactInterval.lean` で決着。作用線上の点と両中心の距離を三平方の定理で閉じた式にし、フランクが覆う区間が「作用線のうち歯先円の内側の部分」そのものであること（`flankRange₁_eq_setOf` / `flankRange_inter_eq_setOf`）、区間の上端が歯廓の歯先 `u = 1`、下端が基円端 `u = 1/5` に対応すること（`contactPoint_tip` / `contactPoint_base`）を証明した。区間モデル `contactInterval` も幾何の区間の平行移動として導出済み（`contactInterval_eq_image`）。残るのは歯面どうしの **干渉**（歯元での切下げ・トロコイド干渉）の判定 |
+| 実測歯厚 | 決着。`MeasuredToothThickness.lean` で、円周上の点を基準角から `π` 以内の極形式で表せることを示し、ノミナル歯廓のピッチ円交点から距離 `L` 以内にある実交点について `\|実測歯厚 - 公称歯厚\| ≤ π L`、設計歯厚との差が `(2 + π) L` 以内であることを証明した（`measuredToothThickness_within_tolerance` / `_within_totalBudget`） |
+| 歯先の尖り | 決着。`ToothTip.lean` で歯先の半歯角 `ψ_a` を定義し、判定式 `inv α_a - inv α < π/(2z)` と十分条件 `t_max³/3 < ψ` を与えた。一般の `(z, α)` に対する判定は、`t_max³/3` による評価が歯数の大きい側で甘くなるため、より鋭い評価（`φ` の増分の平均値評価）が必要 |
 | 3D 化 | 下記「3D への拡張パス」を参照 |
 
 ## 次のアクション（完了済み）

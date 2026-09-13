@@ -328,4 +328,33 @@ theorem contactPoint_base (g : GearProfile) (αw θ : ℝ) (hb : 0 < baseRadius 
   · rw [contactPoint_eq_lineOfActionPoint, contactPos_eq_mul, hbase, mul_zero,
       dist_lineOfActionPoint_zero _ _ hb.le]
 
+/-! ## 区間モデルの根拠
+
+`Meshing/ContactRatio.lean` は歯 `k` の接触区間を `[k p_b, k p_b + L_a]` と
+**仮定** していた。ここではそれが、幾何から定まる接触区間
+`flankRange₁ ∩ flankRange₂` を基礎円ピッチの `k` 倍だけ平行移動したもので
+あることを示す。接触点が回転角に比例して動くこと（`contactPos_sub`）と、
+1 歯分の回転で基礎円ピッチだけ進むこと（`contactPos_add_toothPitchAngle`）と
+合わせて、区間モデルは involute の幾何から導かれたことになる。 -/
+
+/-- `ContactRatio.lean` の `contactPointParam` は、作用線上の接触位置から
+定数 `r_b α_w` を引いたもの。原点の取り方だけが違う。 -/
+theorem contactPointParam_eq_contactPos_sub (g : GearProfile) (αw θ : ℝ) :
+    contactPointParam g θ = contactPos (baseRadius g) αw θ - baseRadius g * αw := by
+  unfold contactPointParam contactPos
+  ring
+
+/-- **歯 `k` の接触区間は、幾何から定まる接触区間を `k p_b` 平行移動したもの。** -/
+theorem contactInterval_eq_image (g₁ g₂ : GearProfile) (a αw : ℝ) (k : ℤ)
+    (h₁ : approachLength g₁ ≤ a * Real.sin αw)
+    (h₂ : approachLength g₂ ≤ a * Real.sin αw) :
+    contactInterval (basePitch g₁) (lengthOfAction g₁ g₂ a αw) k =
+      (fun s => s + ((k : ℝ) * basePitch g₁ - (a * Real.sin αw - approachLength g₂))) ''
+        (flankRange₁ g₁ ∩ flankRange₂ g₂ a αw) := by
+  rw [flankRange_inter, min_eq_left h₁,
+    max_eq_right (by linarith : (0 : ℝ) ≤ a * Real.sin αw - approachLength g₂),
+    Set.image_add_const_Icc]
+  unfold contactInterval lengthOfAction
+  congr 1 <;> ring
+
 end GearMesh2D

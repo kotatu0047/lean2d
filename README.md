@@ -21,6 +21,7 @@
 | 拡張 3 | **剛体運動の統合** — 角速度比を微分から導出 |
 | 拡張 4 | **歯切り量** — 転位歯車（転位量の和が 0） |
 | 拡張 5 | **任意歯数の一般定理** — 具体例からパラメータ化へ |
+| 残課題の解消 | 接触区間の端点＝歯先円と作用線の交点、実測歯厚の公差定理、歯先が尖らない条件 |
 
 設計仕様・ロードマップの詳細は [gear_mesh_2d_prototype.md](gear_mesh_2d_prototype.md) を参照。
 
@@ -30,9 +31,9 @@
 GearMesh2D/
 ├── Basic/          -- ℝ² 距離、パラメータ曲線、弧長
 ├── Geometry/       -- involute、歯車プロファイル、円弧、閉曲線歯廓、
-│                      歯廓の半径範囲、involute 関数、SE(2)
+│                      歯廓の半径範囲、歯先の尖り、involute 関数、SE(2)
 ├── Tolerance/      -- within_tolerance、Hausdorff 公差、実測歯厚、クリアランス
-├── Meshing/        -- 中心距離、非干渉、領域分離、接触、伝達比、運動学
+├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、伝達比、運動学
 └── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理
 
 GearMesh2DTest/     -- sorry 不在のビルド時検査
@@ -97,6 +98,19 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `contactPos_mem_flankRange₁` / `₂` | 同上 | パラメータ域 `t ∈ [0, t_max]` が作用線上の区間に対応 |
 | `lengthOfAction_eq_contactInterval_length` | 同上 | **かみあい長さ = 両フランクの接触区間の長さ** |
 
+### 接触区間の端点
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `dist_lineOfActionPoint_origin` | `Meshing/ContactInterval.lean` | 作用線上の点と中心の距離は `√(r_b² + s²)`（`F₁` が垂線の足） |
+| `dist_lineOfActionPoint_eq_addendumRadius_iff` | 同上 | **作用線が歯先円と交わるのはちょうど `s = √(r_a² − r_b²)`** |
+| `flankRange₁_eq_setOf` / `flankRange₂_eq_setOf` | 同上 | フランクが覆う区間 = 作用線のうち歯先円の内側の部分 |
+| `flankRange_inter_eq_setOf` | 同上 | **かみあい区間 = 作用線が両歯先円で切り取られる線分** |
+| `contactPoint_tip` | 同上 | **区間の上端は歯廓の歯先（`u = 1`）で、そこが歯先円と作用線の交点** |
+| `contactPoint_base` | 同上 | 区間の下端は歯廓の基円端（`u = 1/5`）で、基円との接点 |
+| `contactPoint_eq_rotate_rightFlank` | 同上 | 接触点は歯廓の右フランク上の点の回転（`rightFlankParam` が対応） |
+| `contactInterval_eq_image` | 同上 | **区間モデル `[k p_b, k p_b + L_a]` は幾何の接触区間の平行移動** |
+
 ### かみあい率と接触の連続性
 
 | 定理 | ファイル | 内容 |
@@ -119,6 +133,13 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `ClosedToothHypotheses.of_standard` | 同上 | `z ≥ 17`, `cos α ≥ 3/4`, `\|x\| ≤ 1` から仮定を自動導出 |
 | `closedTooth_norm_le` | `Geometry/OutlineBounds.lean` | 歯廓は歯頂円の内側（`‖γ s‖ ≤ r_a`） |
 | `closedTooth_norm_ge` | 同上 | 歯廓は歯底円の外側（`r_d ≤ r_b` のとき） |
+| `tipHalfAngle` | `Geometry/ToothTip.lean` | 歯先の半歯角 `ψ_a = ψ − φ(t_max)` |
+| `rightFlank_tipPoint` / `leftFlank_tipPoint` | 同上 | 歯廓の歯先点は極角 `±ψ_a` にある |
+| `measuredToothThickness_at_tip` | 同上 | 歯先円上の歯厚は `2 r_a ψ_a` |
+| `toothTipNotPointed_iff` | 同上 | **尖らない条件は古典的な `inv α_a − inv α < π/(2z)`** |
+| `sub_cube_div_three_le_arctan` | 同上 | `arctan t ≥ t − t³/3`（導関数 `t⁴/(1+t²) ≥ 0` から） |
+| `toothTipNotPointed_of_cube_lt` | 同上 | 十分条件 `t_max³/3 < ψ` |
+| `toothTipNotPointed_gear20` / `_gear40` | `Theorems/ToothTipMesh.lean` | **具体例の歯先は尖らない** |
 
 ### 領域レベルの非干渉
 
@@ -152,6 +173,9 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `measuredToothThickness_at_pitch` | 同上 | **ピッチ円上の歯厚は設計値 `π m / 2` に一致** |
 | `arc_le_of_dist_le` | `Tolerance/ToothThickness.lean` | 同一円周上の 2 点の距離が `L` 以内なら弧長は `(π/2) L` 以下（Jordan の不等式） |
 | `measuredToothThickness_deviation_le` | 同上 | **実測歯厚の偏差は `π L` 以下**（`curveToothThicknessBudget` の幾何的裏付け） |
+| `exists_circularArcPoint_near` | `Tolerance/MeasuredToothThickness.lean` | 円周上の点は基準角から `π` 以内の極形式で表せる |
+| `measuredToothThickness_within_tolerance` | 同上 | **実測歯厚は公称歯厚から `π L` 以内** |
+| `measuredToothThickness_within_totalBudget` | 同上 | **実測歯厚は設計歯厚から `(2 + π) L` 以内**（歯厚予算が実測量の定理になる） |
 | `curveWithinTolerance_hausdorff` | `Tolerance/Hausdorff.lean` | パラメータごとの公差 ⇒ Hausdorff 公差 |
 | `hausdorffDist_image_le` | 同上 | `Metric.hausdorffDist` による上界 |
 | `curveHausdorffWithinTolerance_congr_image` | 同上 | 再パラメータ化に対する不変性 |
@@ -231,9 +255,9 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 |------|------|
 | 歯切り量 | 標準歯・高さ転位・角度転位に対応。角度転位では作用圧力角を仮定として受け取る（involute 関数の逆解は閉じた式で書けない） |
 | 形状誤差 | 法線方向偏差 + 歯頂/歯底オフセット |
-| 非干渉 | 各方向の頂隙が非負（`Meshes`）と、歯頂包絡と相手の芯の分離（`noCoreOverlap`）。歯面どうしの接触判定は未対応 |
+| 非干渉 | 各方向の頂隙が非負（`Meshes`）と、歯頂包絡と相手の芯の分離（`noCoreOverlap`）。歯元での切下げ・トロコイド干渉は未対応 |
 | 噛み合い | 中心距離 + 非干渉 |
-| 接触 | ピッチ円外接 + 共役ペア（簡略版）。かみあい率は作用線上の接触区間モデルで、接触点が等速で動くことは仮定 |
+| 接触 | ピッチ円外接 + 共役ペア（簡略版）。かみあい率の区間モデルは involute の幾何から導出済み（接触点が回転角に比例して動くこと、区間の端が歯先円と作用線の交点であること） |
 | 伝達 | すべりなし条件から角速度比を導出。接触点の追跡は未対応 |
 
 ## ソースの読み方
