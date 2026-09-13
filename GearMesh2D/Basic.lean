@@ -20,6 +20,8 @@ import GearMesh2D.Geometry.OutlineBounds
 import GearMesh2D.Geometry.PitchCrossing
 import GearMesh2D.Geometry.ToothTip
 import GearMesh2D.Geometry.RackGeneration
+import GearMesh2D.Geometry.Fillet
+import GearMesh2D.Geometry.ClosedToothFillet
 import GearMesh2D.Tolerance.Deviation
 import GearMesh2D.Tolerance.Clearance
 import GearMesh2D.Tolerance.Hausdorff
@@ -55,6 +57,7 @@ import GearMesh2D.Theorems.ContactRatioMesh
 import GearMesh2D.Theorems.ToothTipMesh
 import GearMesh2D.Theorems.ContactIntervalMesh
 import GearMesh2D.Theorems.UndercutMesh
+import GearMesh2D.Theorems.FilletMesh
 import GearMesh2D.Theorems.RackPinionMesh
 import GearMesh2D.Theorems.InternalGearMesh
 import GearMesh2D.Theorems.PlanetaryMesh

@@ -27,6 +27,7 @@ involute 歯車の噛み合いを Lean 4 で形式化するライブラリ。
 | 拡張 5 | **任意歯数の一般定理** — 具体例からパラメータ化へ |
 | 残課題の解消 | 接触区間の端点＝歯先円と作用線の交点、実測歯厚の公差定理、歯先が尖らない条件 |
 | ラック創成 | **創成定理（削られる歯面は involute）**、切下げ限界 `z ≥ 2(1−x)/sin²α`、**切下げが実際に歯面を削ることの証明**、トロコイド歯元曲線、トロコイド干渉 |
+| 歯元トロコイド | **歯元を実際のトロコイドにした閉曲線歯廓**（フォーム点で involute と接続） |
 | ラックとピニオン | ラック相手の頂隙・かみあい長さ・かみあい率 |
 | 内歯車 | 中心距離が半径の差、頂隙 `0.25 m`、領域レベルの非干渉 |
 | 遊星歯車 | 同心条件 `z_r = z_s + 2 z_p`、隣接条件、等配条件、Willis の式 |
@@ -40,7 +41,8 @@ involute 歯車の噛み合いを Lean 4 で形式化するライブラリ。
 GearMesh2D/
 ├── Basic/          -- ℝ² 距離、パラメータ曲線、弧長
 ├── Geometry/       -- involute、歯車プロファイル、円弧、閉曲線歯廓、歯廓の半径範囲、
-│                      歯先の尖り、ラック創成・切下げ、involute 関数、SE(2)
+│                      歯先の尖り、ラック創成・切下げ、歯元トロコイド、
+│                      involute 関数、SE(2)
 ├── Tolerance/      -- within_tolerance、Hausdorff 公差、実測歯厚、バックラッシュ、
 │                      クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、歯元干渉、
@@ -211,6 +213,27 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `fullGearOutline_image_subset_tipEnvelope` | 同上 | 全歯外郭は歯頂包絡に含まれる |
 | `fullGearOutline_disjoint_rootCore` | 同上 | **一方の外郭が他方の芯と点集合として交わらない** |
 | `noTipInterference_of_radialGap` | `Meshing/Interference.lean` | 旧・和形式の条件が各方向の条件から従う |
+
+### 歯元のトロコイド（フィレット）
+
+歯元を「半径方向の線分＋歯底円アーク」で近似していたのを、ラック創成が実際に
+作るトロコイドに置き換えた歯廓。
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `filletTrochoid_cornerContact` | `Geometry/Fillet.lean` | 工具コーナーが接触点に来る転がり角 `φ_c = h/(r_b sin α)` |
+| `filletTrochoid_cornerContact_eq_involute` | 同上 | **歯元トロコイドはフォーム点で involute 歯面と出会う** |
+| `filletTrochoid_min` | 同上 | 最深点は `φ_min = h tan α / r_p`、半径は `r_p − h` |
+| `dist_filletTrochoid_mono` | 同上 | `φ_min` から先で半径は単調増加 |
+| `closedToothFillet_is_closed` | `Geometry/ClosedToothFillet.lean` | **トロコイド付き歯廓も閉曲線** |
+| `closedToothFillet_join_at_one` / `_two` / `_three` | 同上 | 各区間接続点の C⁰ 連続 |
+| `fillet_form_join` | 同上 | フォーム点でのつなぎ目が一致する |
+| `closedToothFillet_norm_le` / `_ge` | 同上 | 半径範囲 `r_p − h ≤ ‖γ s‖ ≤ r_a` |
+| `filletHypotheses_gear40` ほか | `Theorems/FilletMesh.lean` | 具体例（`z = 40`、`h = 2.5` mm、`37.5 ≤ ‖γ‖ ≤ 42`） |
+
+> `z = 20` に深さ `1.25 m` の工具コーナーを当てると、`2·1.25/sin²20° ≈ 21.4 > 20`
+> なのでフォーム点が基円の内側に来てしまう。歯元まで完全に involute で終わる例には
+> `z ≥ 22` が要る — 切下げ理論そのものの現れ。
 
 ### ラックとピニオン
 

@@ -102,6 +102,9 @@ profile_shift x   -- 歯切り量係数（既定値 0）
 > `t_max³/3 < ψ`（`arctan t ≥ t - t³/3` による）で `gear20`・`gear40` の
 > 歯先が尖らないことを証明した（`toothTipNotPointed_gear20` / `_gear40`）。
 >
+> 歯元を実際のトロコイドにした版は `ClosedToothFillet.lean`（`closedToothFilletCurve`）。
+> フォーム点で involute とつながることを含めて閉性・C⁰ 連続・半径範囲を証明済み。
+>
 > `ClosedTooth.lean` で 1 歯分の閉曲線（右フランク → 歯頂アーク → 左フランク → 歯底溝アーク）と `z` 歯の回転対称外郭 `fullGearOutlineCurve` を定義。`closedTooth_is_closed` で `γ 0 = γ 4` を証明済み。区間接続点での C⁰ 連続も `ClosedToothHypotheses` の下で証明済み。具体例 `gear20`・`gear40` では仮定パラメータなしで全接続点の C⁰ を示せる。
 
 ### 公差モデル
@@ -176,6 +179,8 @@ lean2d/
 │   │   ├── PitchCrossing.lean     -- 歯廓パラメータでのピッチ円交点
 │   │   ├── ToothTip.lean          -- 歯先の半歯角、歯先が尖らない条件
 │   │   ├── RackGeneration.lean    -- ラック創成（創成定理）、切下げ限界、トロコイド
+│   │   ├── Fillet.lean            -- 歯元トロコイド弧（フォーム点での接続）
+│   │   ├── ClosedToothFillet.lean -- 歯元トロコイド付きの閉曲線歯廓
 │   │   ├── GearProfile.lean       -- GearProfile 構造体、転位、involuteTMax の一般評価
 │   │   ├── CircularArc.lean       -- 円弧区間
 │   │   ├── ClosedTooth.lean       -- 閉曲線 1 歯分・全歯外郭・C⁰ 連続
@@ -220,6 +225,7 @@ lean2d/
 │       ├── ToothTipMesh.lean      -- 歯先が尖らないことの具体例
 │       ├── ContactIntervalMesh.lean -- 接触区間・実測歯厚・バックラッシュの具体例
 │       ├── UndercutMesh.lean      -- 切下げ・歯元干渉の具体例、20° の限界歯数
+│       ├── FilletMesh.lean        -- 歯元トロコイド付き歯廓の具体例
 │       ├── RackPinionMesh.lean    -- ラックとピニオンの具体例
 │       ├── InternalGearMesh.lean  -- 内歯車の具体例
 │       ├── PlanetaryMesh.lean     -- 遊星歯車の具体例
