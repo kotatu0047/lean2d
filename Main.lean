@@ -59,7 +59,7 @@ def usage : String :=
                   [--a CENTER] [--root trochoid|radial] [--format svg|dxf] [--out FILE]
   gearcad check   --m 2 --z1 20 --z2 40 --alpha 20 [--x1 0] [--x2 0] [--a CENTER]
                   [--format json]   -- UI 向けの JSON（諸元・証明義務・修正案）
-  gearcad verify  --m 2 --z1 20 --z2 40 --alpha 20 [--out FILE.lean]
+  gearcad verify  --m 2 --z1 20 --z2 40 --alpha 20 [--x1 0] [--x2 0] [--out FILE.lean]
 
   profile/pair : 歯形を SVG または DXF で出力（--out なしなら標準出力）
   check        : 諸元・かみあい率・切下げ・歯先の尖りなどを数値で診断
@@ -119,7 +119,9 @@ def main (args : List String) : IO UInt32 := do
         { module := getFloat opts "m" 2.0
           z1 := getNat opts "z1" 20
           z2 := getNat opts "z2" 40
-          degrees := getFloat opts "alpha" 20.0 }
+          degrees := getFloat opts "alpha" 20.0
+          x1 := getFloat opts "x1" 0.0
+          x2 := getFloat opts "x2" 0.0 }
       emit opts (verifyFile v)
       return 0
     | _ => IO.println usage; return 1

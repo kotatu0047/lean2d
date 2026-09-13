@@ -32,3 +32,20 @@ gear ring   (m = 2, z = 40, α = 20)
 gear small (m = 2, z = 14, α = 20)
 
 #mesh small ring
+
+/-! ## 転位で切下げを避ける
+
+前節の助言どおり `x₁ = +0.3` にし、対になる歯車を `x₂ = -0.3`（和 0）にすると、
+切下げ限界 `2(1 - x)/sin²α` が `z = 14` を下回るので切下げない。
+転位量の和が 0 なら中心距離・臨界公差・伝達比は標準のままなので、
+`Theorems/ProfileShiftMesh.lean` の定理がそのまま使える。 -/
+
+gear small_shift (m = 2, z = 14, α = 20, x = 0.3)
+gear ring_shift  (m = 2, z = 40, α = 20, x = -0.3)
+
+#mesh small_shift ring_shift
+
+-- 歯数も足りている転位ペアなら、かみ合い・臨界公差・伝達比まで証明できる
+gear pinion_shift (m = 2, z = 20, α = 20, x = 0.3)
+
+#mesh pinion_shift ring_shift

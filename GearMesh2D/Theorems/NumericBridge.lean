@@ -1,6 +1,7 @@
 import GearMesh2D.Theorems.StandardGearMesh
 import GearMesh2D.Geometry.ToothTip
 import GearMesh2D.Meshing.ContactRatio
+import GearMesh2D.Geometry.RackGeneration
 
 /-!
 # 数値評価から定理へつなぐ橋
@@ -94,6 +95,23 @@ theorem toothTipNotPointed_of_bounds (g : GearProfile) {T B : ℝ}
   have h2 : involuteTMax g ^ 2 ≤ T ^ 2 := by nlinarith [h0, hT]
   have h3 : involuteTMax g ^ 3 ≤ T ^ 3 := by nlinarith [h0, hT, h2]
   linarith
+
+/-! ## 切下げなしの数値判定（転位歯を含む） -/
+
+/-- **`NoUndercut` の数値判定。** 切下げ限界は `2(1 - x) ≤ z sin²α`。
+
+`sin α ≥ S` と歯数 `z = Z` から、転位係数 `x` を含んだまま判定する。 -/
+theorem noUndercut_of_bounds (g : GearProfile) {S Z : ℝ}
+    (hZ : ((g.teeth : ℕ) : ℝ) = Z) (_hZ0 : 0 ≤ Z)
+    (hS : 0 ≤ S) (hS' : S ≤ Real.sin g.pressureAngle)
+    (hnum : 2 * (1 - g.profileShift) ≤ Z * S ^ 2) :
+    NoUndercut g := by
+  have hs : 0 < Real.sin g.pressureAngle :=
+    Real.sin_pos_of_pos_of_lt_pi g.pressureAngle_pos
+      (by linarith [g.pressureAngle_lt_pi_div_two, Real.pi_pos])
+  rw [noUndercut_iff_teeth_ge, div_le_iff₀ (by positivity), hZ]
+  have h1 : S ^ 2 ≤ Real.sin g.pressureAngle ^ 2 := by nlinarith [hS, hS']
+  nlinarith [hnum, h1, _hZ0]
 
 /-! ## かみあい率の数値判定 -/
 

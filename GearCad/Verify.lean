@@ -112,9 +112,16 @@ def standard (v : VerifySpec) : Bool := v.x1 == 0.0 && v.x2 == 0.0
 
 def cosProvable (v : VerifySpec) : Bool := 1.0 - v.alphaHi * v.alphaHi / 2.0 ≥ 0.75
 
-def noUndercutProvable (v : VerifySpec) (z : Nat) : Bool := z.toFloat * v.sinLo * v.sinLo ≥ 2.0
+/-- 転位量の和が 0（高さ転位ペア）。標準中心距離の定理がそのまま使える。 -/
+def shiftSumZero (v : VerifySpec) : Bool := v.x1 + v.x2 == 0.0
 
-def undercutProvable (v : VerifySpec) (z : Nat) : Bool := z.toFloat * v.alphaHi * v.alphaHi < 2.0
+/-- 切下げ限界 `2(1 - x) ≤ z sin²α` を `sin α ≥ sin_lo` で示せるか。 -/
+def noUndercutProvable (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
+  z.toFloat * v.sinLo * v.sinLo ≥ 2.0 * (1.0 - x)
+
+/-- 逆に「切下げが起きる」を `sin α ≤ α_hi` で示せるか。 -/
+def undercutProvable (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
+  z.toFloat * v.alphaHi * v.alphaHi < 2.0 * (1.0 - x)
 
 /-- 「歯先が尖らない」を Lean で証明できるか（`t_max³/3 < ψ` が数値で通るか）。 -/
 def tipProvable (v : VerifySpec) (z : Nat) : Bool :=
@@ -176,6 +183,14 @@ def plan (v : VerifySpec) : VerifyPlan :=
   let clo := fmt6 v.cosLo
   let chi := fmt6 v.cosHi
   let cd := fmt6 v.centerDist
+  let x1 := fmt6 v.x1
+  let x2 := fmt6 v.x2
+  -- 転位ペアでは `g₁' = g₁.withProfileShift x` を対象にする
+  let gn := fun (n : String) => if v.standard then s!"g{n}" else s!"g{n}'"
+  -- 歯車 ₂ の転位量は、和が 0 のペアでは `-x₁` と書いて定義に合わせる
+  let xArg := fun (n : String) =>
+    if n == "₁" then s!"({x1} : ℝ)"
+    else if v.shiftSumZero then s!"(-({x1} : ℝ))" else s!"({x2} : ℝ)"
   let g1 := v.spec1
   let g2 := v.spec2
   let p := v.pair
@@ -217,7 +232,13 @@ s!"theorem hra₁ : addendumRadius g₁ = {m} * ({z1} : ℝ) / 2 + {m} := by
 s!"theorem hrb₂ : baseRadius g₂ = {m} * ({z2} : ℝ) / 2 * Real.cos α := by
   norm_num [baseRadius, pitchRadius, g₂]",
 s!"theorem hra₂ : addendumRadius g₂ = {m} * ({z2} : ℝ) / 2 + {m} := by
-  norm_num [addendumRadius, pitchRadius, g₂]"]
+  norm_num [addendumRadius, pitchRadius, g₂]"] ++
+    (if v.standard then #[] else #[
+s!"noncomputable def g₁' : GearProfile := g₁.withProfileShift ({x1} : ℝ)",
+(if v.shiftSumZero then
+s!"noncomputable def g₂' : GearProfile := g₂.withProfileShift (-({x1} : ℝ))"
+ else
+s!"noncomputable def g₂' : GearProfile := g₂.withProfileShift ({x2} : ℝ)")])
   -- 同一設計（同じモジュール・圧力角から 2 つの歯車を作っていること）
   let sameDesign : Array Goal := #[
     { label := "同一モジュール", statement := "m₁ = m₂"
@@ -251,6 +272,25 @@ s!"theorem hra₂ : addendumRadius g₂ = {m} * ({z2} : ℝ) / 2 + {m} := by
     correctTransmission g₁ g₂ (standardCenterDistance g₁ g₂) :=
   correctTransmission_mkStandard hm hα hα' hz₁ hz₂ (by norm_num) (by norm_num)"
         ok := true, detail := s!"{fmt6 (g2.z / g1.z)} : 1", fix := "" }]
+    else if v.shiftSumZero && v.z1 ≥ 17 && v.z2 ≥ 17 then #[
+      { label := "標準設計", statement := "standard_design g₁ g₂"
+        src := s!"theorem verified_standardDesign : standard_design g₁ g₂ :=
+  standard_design_mkStandard hm hα hα' hz₁ hz₂ (by norm_num) (by norm_num)"
+        ok := true, detail := s!"x₁ + x₂ = 0（高さ転位ペア）", fix := "" },
+      { label := "かみ合い（転位）", statement := "Meshes g₁' g₂' a₀"
+        src := s!"theorem verified_meshes : Meshes g₁' g₂' (standardCenterDistance g₁' g₂') :=
+  nominal_meshes_withProfileShift g₁ g₂ ({x1} : ℝ) verified_standardDesign rfl rfl rfl rfl"
+        ok := true, detail := s!"頂隙 {fmt6 p.radialGap} / {fmt6 p.radialGap'} mm", fix := "" },
+      { label := "臨界公差（転位）", statement := "L_max = m/4"
+        src := s!"theorem verified_L_max : L_max g₁' g₂' = {m} / 4 :=
+  L_max_withProfileShift g₁ g₂ ({x1} : ℝ) rfl rfl rfl rfl rfl rfl rfl"
+        ok := true, detail := s!"L_max = {fmt6 p.lMax} mm（転位によらない）", fix := "" },
+      { label := "伝達比（転位）", statement := "correctTransmission g₁' g₂' a₀"
+        src := s!"theorem verified_transmission :
+    correctTransmission g₁' g₂' (standardCenterDistance g₁' g₂') :=
+  correctTransmission_withProfileShift g₁ g₂ ({x1} : ℝ) verified_standardDesign
+    rfl rfl rfl rfl"
+        ok := true, detail := s!"{fmt6 (g2.z / g1.z)} : 1（転位によらない）", fix := "" }]
     else #[]
   let cosGoal : Array Goal :=
     if v.cosProvable then #[
@@ -264,25 +304,38 @@ s!"theorem hra₂ : addendumRadius g₂ = {m} * ({z2} : ℝ) / 2 + {m} := by
         src := "", ok := false
         detail := s!"α = {d}°, cos α = {fmt6 alpha.cos}"
         fix := "α を 40° 以下にする（閉曲線歯廓の前提）" }]
-  let closedGoal (z : Nat) (n : String) : Array Goal :=
-    if v.cosProvable && z ≥ 17 then #[
-      { label := s!"閉曲線歯廓（歯車 {n}）", statement := s!"ClosedToothHypotheses g{n}"
-        src := s!"theorem verified_closedTooth{n} : ClosedToothHypotheses g{n} :=
+  let closedGoal (z : Nat) (n : String) (x : Float) : Array Goal :=
+    if v.cosProvable && z ≥ 17 && (v.standard || x.abs ≤ 1.0) then #[
+      { label := s!"閉曲線歯廓（歯車 {n}）", statement := s!"ClosedToothHypotheses {gn n}"
+        src := if v.standard then
+            s!"theorem verified_closedTooth{n} : ClosedToothHypotheses g{n} :=
   closedToothHypotheses_mkStandard hm hα hα' hz{n} (by norm_num) verified_cos"
+          else
+            s!"theorem verified_closedTooth{n} : ClosedToothHypotheses {gn n} :=
+  closedToothHypotheses_withProfileShift g{n} {xArg n} rfl
+    (by norm_num [g{n}]) verified_cos (by norm_num) rfl"
         ok := true, detail := "", fix := "" }]
     else #[]
-  let undercutGoal (z : Nat) (n : String) (g : GearSpec) : Goal :=
+  let undercutGoal (z : Nat) (n : String) (x : Float) (g : GearSpec) : Goal :=
     let lim := g.undercutTeethLimit
     let xmin := minProfileShift z alpha
-    if v.noUndercutProvable z && v.standard then
-      { label := s!"切下げなし（歯車 {n}）", statement := s!"2 ≤ z{n} sin²α"
-        src := s!"theorem verified_noUndercut{n} : NoUndercut g{n} :=
+    let stmt := s!"2(1 - x{n}) ≤ z{n} sin²α"
+    if v.noUndercutProvable z x then
+      { label := s!"切下げなし（歯車 {n}）", statement := stmt
+        src := if v.standard then
+            s!"theorem verified_noUndercut{n} : NoUndercut g{n} :=
   noUndercut_mkStandard hm hα hα' hz{n}
     (by push_cast; nlinarith [hsin, sq_nonneg (Real.sin α - ({slo} : ℝ))])"
+          else
+            s!"theorem verified_noUndercut{n} : NoUndercut {gn n} := by
+  refine noUndercut_of_bounds {gn n} (S := {slo}) (Z := {z})
+    (by norm_num [{gn n}, g{n}]) (by norm_num) (by norm_num) ?_ (by norm_num [{gn n}])
+  exact hsin"
         ok := true, detail := s!"z{n} = {z} ≥ 限界 {fmt6 lim}", fix := "" }
-    else if v.undercutProvable z then
-      { label := s!"切下げなし（歯車 {n}）", statement := s!"2 ≤ z{n} sin²α"
-        src := s!"theorem verified_undercut{n} : ((({z} : ℕ) : ℝ)) * Real.sin α ^ 2 < 2 := by
+    else if v.undercutProvable z x then
+      { label := s!"切下げなし（歯車 {n}）", statement := stmt
+        src := s!"theorem verified_undercut{n} :
+    ((({z} : ℕ) : ℝ)) * Real.sin α ^ 2 < 2 * (1 - {xArg n}) := by
   have h0 : 0 ≤ Real.sin α :=
     Real.sin_nonneg_of_nonneg_of_le_pi hα.le (by linarith [Real.pi_pos, hα'])
   have hle : Real.sin α ≤ ({ahi} : ℝ) := le_trans (Real.sin_le hα.le) hα_hi
@@ -292,7 +345,7 @@ s!"theorem hra₂ : addendumRadius g₂ = {m} * ({z2} : ℝ) / 2 + {m} := by
         detail := s!"z{n} = {z} < 限界 {fmt6 lim}（切下げが起きることを証明）"
         fix := s!"z{n} ≥ {toString (lim.ceil.toUInt32.toNat)} にするか、転位 x{n} ≥ {fmt6 xmin}" }
     else
-      { label := s!"切下げなし（歯車 {n}）", statement := s!"2 ≤ z{n} sin²α"
+      { label := s!"切下げなし（歯車 {n}）", statement := stmt
         src := "", ok := z.toFloat ≥ lim
         detail := s!"z{n} = {z}, 限界 {fmt6 lim}（π の粗い評価では判定できず）"
         fix := if z.toFloat ≥ lim then "" else s!"転位 x{n} ≥ {fmt6 xmin}" }
@@ -346,16 +399,16 @@ s!"theorem hra₂ : addendumRadius g₂ = {m} * ({z2} : ℝ) / 2 + {m} := by
         detail := s!"ε = {fmt6 p.contactRatio}"
         fix := if p.contactRatio ≥ 1.0 then "" else "歯数を増やすか圧力角を下げる" }
   let shiftNote : Array Goal :=
-    if v.standard then #[] else #[
-      { label := "転位歯車", statement := "x₁ = x₂ = 0"
+    if v.standard || v.shiftSumZero then #[] else #[
+      { label := "転位量の和", statement := "x₁ + x₂ = 0"
         src := "", ok := false
-        detail := s!"x₁ = {fmt6 v.x1}, x₂ = {fmt6 v.x2}"
-        fix := "転位ペアの証明は mkStandard では扱えない（作図と数値のみ）" }]
+        detail := s!"x₁ = {x1}, x₂ = {x2}（和 {fmt6 (v.x1 + v.x2)}）"
+        fix := "x₂ = -x₁ にすると標準中心距離のまま噛み合う（角度転位は作図と数値のみ）" }]
   { prelude := prelude.map withOpens
     goals := (fun (gs : Array Goal) => gs.map (fun g => { g with src := withOpens g.src })) <|
       sameDesign ++ #[teethGoal v.z1 "₁", teethGoal v.z2 "₂"] ++ shiftNote ++ meshGoals ++ cosGoal ++
-        closedGoal v.z1 "₁" ++ closedGoal v.z2 "₂" ++
-        #[undercutGoal v.z1 "₁" g1, undercutGoal v.z2 "₂" g2,
+        closedGoal v.z1 "₁" v.x1 ++ closedGoal v.z2 "₂" v.x2 ++
+        #[undercutGoal v.z1 "₁" v.x1 g1, undercutGoal v.z2 "₂" v.x2 g2,
           tipGoal v.z1 g1 "₁", tipGoal v.z2 g2 "₂", ratioGoal] }
 
 /-- 検証用 Lean ファイルを生成する。 -/
