@@ -1,0 +1,687 @@
+<title>インボリュート作図台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --paper: #eef1f4;
+    --sheet: #f8fafb;
+    --ink: #14171c;
+    --ink-soft: #576070;
+    --rule: #c8d0d8;
+    --rule-soft: #dde3e9;
+    --accent: #a63d17;
+    --signal: #0f6e8c;
+    --ok: #2f7d4f;
+    --warn: #b4531f;
+    --bad: #b3261e;
+    --grid: #dbe2e8;
+    --shadow: 0 1px 2px rgba(20, 23, 28, .08);
+    --sans: "IBM Plex Sans", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+    --cond: "IBM Plex Sans Condensed", "IBM Plex Sans", "Hiragino Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #0f1318;
+      --sheet: #161b21;
+      --ink: #e6eaef;
+      --ink-soft: #93a0b0;
+      --rule: #2b333c;
+      --rule-soft: #232a32;
+      --accent: #e08252;
+      --signal: #58b8d8;
+      --ok: #5fbd86;
+      --warn: #e0a165;
+      --bad: #e0736a;
+      --grid: #1c232a;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #0f1318;
+    --sheet: #161b21;
+    --ink: #e6eaef;
+    --ink-soft: #93a0b0;
+    --rule: #2b333c;
+    --rule-soft: #232a32;
+    --accent: #e08252;
+    --signal: #58b8d8;
+    --ok: #5fbd86;
+    --warn: #e0a165;
+    --bad: #e0736a;
+    --grid: #1c232a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  h1, h2, h3 { text-wrap: balance; margin: 0; }
+  .eyebrow {
+    font-family: var(--cond);
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  code, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  .board {
+    display: grid;
+    grid-template-columns: 332px minmax(0, 1fr);
+    gap: 20px;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding-inline: 20px;
+    padding-block: 22px 40px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .board { grid-template-columns: minmax(0, 1fr); }
+    .rail { order: 2; position: static; }
+    .stage { order: 1; }
+  }
+
+  /* ── rail ───────────────────────────────────────── */
+  .rail {
+    position: sticky;
+    top: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .panel {
+    background: var(--sheet);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 14px 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .panel > .eyebrow { display: block; margin-bottom: 10px; }
+  .field { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; margin-bottom: 11px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { font-size: 13px; color: var(--ink-soft); }
+  .field .val { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .field input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 0; }
+  .field input[type="number"] {
+    grid-column: 1 / -1;
+    width: 100%;
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 5px 7px;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .seg { display: flex; border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; }
+  .seg button {
+    flex: 1;
+    font-family: var(--cond);
+    font-size: 12px;
+    letter-spacing: .04em;
+    padding: 6px 4px;
+    border: 0;
+    background: var(--paper);
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .btn {
+    font-family: var(--cond);
+    font-size: 12px;
+    letter-spacing: .04em;
+    padding: 7px 10px;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  button:focus-visible, input:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+
+  /* ── stage ──────────────────────────────────────── */
+  .stage { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+  .masthead h1 { font-family: var(--cond); font-size: 26px; font-weight: 600; letter-spacing: .01em; }
+  .masthead p { margin: 0; color: var(--ink-soft); font-size: 13px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--ink-soft);
+    border-radius: 2px;
+    background: var(--sheet);
+    padding: 5px 10px 5px 8px;
+    font-size: 12px;
+  }
+  .chip b { font-family: var(--mono); font-size: 13px; font-weight: 500; }
+  .chip .k { font-family: var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); font-size: 10px; }
+  .chip.ok { border-left-color: var(--ok); }
+  .chip.warn { border-left-color: var(--warn); }
+  .chip.bad { border-left-color: var(--bad); }
+
+  .sheet {
+    background: var(--sheet);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .sheet svg { display: block; width: 100%; height: auto; }
+  .stagebar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-top: 1px solid var(--rule-soft);
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .stagebar .spacer { flex: 1 1 auto; }
+
+  table.diag { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.diag caption {
+    text-align: left;
+    font-family: var(--cond);
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    padding: 0 0 8px;
+  }
+  table.diag th, table.diag td { padding: 5px 8px; border-bottom: 1px solid var(--rule-soft); text-align: left; }
+  table.diag th { font-weight: 500; color: var(--ink-soft); width: 45%; }
+  table.diag td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; width: 33%; }
+  table.diag td.v { font-family: var(--cond); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+  td.v.ok { color: var(--ok); } td.v.bad { color: var(--bad); } td.v.warn { color: var(--warn); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+
+  pre.cmd {
+    margin: 0;
+    padding: 10px 12px;
+    background: var(--paper);
+    border: 1px solid var(--rule-soft);
+    border-radius: 2px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-x: auto;
+  }
+  .note { font-size: 12.5px; color: var(--ink-soft); }
+  .note b { color: var(--ink); font-weight: 500; }
+  details summary { cursor: pointer; font-family: var(--cond); font-size: 12px; letter-spacing: .05em; color: var(--ink-soft); }
+  textarea.svgsrc {
+    width: 100%; height: 140px; margin-top: 8px;
+    font-family: var(--mono); font-size: 11px;
+    background: var(--paper); color: var(--ink);
+    border: 1px solid var(--rule); border-radius: 2px; padding: 8px;
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: var(--ink-soft); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 16px; height: 0; border-top-width: 2px; border-top-style: solid; display: inline-block; }
+</style>
+
+<div class="board">
+  <aside class="rail">
+    <div class="panel">
+      <span class="eyebrow">歯車 1 / 歯車 2</span>
+      <div class="field">
+        <label for="m">モジュール m</label><span class="val" id="m-v">2.00</span>
+        <input id="m" type="range" min="0.5" max="6" step="0.25" value="2">
+      </div>
+      <div class="field">
+        <label for="z1">歯数 z₁</label><span class="val" id="z1-v">20</span>
+        <input id="z1" type="range" min="8" max="80" step="1" value="20">
+      </div>
+      <div class="field">
+        <label for="z2">歯数 z₂</label><span class="val" id="z2-v">40</span>
+        <input id="z2" type="range" min="8" max="120" step="1" value="40">
+      </div>
+      <div class="field">
+        <label for="alpha">圧力角 α</label><span class="val" id="alpha-v">20.0°</span>
+        <input id="alpha" type="range" min="10" max="30" step="0.5" value="20">
+      </div>
+      <div class="field">
+        <label for="x1">転位係数 x₁</label><span class="val" id="x1-v">0.00</span>
+        <input id="x1" type="range" min="-0.8" max="0.8" step="0.05" value="0">
+      </div>
+      <div class="field">
+        <label for="x2">転位係数 x₂</label><span class="val" id="x2-v">0.00</span>
+        <input id="x2" type="range" min="-0.8" max="0.8" step="0.05" value="0">
+      </div>
+    </div>
+
+    <div class="panel">
+      <span class="eyebrow">表示</span>
+      <div class="field">
+        <label for="theta">回転角 θ₁</label><span class="val" id="theta-v">0.00 rad</span>
+        <input id="theta" type="range" min="0" max="6.2832" step="0.005" value="0">
+      </div>
+      <div class="row2" style="margin-bottom:11px">
+        <button class="btn" id="play" type="button">▶ 回す</button>
+        <button class="btn" id="reset" type="button">初期位置</button>
+      </div>
+      <div class="field" style="margin-bottom:11px">
+        <label>歯元の形</label><span></span>
+        <div class="seg" role="group" aria-label="歯元の形">
+          <button type="button" id="root-tro" aria-pressed="true">トロコイド</button>
+          <button type="button" id="root-rad" aria-pressed="false">近似（線分）</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>補助線</label><span></span>
+        <div class="seg" role="group" aria-label="補助線">
+          <button type="button" id="g-on" aria-pressed="true">表示</button>
+          <button type="button" id="g-off" aria-pressed="false">非表示</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <span class="eyebrow">書き出し</span>
+      <div class="row2">
+        <button class="btn" id="copy-svg" type="button">SVG をコピー</button>
+        <button class="btn" id="copy-cmd" type="button">コマンドをコピー</button>
+      </div>
+      <p class="note" style="margin:10px 0 0">
+        同じパラメータを <code>gearcad</code> に渡すと、SVG / DXF の書き出しと
+        <b>Lean による検証</b>ができます。
+      </p>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="masthead">
+      <h1>インボリュート作図台</h1>
+      <p>Lean 4 で証明した式をそのまま描く 2D 歯車ボード</p>
+    </div>
+
+    <div class="chips" id="chips"></div>
+
+    <div class="sheet">
+      <div id="draw"></div>
+      <div class="stagebar">
+        <div class="legend">
+          <span><i class="swatch" style="border-color:var(--ink)"></i>歯形</span>
+          <span><i class="swatch" style="border-color:var(--accent);border-top-style:dashed"></i>ピッチ円・基円</span>
+          <span><i class="swatch" style="border-color:var(--signal)"></i>作用線・接触区間</span>
+        </div>
+        <span class="spacer"></span>
+        <span id="scale-note" class="num"></span>
+      </div>
+    </div>
+
+    <div class="two">
+      <div class="panel">
+        <table class="diag" id="diag-pair"><caption>かみ合い</caption><tbody></tbody></table>
+      </div>
+      <div class="panel">
+        <table class="diag" id="diag-gear"><caption>歯車ごと</caption><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <span class="eyebrow">gearcad — Lean 側で同じパラメータを検証する</span>
+      <pre class="cmd" id="cmd"></pre>
+      <p class="note" style="margin:10px 0 0">
+        <b>verify</b> が生成する Lean ファイルは、<code>mkStandard</code> で
+        <code>GearProfile</code> を作り、<code>nominal_meshes_mkStandard</code>（かみ合い）・
+        <code>L_max_mkStandard</code>（臨界公差 m/4）・<code>correctTransmission_mkStandard</code>（伝達比）・
+        <code>noUndercut_mkStandard</code>（切下げなし）を適用します。コンパイルが通れば、それが証明です。
+      </p>
+      <details style="margin-top:12px">
+        <summary>この図の SVG ソース</summary>
+        <textarea class="svgsrc" id="svgsrc" readonly spellcheck="false"></textarea>
+      </details>
+    </div>
+
+    <p class="note">
+      描画と数値は <code>GearMesh2D</code>（Lean・実数）の定義を Float に移したものです。
+      歯元のトロコイドは工具コーナーの軌跡で、フォーム点で involute につながります
+      （<code>filletTrochoid_cornerContact_eq_involute</code>）。
+      判定はここでは数値計算にすぎず、証明は Lean 側が担います。
+    </p>
+  </main>
+</div>
+
+<script>
+"use strict";
+const PI = Math.PI;
+
+/* ── モデル（GearMesh2D の定義を Float に移したもの） ───────────── */
+const inv = a => Math.tan(a) - a;              // involuteFunction
+const phi = t => t - Math.atan(t);             // involuteAngleShift
+
+function gear(m, z, alpha, x, dy) {
+  const rp = m * z / 2;                        // pitchRadius
+  const rb = rp * Math.cos(alpha);             // baseRadius
+  const ra = rp + m * (1 + x - dy);            // addendumRadius
+  const rd = rp - m * (1.25 - x);              // dedendumRadius
+  const tMax = Math.sqrt(Math.max((ra / rb) ** 2 - 1, 0));   // involuteTMax
+  const psi = PI / (2 * z) + inv(alpha);       // toothHalfAngle
+  const h = m * (1.25 - x);                    // rackTipDepth
+  const phiMin = h * Math.tan(alpha) / rp;     // filletMinRollAngle
+  const phiC = h / (rb * Math.sin(alpha));     // cornerContactRollAngle
+  const tForm = Math.tan(alpha) - phiC;        // formParam
+  const cut = m * (1 - x);                     // rackCutDepth
+  const formPos = rp * Math.sin(alpha) - cut / Math.sin(alpha);
+  return {
+    m, z, alpha, x, dy, rp, rb, ra, rd, tMax, psi, h, phiMin, phiC, tForm, cut, formPos,
+    formRadius: Math.hypot(rb, formPos),
+    tipHalf: psi - phi(tMax),                                   // tipHalfAngle
+    basePitch: PI * m * Math.cos(alpha),                        // basePitch
+    approach: Math.sqrt(Math.max(ra * ra - rb * rb, 0)),        // approachLength
+    undercutLimit: 2 * (1 - x) / Math.sin(alpha) ** 2           // undercutTeethLimit
+  };
+}
+
+/* 作用圧力角: inv αw = inv α + 2(x₁+x₂)tanα/(z₁+z₂) を二分法で解く
+   （Lean: exists_workingPressureAngle / workingPressureAngle_unique） */
+function workingPressureAngle(alpha, z1, z2, x1, x2) {
+  const target = inv(alpha) + 2 * (x1 + x2) * Math.tan(alpha) / (z1 + z2);
+  if (target <= 0) return 0;
+  let lo = 0, hi = 1.45;
+  for (let i = 0; i < 80; i++) {
+    const mid = (lo + hi) / 2;
+    if (inv(mid) < target) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+const rot = (p, t) => ({ x: Math.cos(t) * p.x - Math.sin(t) * p.y,
+                         y: Math.sin(t) * p.x + Math.cos(t) * p.y });
+const polar = (r, t) => ({ x: r * Math.cos(t), y: r * Math.sin(t) });
+const mirror = p => ({ x: p.x, y: -p.y });
+const involutePt = (rb, t) => ({ x: rb * (Math.cos(t) + t * Math.sin(t)),
+                                 y: rb * (Math.sin(t) - t * Math.cos(t)) });
+const filletPt = (g, t) => rot({ x: g.rp - g.h, y: -(g.h * Math.tan(g.alpha)) + g.rp * t }, -t);
+
+function samples(n, a, b, f) {
+  const out = [];
+  for (let i = 0; i <= n; i++) out.push(f(a + (b - a) * i / n));
+  return out;
+}
+
+/* 1 歯分の輪郭（左歯底 → 歯先 → 右歯底、反時計回り） */
+function toothProfile(g, style) {
+  let left;
+  if (style === "trochoid") {
+    const tF = Math.max(g.tForm, 0);
+    left = samples(14, g.phiMin, g.phiC, t => rot(filletPt(g, t), -PI / (2 * g.z)))
+      .concat(samples(26, tF, g.tMax, t => rot(involutePt(g.rb, t), -g.psi)));
+  } else {
+    left = [polar(g.rd, -g.psi), polar(g.rb, -g.psi)]
+      .concat(samples(26, 0, g.tMax, t => rot(involutePt(g.rb, t), -g.psi)));
+  }
+  const tip = samples(8, -g.tipHalf, g.tipHalf, a => polar(g.ra, a));
+  const right = left.map(mirror).reverse();
+  return left.concat(tip, right);
+}
+
+function rootHalfAngle(g, style) {
+  return style === "trochoid" ? PI / (2 * g.z) + g.phiMin : g.psi;
+}
+
+function gearOutline(g, style) {
+  const tooth = toothProfile(g, style);
+  const rho = rootHalfAngle(g, style);
+  const pitch = 2 * PI / g.z;
+  const pts = [];
+  for (let k = 0; k < g.z; k++) {
+    for (const p of tooth) pts.push(rot(p, k * pitch));
+    for (const p of samples(6, k * pitch + rho, (k + 1) * pitch - rho, a => polar(g.rd, a))) pts.push(p);
+  }
+  return pts;
+}
+
+/* ── 状態 ───────────────────────────────────────── */
+const state = { m: 2, z1: 20, z2: 40, alphaDeg: 20, x1: 0, x2: 0,
+                theta: 0, style: "trochoid", guides: true, playing: false };
+
+function compute() {
+  const alpha = state.alphaDeg * PI / 180;
+  const a0 = state.m * (state.z1 + state.z2) / 2;                  // standardCenterDistance
+  const aw = workingPressureAngle(alpha, state.z1, state.z2, state.x1, state.x2);
+  const shifted = Math.abs(state.x1 + state.x2) > 1e-9;
+  const alphaW = shifted ? aw : alpha;
+  const a = shifted ? a0 * Math.cos(alpha) / Math.cos(alphaW) : a0; // workingCenterDistance
+  const dy = shifted ? (state.x1 + state.x2) - (a - a0) / state.m : 0;  // 歯末のたけ減少
+  const g1 = gear(state.m, state.z1, alpha, state.x1, dy);
+  const g2 = gear(state.m, state.z2, alpha, state.x2, dy);
+  const sinW = Math.sin(alphaW);
+  const len = g1.approach + g2.approach - a * sinW;                 // lengthOfAction
+  const eps = len / g1.basePitch;                                   // contactRatio
+  const sLo = Math.max(0, a * sinW - g2.approach);
+  const sHi = Math.min(g1.approach, a * sinW);
+  return {
+    alpha, alphaW, a, a0, dy, g1, g2, len, eps, sLo, sHi, shifted,
+    gap1: a - (g1.ra + g2.rd), gap2: a - (g2.ra + g1.rd),
+    lmax: Math.max(0, Math.min(a - (g1.ra + g2.rd), a - (g2.ra + g1.rd)))
+  };
+}
+
+/* ── 作図 ───────────────────────────────────────── */
+const f = (v, n = 2) => (Math.abs(v) < 5e-7 ? 0 : v).toFixed(n);
+const path = pts => pts.map((p, i) => `${i ? "L" : "M"}${f(p.x, 3)} ${f(p.y, 3)}`).join("") + "Z";
+
+function themeColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const get = n => cs.getPropertyValue(n).trim() || "#000";
+  return { ink: get("--ink"), accent: get("--accent"), signal: get("--signal"),
+           sheet: get("--sheet"), rule: get("--rule") };
+}
+
+function buildSvg(S, C) {
+  const { g1, g2, a, alphaW } = S;
+  // 歯 1 の右フランク・歯 2 の左フランクがピッチ点で接する位相に合わせる
+  const th1 = -PI / (2 * g1.z) + state.theta;
+  const th2 = PI + PI / (2 * g2.z) - state.theta * g1.z / g2.z;
+  const o1 = gearOutline(g1, state.style).map(p => rot(p, th1));
+  const o2 = gearOutline(g2, state.style).map(p => ({ x: rot(p, th2).x + a, y: rot(p, th2).y }));
+
+  const F1 = polar(g1.rb, -alphaW);
+  const d = { x: Math.sin(alphaW), y: Math.cos(alphaW) };
+  const at = s => ({ x: F1.x + s * d.x, y: F1.y + s * d.y });
+  const P = { x: a * g1.z / (g1.z + g2.z), y: 0 };
+
+  // 接触点: s(θ) = r_b1(tan α + θ) を基礎円ピッチで畳む（contactPos）
+  const pb = g1.basePitch;
+  const dots = [];
+  if (S.sHi > S.sLo) {
+    const s0 = g1.rb * (Math.tan(alphaW) + state.theta);
+    const k0 = Math.ceil((S.sLo - s0) / pb);
+    for (let k = k0; k < k0 + 6; k++) {
+      const s = s0 + k * pb;
+      if (s > S.sHi) break;
+      if (s >= S.sLo) dots.push(at(s));
+    }
+  }
+
+  const xs = [-g1.ra - 2, a + g2.ra + 2], ys = [-Math.max(g1.ra, g2.ra) - 2, Math.max(g1.ra, g2.ra) + 2];
+  const W = xs[1] - xs[0], H = ys[1] - ys[0];
+  const lw = Math.max(W, H) / 900;
+
+  const guides = state.guides ? `
+    <g fill="none" stroke-width="${f(lw * 1.1, 4)}">
+      <circle cx="0" cy="0" r="${f(g1.rp, 3)}" stroke="${C.accent}" stroke-dasharray="${f(lw * 9, 3)} ${f(lw * 6, 3)}"/>
+      <circle cx="0" cy="0" r="${f(g1.rb, 3)}" stroke="${C.accent}" stroke-opacity=".55" stroke-dasharray="${f(lw * 3, 3)} ${f(lw * 4, 3)}"/>
+      <circle cx="${f(a, 3)}" cy="0" r="${f(g2.rp, 3)}" stroke="${C.accent}" stroke-dasharray="${f(lw * 9, 3)} ${f(lw * 6, 3)}"/>
+      <circle cx="${f(a, 3)}" cy="0" r="${f(g2.rb, 3)}" stroke="${C.accent}" stroke-opacity=".55" stroke-dasharray="${f(lw * 3, 3)} ${f(lw * 4, 3)}"/>
+      <line x1="${f(-g1.ra - 1, 3)}" y1="0" x2="${f(a + g2.ra + 1, 3)}" y2="0" stroke="${C.rule}" stroke-width="${f(lw, 4)}" stroke-dasharray="${f(lw * 14, 3)} ${f(lw * 5, 3)} ${f(lw * 2, 3)} ${f(lw * 5, 3)}"/>
+    </g>` : "";
+
+  const dotsSvg = dots.map(p =>
+    `<circle cx="${f(p.x, 3)}" cy="${f(p.y, 3)}" r="${f(lw * 5, 3)}" fill="${C.signal}"/>`).join("");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(xs[0], 2)} ${f(-ys[1], 2)} ${f(W, 2)} ${f(H, 2)}" role="img" aria-label="歯車 ${g1.z} 枚と ${g2.z} 枚のかみ合い図">
+  <g transform="scale(1,-1)">
+    ${guides}
+    <path d="${path(o1)}" fill="${C.sheet}" stroke="${C.ink}" stroke-width="${f(lw * 1.6, 4)}" stroke-linejoin="round"/>
+    <path d="${path(o2)}" fill="${C.sheet}" stroke="${C.ink}" stroke-width="${f(lw * 1.6, 4)}" stroke-linejoin="round"/>
+    <line x1="${f(at(0).x, 3)}" y1="${f(at(0).y, 3)}" x2="${f(at(a * Math.sin(alphaW)).x, 3)}" y2="${f(at(a * Math.sin(alphaW)).y, 3)}" stroke="${C.signal}" stroke-width="${f(lw * 1.1, 4)}" stroke-dasharray="${f(lw * 7, 3)} ${f(lw * 5, 3)}"/>
+    <line x1="${f(at(S.sLo).x, 3)}" y1="${f(at(S.sLo).y, 3)}" x2="${f(at(S.sHi).x, 3)}" y2="${f(at(S.sHi).y, 3)}" stroke="${C.signal}" stroke-width="${f(lw * 3.2, 4)}" stroke-linecap="round"/>
+    ${dotsSvg}
+    <circle cx="${f(P.x, 3)}" cy="0" r="${f(lw * 4, 3)}" fill="${C.accent}"/>
+    <circle cx="0" cy="0" r="${f(lw * 3, 3)}" fill="${C.ink}"/>
+    <circle cx="${f(a, 3)}" cy="0" r="${f(lw * 3, 3)}" fill="${C.ink}"/>
+  </g>
+</svg>`;
+}
+
+/* ── 出力 ───────────────────────────────────────── */
+function chip(k, v, cls) {
+  return `<span class="chip ${cls || ""}"><span class="k">${k}</span><b>${v}</b></span>`;
+}
+function rowsHtml(rows) {
+  return rows.map(([k, v, verdict, cls]) =>
+    `<tr><th>${k}</th><td class="n">${v}</td><td class="v ${cls || ""}">${verdict || ""}</td></tr>`).join("");
+}
+
+function render() {
+  const S = compute();
+  const { g1, g2 } = S;
+  const svg = buildSvg(S, themeColors());
+  document.getElementById("draw").innerHTML = svg;
+  document.getElementById("svgsrc").value = svg;
+  document.getElementById("scale-note").textContent =
+    `a = ${f(S.a, 3)} mm · 1 目盛 = 1 mm`;
+
+  const tipOk1 = g1.tipHalf > 0, tipOk2 = g2.tipHalf > 0;
+  const uc1 = g1.z >= g1.undercutLimit, uc2 = g2.z >= g2.undercutLimit;
+  document.getElementById("chips").innerHTML =
+    chip("かみあい率 ε", f(S.eps, 3), S.eps >= 1 ? "ok" : "bad") +
+    chip("頂隙 c", f(Math.min(S.gap1, S.gap2), 3) + " mm", Math.min(S.gap1, S.gap2) >= 0 ? "ok" : "bad") +
+    chip("臨界公差 L_max", f(S.lmax, 3) + " mm", "ok") +
+    chip("伝達比", f(g2.z / g1.z, 3) + " : 1", "") +
+    chip("切下げ", (uc1 && uc2) ? "なし" : "あり", (uc1 && uc2) ? "ok" : "bad") +
+    chip("歯先", (tipOk1 && tipOk2) ? "尖らない" : "尖る", (tipOk1 && tipOk2) ? "ok" : "bad") +
+    (S.shifted ? chip("作用圧力角 α_w", f(S.alphaW * 180 / PI, 3) + "°", "warn") : "");
+
+  document.querySelector("#diag-pair tbody").innerHTML = rowsHtml([
+    ["中心距離 a", f(S.a, 4) + " mm", S.shifted ? "作用" : "標準", S.shifted ? "warn" : "ok"],
+    ["標準中心距離 a₀", f(S.a0, 4) + " mm", "", ""],
+    ["頂隙 c（1→2 / 2→1）", f(S.gap1, 3) + " / " + f(S.gap2, 3), S.gap1 >= 0 && S.gap2 >= 0 ? "OK" : "干渉", S.gap1 >= 0 && S.gap2 >= 0 ? "ok" : "bad"],
+    ["臨界公差 L_max", f(S.lmax, 4) + " mm", "= m/4", "ok"],
+    ["かみあい長さ L_a", f(S.len, 4) + " mm", "", ""],
+    ["かみあい率 ε", f(S.eps, 4), S.eps >= 1 ? "連続" : "途切れる", S.eps >= 1 ? "ok" : "bad"],
+    ["基礎円ピッチ p_b", f(g1.basePitch, 4) + " mm", "", ""],
+    ["歯末のたけ減少 Δy", f(S.dy, 4), S.dy > 1e-9 ? "歯先を詰める" : "なし", S.dy > 1e-9 ? "warn" : ""],
+  ]);
+
+  const gearRows = (g, n) => [
+    [`ピッチ円 r_p${n}`, f(g.rp, 3) + " mm", "", ""],
+    [`基円 r_b${n}`, f(g.rb, 3) + " mm", "", ""],
+    [`歯先円 r_a${n}`, f(g.ra, 3) + " mm", "", ""],
+    [`歯底円 r_d${n}`, f(g.rd, 3) + " mm", "", ""],
+    [`フォーム円${n}`, f(g.formRadius, 3) + " mm", g.formRadius >= g.rb ? "基円の外" : "内側", g.formRadius >= g.rb ? "ok" : "warn"],
+    [`切下げ限界歯数${n}`, f(g.undercutLimit, 3), g.z >= g.undercutLimit ? `z=${g.z} OK` : `z=${g.z} 切下げ`, g.z >= g.undercutLimit ? "ok" : "bad"],
+    [`歯先歯厚${n}`, f(2 * g.ra * g.tipHalf, 3) + " mm", g.tipHalf > 0 ? "尖らない" : "尖る", g.tipHalf > 0 ? "ok" : "bad"],
+  ];
+  document.querySelector("#diag-gear tbody").innerHTML =
+    rowsHtml(gearRows(g1, "₁").concat(gearRows(g2, "₂")));
+
+  const A = f(state.alphaDeg, 1);
+  document.getElementById("cmd").textContent =
+`lake exe gearcad check   --m ${f(state.m, 2)} --z1 ${state.z1} --z2 ${state.z2} --alpha ${A}
+lake exe gearcad pair    --m ${f(state.m, 2)} --z1 ${state.z1} --z2 ${state.z2} --alpha ${A} --out pair.svg
+lake exe gearcad verify  --m ${f(state.m, 2)} --z1 ${state.z1} --z2 ${state.z2} --alpha ${A} --out Verified.lean
+lake env lean Verified.lean`;
+}
+
+/* ── 操作 ───────────────────────────────────────── */
+function bindRange(id, key, fmt) {
+  const el = document.getElementById(id), out = document.getElementById(id + "-v");
+  const sync = () => {
+    const v = parseFloat(el.value);
+    state[key] = (key === "z1" || key === "z2") ? Math.round(v) : v;
+    out.textContent = fmt(state[key]);
+    render();
+  };
+  el.addEventListener("input", sync);
+  sync();
+}
+bindRange("m", "m", v => v.toFixed(2));
+bindRange("z1", "z1", v => String(v));
+bindRange("z2", "z2", v => String(v));
+bindRange("alpha", "alphaDeg", v => v.toFixed(1) + "°");
+bindRange("x1", "x1", v => v.toFixed(2));
+bindRange("x2", "x2", v => v.toFixed(2));
+bindRange("theta", "theta", v => v.toFixed(2) + " rad");
+
+function pair(onId, offId, key, onVal, offVal) {
+  const on = document.getElementById(onId), off = document.getElementById(offId);
+  const set = v => {
+    state[key] = v;
+    on.setAttribute("aria-pressed", String(v === onVal));
+    off.setAttribute("aria-pressed", String(v === offVal));
+    render();
+  };
+  on.addEventListener("click", () => set(onVal));
+  off.addEventListener("click", () => set(offVal));
+}
+pair("root-tro", "root-rad", "style", "trochoid", "radial");
+pair("g-on", "g-off", "guides", true, false);
+
+const thetaEl = document.getElementById("theta"), thetaOut = document.getElementById("theta-v");
+const playBtn = document.getElementById("play");
+let raf = null, last = 0;
+function step(ts) {
+  if (!state.playing) return;
+  const dt = last ? (ts - last) / 1000 : 0;
+  last = ts;
+  state.theta = (state.theta + dt * 0.45) % (2 * PI);
+  thetaEl.value = String(state.theta);
+  thetaOut.textContent = state.theta.toFixed(2) + " rad";
+  render();
+  raf = requestAnimationFrame(step);
+}
+playBtn.addEventListener("click", () => {
+  state.playing = !state.playing;
+  playBtn.textContent = state.playing ? "❙❙ 止める" : "▶ 回す";
+  last = 0;
+  if (state.playing) raf = requestAnimationFrame(step); else if (raf) cancelAnimationFrame(raf);
+});
+document.getElementById("reset").addEventListener("click", () => {
+  state.playing = false; playBtn.textContent = "▶ 回す";
+  if (raf) cancelAnimationFrame(raf);
+  state.theta = 0; thetaEl.value = "0"; thetaOut.textContent = "0.00 rad";
+  render();
+});
+
+async function copyText(text, btn, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    const old = btn.textContent;
+    btn.textContent = label;
+    setTimeout(() => { btn.textContent = old; }, 1400);
+  } catch {
+    btn.textContent = "コピーできません";
+    setTimeout(() => { btn.textContent = "SVG をコピー"; }, 1400);
+  }
+}
+document.getElementById("copy-svg").addEventListener("click", e =>
+  copyText(document.getElementById("svgsrc").value, e.currentTarget, "コピーしました"));
+document.getElementById("copy-cmd").addEventListener("click", e =>
+  copyText(document.getElementById("cmd").textContent, e.currentTarget, "コピーしました"));
+
+render();
+</script>

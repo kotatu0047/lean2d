@@ -99,6 +99,19 @@ lake env lean Verified.lean     # コンパイルが通れば、それが証明
 | `GearCad/Diagnostics.lean` | 諸元・判定の数値レポート |
 | `GearCad/Verify.lean` | Lean 検証ファイルの生成 |
 | `Main.lean` | CLI |
+| `web/gearboard.html` | ブラウザで動く対話ビューア（同じ式を JS で再実装） |
+
+### ブラウザビューア
+
+`web/gearboard.html` はパラメータをスライダーで動かすと歯形・かみ合い・診断値が
+即座に更新されるビューアで、回転アニメーション、作用線・接触区間・接触点の表示、
+SVG のコピー、そのパラメータに対応する `gearcad` コマンドの表示ができる。
+転位（`x₁ + x₂ ≠ 0`）を与えると、作用圧力角 `α_w` を
+`inv α_w = inv α + 2(x₁+x₂)tan α/(z₁+z₂)` から二分法で解いて作用中心距離と
+歯末のたけ減少 `Δy` に反映する（Lean 側の `exists_workingPressureAngle` /
+`workingPressureAngle_unique` に対応）。
+
+公開版: <https://claude.ai/code/artifact/a9a47773-405f-469e-8066-3b6bc652c700>
 
 ## ビルド
 
