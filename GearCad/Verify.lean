@@ -506,30 +506,63 @@ s!"theorem h{sym}_pos : 0 < {sym} := by unfold {sym}; linarith [Real.pi_pos]",
 s!"theorem h{sym}_lt : {sym} < Real.pi / 2 := by unfold {sym}; linarith [Real.pi_pos]",
 s!"theorem h{sym}_lo : ({lo} : ℝ) ≤ {sym} := by unfold {sym}; linarith [Real.pi_gt_d4]",
 s!"theorem h{sym}_hi : {sym} ≤ ({hi} : ℝ) := by unfold {sym}; linarith [Real.pi_lt_d4]",
-s!"theorem h{sym}_sq_hi : {sym} ^ 2 ≤ ({fmt6 b.sqHi} : ℝ) := by
-  nlinarith [h{sym}_pos.le, h{sym}_hi]",
-s!"theorem h{sym}_sq_lo : ({fmt6 b.sqLo} : ℝ) ≤ {sym} ^ 2 := by
-  nlinarith [h{sym}_lo, h{sym}_pos.le]",
-s!"theorem h{sym}_cube_hi : {sym} ^ 3 ≤ ({fmt6 b.cubeHi} : ℝ) := by
-  nlinarith [h{sym}_sq_hi, h{sym}_pos.le, h{sym}_hi]",
-s!"theorem h{sym}_cube_lo : ({fmt6 b.cubeLo} : ℝ) ≤ {sym} ^ 3 := by
-  nlinarith [h{sym}_sq_lo, h{sym}_lo, h{sym}_pos.le]",
-s!"theorem h{sym}_four_hi : {sym} ^ 4 ≤ ({fmt6 b.fourHi} : ℝ) := by
-  nlinarith [h{sym}_sq_hi, sq_nonneg {sym}]",
-s!"theorem h{sym}_four_lo : ({fmt6 b.fourLo} : ℝ) ≤ {sym} ^ 4 := by
-  nlinarith [h{sym}_sq_lo, sq_nonneg {sym}]",
-s!"theorem h{sym}_five_hi : {sym} ^ 5 ≤ ({fmt6 b.fiveHi} : ℝ) := by
-  nlinarith [h{sym}_four_hi, h{sym}_hi, h{sym}_pos.le, h{sym}_four_lo]",
-s!"theorem h{sym}_six_hi : {sym} ^ 6 ≤ ({fmt6 b.sixHi} : ℝ) := by
-  nlinarith [h{sym}_four_hi, h{sym}_sq_hi, h{sym}_four_lo, sq_nonneg {sym}]",
-s!"theorem h{sym}_five_lo : ({fmt6 b.fiveLo} : ℝ) ≤ {sym} ^ 5 := by
-  nlinarith [h{sym}_four_lo, h{sym}_lo, h{sym}_pos.le, h{sym}_four_hi]",
-s!"theorem h{sym}_six_lo : ({fmt6 b.sixLo} : ℝ) ≤ {sym} ^ 6 := by
-  nlinarith [h{sym}_four_lo, h{sym}_sq_lo, h{sym}_four_hi, sq_nonneg {sym}]",
-s!"theorem h{sym}_seven_hi : {sym} ^ 7 ≤ ({fmt6 b.sevenHi} : ℝ) := by
-  nlinarith [h{sym}_six_hi, h{sym}_hi, h{sym}_pos.le, h{sym}_six_lo]",
-s!"theorem h{sym}_eight_hi : {sym} ^ 8 ≤ ({fmt6 b.eightHi} : ℝ) := by
-  nlinarith [h{sym}_four_hi, h{sym}_four_lo, sq_nonneg ({sym} ^ 4)]",
+s!"theorem h{sym}_sq_hi : {sym} ^ 2 ≤ ({fmt6 b.sqHi} : ℝ) :=
+  calc {sym} ^ 2 = {sym} * {sym} := by ring
+    _ ≤ ({hi} : ℝ) * ({hi} : ℝ) := mul_le_mul h{sym}_hi h{sym}_hi h{sym}_pos.le (by norm_num)
+    _ ≤ ({fmt6 b.sqHi} : ℝ) := by norm_num",
+s!"theorem h{sym}_sq_lo : ({fmt6 b.sqLo} : ℝ) ≤ {sym} ^ 2 :=
+  calc ({fmt6 b.sqLo} : ℝ) ≤ ({lo} : ℝ) * ({lo} : ℝ) := by norm_num
+    _ ≤ {sym} * {sym} := mul_le_mul h{sym}_lo h{sym}_lo (by norm_num) h{sym}_pos.le
+    _ = {sym} ^ 2 := by ring",
+s!"theorem h{sym}_cube_hi : {sym} ^ 3 ≤ ({fmt6 b.cubeHi} : ℝ) :=
+  calc {sym} ^ 3 = {sym} ^ 2 * {sym} := by ring
+    _ ≤ ({fmt6 b.sqHi} : ℝ) * ({hi} : ℝ) :=
+      mul_le_mul h{sym}_sq_hi h{sym}_hi h{sym}_pos.le (by norm_num)
+    _ ≤ ({fmt6 b.cubeHi} : ℝ) := by norm_num",
+s!"theorem h{sym}_cube_lo : ({fmt6 b.cubeLo} : ℝ) ≤ {sym} ^ 3 :=
+  calc ({fmt6 b.cubeLo} : ℝ) ≤ ({fmt6 b.sqLo} : ℝ) * ({lo} : ℝ) := by norm_num
+    _ ≤ {sym} ^ 2 * {sym} := mul_le_mul h{sym}_sq_lo h{sym}_lo (by norm_num) (sq_nonneg {sym})
+    _ = {sym} ^ 3 := by ring",
+s!"theorem h{sym}_four_hi : {sym} ^ 4 ≤ ({fmt6 b.fourHi} : ℝ) :=
+  calc {sym} ^ 4 = {sym} ^ 2 * {sym} ^ 2 := by ring
+    _ ≤ ({fmt6 b.sqHi} : ℝ) * ({fmt6 b.sqHi} : ℝ) :=
+      mul_le_mul h{sym}_sq_hi h{sym}_sq_hi (sq_nonneg {sym}) (by norm_num)
+    _ ≤ ({fmt6 b.fourHi} : ℝ) := by norm_num",
+s!"theorem h{sym}_four_lo : ({fmt6 b.fourLo} : ℝ) ≤ {sym} ^ 4 :=
+  calc ({fmt6 b.fourLo} : ℝ) ≤ ({fmt6 b.sqLo} : ℝ) * ({fmt6 b.sqLo} : ℝ) := by norm_num
+    _ ≤ {sym} ^ 2 * {sym} ^ 2 :=
+      mul_le_mul h{sym}_sq_lo h{sym}_sq_lo (by norm_num) (sq_nonneg {sym})
+    _ = {sym} ^ 4 := by ring",
+s!"theorem h{sym}_five_hi : {sym} ^ 5 ≤ ({fmt6 b.fiveHi} : ℝ) :=
+  calc {sym} ^ 5 = {sym} ^ 4 * {sym} := by ring
+    _ ≤ ({fmt6 b.fourHi} : ℝ) * ({hi} : ℝ) :=
+      mul_le_mul h{sym}_four_hi h{sym}_hi h{sym}_pos.le (by norm_num)
+    _ ≤ ({fmt6 b.fiveHi} : ℝ) := by norm_num",
+s!"theorem h{sym}_five_lo : ({fmt6 b.fiveLo} : ℝ) ≤ {sym} ^ 5 :=
+  calc ({fmt6 b.fiveLo} : ℝ) ≤ ({fmt6 b.fourLo} : ℝ) * ({lo} : ℝ) := by norm_num
+    _ ≤ {sym} ^ 4 * {sym} :=
+      mul_le_mul h{sym}_four_lo h{sym}_lo (by norm_num) (by positivity)
+    _ = {sym} ^ 5 := by ring",
+s!"theorem h{sym}_six_hi : {sym} ^ 6 ≤ ({fmt6 b.sixHi} : ℝ) :=
+  calc {sym} ^ 6 = {sym} ^ 4 * {sym} ^ 2 := by ring
+    _ ≤ ({fmt6 b.fourHi} : ℝ) * ({fmt6 b.sqHi} : ℝ) :=
+      mul_le_mul h{sym}_four_hi h{sym}_sq_hi (sq_nonneg {sym}) (by norm_num)
+    _ ≤ ({fmt6 b.sixHi} : ℝ) := by norm_num",
+s!"theorem h{sym}_six_lo : ({fmt6 b.sixLo} : ℝ) ≤ {sym} ^ 6 :=
+  calc ({fmt6 b.sixLo} : ℝ) ≤ ({fmt6 b.fourLo} : ℝ) * ({fmt6 b.sqLo} : ℝ) := by norm_num
+    _ ≤ {sym} ^ 4 * {sym} ^ 2 :=
+      mul_le_mul h{sym}_four_lo h{sym}_sq_lo (by norm_num) (by positivity)
+    _ = {sym} ^ 6 := by ring",
+s!"theorem h{sym}_seven_hi : {sym} ^ 7 ≤ ({fmt6 b.sevenHi} : ℝ) :=
+  calc {sym} ^ 7 = {sym} ^ 6 * {sym} := by ring
+    _ ≤ ({fmt6 b.sixHi} : ℝ) * ({hi} : ℝ) :=
+      mul_le_mul h{sym}_six_hi h{sym}_hi h{sym}_pos.le (by norm_num)
+    _ ≤ ({fmt6 b.sevenHi} : ℝ) := by norm_num",
+s!"theorem h{sym}_eight_hi : {sym} ^ 8 ≤ ({fmt6 b.eightHi} : ℝ) :=
+  calc {sym} ^ 8 = {sym} ^ 4 * {sym} ^ 4 := by ring
+    _ ≤ ({fmt6 b.fourHi} : ℝ) * ({fmt6 b.fourHi} : ℝ) :=
+      mul_le_mul h{sym}_four_hi h{sym}_four_hi (by positivity) (by norm_num)
+    _ ≤ ({fmt6 b.eightHi} : ℝ) := by norm_num",
 s!"theorem h{sym}_sin_lo : ({fmt6 b.sinLo} : ℝ) ≤ Real.sin {sym} := by
   linarith [sin_ge_septic h{sym}_pos.le, h{sym}_lo, h{sym}_cube_hi, h{sym}_five_lo,
     h{sym}_seven_hi]",
