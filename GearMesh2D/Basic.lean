@@ -52,6 +52,7 @@ import GearMesh2D.Theorems.ToothTipMesh
 import GearMesh2D.Theorems.ContactIntervalMesh
 import GearMesh2D.Theorems.UndercutMesh
 import GearMesh2D.Theorems.ExtrusionMesh
+import GearMesh2D.Theorems.Summary
 import GearMesh2D.Theorems.StandardGearMesh
 import GearMesh2D.Theorems.ProfileShiftMesh
 import GearMesh2D.Theorems.AngleShiftMesh

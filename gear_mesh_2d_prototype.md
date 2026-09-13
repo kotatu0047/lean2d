@@ -215,6 +215,7 @@ lean2d/
 │       ├── ContactIntervalMesh.lean -- 接触区間・実測歯厚・バックラッシュの具体例
 │       ├── UndercutMesh.lean      -- 切下げ・歯元干渉の具体例、20° の限界歯数
 │       ├── ExtrusionMesh.lean     -- 3D 立体・はすばの具体例
+│       ├── Summary.lean           -- 主定理のまとめ（一般形と具体例）
 │       ├── StandardGearMesh.lean  -- 任意歯数の一般定理、mkStandard セクション
 │       ├── ProfileShiftMesh.lean  -- 高さ転位（転位量の和が 0）
 │       ├── AngleShiftMesh.lean    -- 角度転位（転位量の和が 0 でない）

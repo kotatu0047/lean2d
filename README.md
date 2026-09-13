@@ -57,6 +57,16 @@ lake build
 
 WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL: Reopen Folder in WSL`）で開くこと。
 
+## まとめの定理
+
+個々の結果を束ねた定理を [`Theorems/Summary.lean`](GearMesh2D/Theorems/Summary.lean)
+に置いている。
+
+| 定理 | 内容 |
+|------|------|
+| `mkStandard_summary` | 任意パラメータ `(m, z₁, z₂, α)` の標準歯車ペアについて、噛み合い・臨界公差 `m/4`・伝達比・閉曲線歯廓・切下げなしを一括で保証 |
+| `gear20_gear40_summary` | 具体例 20×40 について、噛み合い・公差・伝達比・かみあい率・切下げ・歯先の尖り・歯元干渉・領域分離（2D/3D）をまとめて保証 |
+
 ## 主要な定理
 
 ### 噛み合いと公差
