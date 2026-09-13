@@ -254,6 +254,11 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `fullGearOutline_disjoint_rootCore_gear20_gear40` | 外郭と相手の芯が交わらない |
 | `radialGap_gear20_gear40` | 頂隙 0.5 mm |
 | `nominal_meshes_gear20_shift` | 高さ転位ペア（`x = ±0.3`）の噛み合い |
+| `contactInterval_gear20_gear40` | かみあい区間 = 作用線が両歯先円で切り取る線分 |
+| `contactPoint_tip_gear20` | 接触区間の上端は歯廓の歯先、歯先円 `r_a = 22` mm 上 |
+| `toothTipNotPointed_gear20` | 歯先が尖らない（歯先円上の歯厚が正） |
+| `measuredToothThickness_gear20_within_tolerance` | 実測歯厚は公称値の `π · 0.1` 近傍 |
+| `backlash_gear20_gear40_le` | バックラッシュは `2 π · 0.1` mm 以内 |
 
 ## 設計上の簡略化
 

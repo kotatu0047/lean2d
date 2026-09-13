@@ -203,6 +203,7 @@ lean2d/
 │       ├── ClosedToothMesh.lean   -- closedTooth_is_closed_gear20 など
 │       ├── ContactRatioMesh.lean  -- かみあい率の具体例
 │       ├── ToothTipMesh.lean      -- 歯先が尖らないことの具体例
+│       ├── ContactIntervalMesh.lean -- 接触区間・実測歯厚・バックラッシュの具体例
 │       ├── StandardGearMesh.lean  -- 任意歯数の一般定理、mkStandard セクション
 │       ├── ProfileShiftMesh.lean  -- 高さ転位（転位量の和が 0）
 │       ├── AngleShiftMesh.lean    -- 角度転位（転位量の和が 0 でない）
