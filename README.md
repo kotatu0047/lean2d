@@ -55,6 +55,51 @@ GearMesh2D/
 GearMesh2DTest/     -- sorry 不在のビルド時検査
 ```
 
+## 簡易 2D CAD（`gearcad`）
+
+証明側（`GearMesh2D`、`ℝ`）に対応する **Float の計算モデル** を `GearCad/` に置き、
+作図・診断・検証ファイル生成を行う CLI を用意している。`Real` は計算できないので
+作図には Float の写しが要り、Float では証明できないので妥当性は Lean 側の定理で
+確かめる、という分担になっている。
+
+```bash
+lake build                      # gearcad も既定ターゲットに含まれる
+
+# 歯形を SVG で出力（歯元は実際のトロコイド、--root radial で近似版）
+lake exe gearcad profile --m 2 --z 20 --alpha 20 --out gear20.svg
+
+# かみ合い図（作用線・接触区間・ピッチ点つき）
+lake exe gearcad pair --m 2 --z1 20 --z2 40 --alpha 20 --out pair.svg
+
+# CAD 取り込み用の DXF（R12、単位 mm）
+lake exe gearcad profile --m 2 --z 20 --alpha 20 --format dxf --out gear20.dxf
+
+# 諸元の診断（かみあい率・切下げ限界・歯先の尖り・頂隙・フォーム円…）
+lake exe gearcad check --m 2 --z1 20 --z2 40 --alpha 20
+
+# そのパラメータが本当にかみ合うかを検証する Lean ファイルを生成
+lake exe gearcad verify --m 2 --z1 20 --z2 40 --alpha 20 --out Verified.lean
+lake env lean Verified.lean     # コンパイルが通れば、それが証明
+```
+
+`verify` が生成するファイルは、パラメータから `mkStandard` で `GearProfile` の
+インスタンスを作り、`nominal_meshes_mkStandard`（かみ合い）、`L_max_mkStandard`
+（臨界公差 `m/4`）、`correctTransmission_mkStandard`（伝達比）、
+`closedToothHypotheses_mkStandard`（閉曲線歯廓）、`noUndercut_mkStandard`
+（切下げなし）を適用する。`π` の数値評価（`3.1415 < π < 3.1416`）から
+`cos α ≥ 3/4` や `sin α` の下界も自動で組み立てる。適用できない条件
+（`z < 17`、切下げが起きる、圧力角が大きすぎる）は、その旨のコメントか、
+**逆向きの定理**（`z sin²α < 2`＝切下げが起きる）を出す。
+
+| ファイル | 内容 |
+|---|---|
+| `GearCad/Spec.lean` | 設計パラメータと導出量（`GearProfile` の Float 版） |
+| `GearCad/Curve.lean` | 歯形のサンプリング（involute・歯頂アーク・歯元トロコイド・全歯外郭） |
+| `GearCad/Svg.lean` / `Dxf.lean` | SVG / DXF 出力 |
+| `GearCad/Diagnostics.lean` | 諸元・判定の数値レポート |
+| `GearCad/Verify.lean` | Lean 検証ファイルの生成 |
+| `Main.lean` | CLI |
+
 ## ビルド
 
 ```bash
