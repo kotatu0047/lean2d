@@ -111,6 +111,30 @@ m = 2.000000, z₁ = 20, z₂ = 40, α = 20.000000°, x₁ = 0.000000, x₂ = 0.
 > 巻き戻す（ファイルに余計な定理は残らない）。`import` 込みで約 2 秒、エディタで
 > Lean サーバが常駐している状態なら 1 秒未満で返る。
 
+infoview では ProofWidgets の HTML として**色付きの表**で出る（`✔` は緑、`✘` は赤、
+修正案はリンク色）。色は VS Code のテーマ変数（`var(--vscode-charts-green, …)` など）
+から取るので、明暗どちらのテーマでも読める。バッチ実行（`lake build` など）では
+同じ内容がプレーンテキストで出る。
+
+### UI との契約（JSON）
+
+表示の元になっているデータは UI 非依存の JSON として取り出せる。独自 UI を作るときは
+これを読めばよく、`#mesh` の表示もこの形を色付けしているだけ。
+
+```bash
+lake exe gearcad check --m 2 --z1 14 --z2 40 --alpha 20 --format json
+```
+
+```json
+{ "params":  { "module": 2, "z1": 14, "z2": 40, "pressureAngleDeg": 20, "x1": 0, "x2": 0 },
+  "metrics": { "contactRatio": 1.588133, "lMax": 0.5, "gear1": { "undercutTeethLimit": 17.097264, … } },
+  "goals":   [ { "label": "切下げなし（歯車 ₁）", "statement": "2 ≤ z₁ sin²α", "ok": false,
+                 "detail": "z₁ = 14 < 限界 17.097264（切下げが起きることを証明）",
+                 "fix": "z₁ ≥ 18 にするか、転位 x₁ ≥ 0.181156",
+                 "leanCheckable": true, "src": "theorem verified_undercut₁ : … " } ],
+  "summary": { "total": 9, "ok": 7, "failed": 2, "leanCheckable": 4 } }
+```
+
 ## 簡易 2D CAD（`gearcad`）
 
 証明側（`GearMesh2D`、`ℝ`）に対応する **Float の計算モデル** を `GearCad/` に置き、
@@ -153,7 +177,8 @@ lake env lean Verified.lean     # コンパイルが通れば、それが証明
 | `GearCad/Curve.lean` | 歯形のサンプリング（involute・歯頂アーク・歯元トロコイド・全歯外郭） |
 | `GearCad/Svg.lean` / `Dxf.lean` | SVG / DXF 出力 |
 | `GearCad/Diagnostics.lean` | 諸元・判定の数値レポート |
-| `GearCad/Verify.lean` | Lean 検証ファイルの生成 |
+| `GearCad/Verify.lean` | 検証プラン（証明義務・修正案）と Lean ファイルの生成 |
+| `GearCad/Json.lean` | UI 向けの JSON 契約 |
 | `Main.lean` | CLI |
 | `GearDsl/` | 歯車 DSL（`gear` 宣言、`#mesh`、`#draw`、`#gearinfo`） |
 | `web/gearboard.html` | ブラウザで動く対話ビューア（同じ式を JS で再実装） |

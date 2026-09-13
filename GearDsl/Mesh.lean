@@ -5,6 +5,7 @@ Authors: GearMesh2D contributors
 -/
 import GearDsl.Basic
 import GearMesh2D
+import ProofWidgets.Component.HtmlDisplay
 
 /-!
 # `#mesh` — かみ合いの検証
@@ -18,7 +19,7 @@ import GearMesh2D
 `✘` は不成立（何をすれば満たせるかを併記）。
 -/
 
-open Lean Elab Command GearCad
+open Lean Elab Command GearCad ProofWidgets
 
 namespace GearDsl
 
@@ -111,6 +112,81 @@ L_max = {fmt6 p.lMax} mm
     (if stuck == 0 then "" else s!" / 要確認 {stuck} 件") ++ "\n" ++
     "✔ = GearMesh2D の定理で証明済み, · = 数値計算のみ, ✘ = 満たしていない, ⚠ = Lean で確かめられず"
 
+/-! ## 色付きの表示（infoview） -/
+
+private def sty (l : List (String × String)) : Json :=
+  Json.mkObj (l.map fun (k, v) => (k, Json.str v))
+
+private def colorOf (r : GoalResult) : String :=
+  if !r.goal.ok then "var(--vscode-editorError-foreground, #c62828)"
+  else match r.leanOk with
+    | some true => "var(--vscode-charts-green, #2e7d32)"
+    | some false => "var(--vscode-editorWarning-foreground, #b45309)"
+    | none => "var(--vscode-descriptionForeground, #6b7280)"
+
+private def cell (content : String) (style : List (String × String)) : Html :=
+  .element "td" #[("style", sty (("padding", "1px 10px 1px 0") :: style))] #[.text content]
+
+private def goalRows (r : GoalResult) : Array Html :=
+  let c := colorOf r
+  let main := Html.element "tr" #[] #[
+    cell (mark r) [("color", c), ("fontWeight", "600"), ("padding", "1px 8px 1px 0")],
+    cell r.goal.label [("whiteSpace", "nowrap")],
+    cell r.goal.statement [("whiteSpace", "nowrap"), ("opacity", "0.85")],
+    cell r.goal.detail [("opacity", "0.75")]]
+  let fixRow :=
+    if r.goal.fix.isEmpty then #[] else #[
+      Html.element "tr" #[] #[
+        cell "" [],
+        .element "td" #[("colSpan", Json.num 3),
+            ("style", sty [("padding", "0 0 3px 0"),
+              ("color", "var(--vscode-textLink-foreground, #1565c0)")])]
+          #[.text s!"→ {r.goal.fix}"]]]
+  let errRow :=
+    match r.err with
+    | some e =>
+      if r.goal.ok && r.leanOk == some false then #[
+        Html.element "tr" #[] #[
+          cell "" [],
+          .element "td" #[("colSpan", Json.num 3),
+              ("style", sty [("padding", "0 0 3px 0"), ("opacity", "0.8"),
+                ("color", "var(--vscode-editorWarning-foreground, #b45309)")])]
+            #[.text s!"⚠ Lean 側で失敗: {e}"]]]
+      else #[]
+    | none => #[]
+  #[main] ++ fixRow ++ errRow
+
+/-- 検査結果を色付きの HTML にする（infoview 用）。 -/
+def reportHtml (v : VerifySpec) (extra : Array GoalResult) (rs : Array GoalResult) : Html :=
+  let all := extra ++ rs
+  let p := v.pair
+  let proved := all.filter (fun r => r.goal.ok && r.leanOk == some true) |>.size
+  let numeric := all.filter (fun r => r.goal.ok && r.leanOk.isNone) |>.size
+  let stuck := all.filter (fun r => r.goal.ok && r.leanOk == some false) |>.size
+  let failed := all.filter (fun r => !r.goal.ok) |>.size
+  let okAll := failed == 0 && stuck == 0
+  let headStyle := sty [("opacity", "0.8"), ("paddingBottom", "2px")]
+  let rows := all.foldl (init := #[]) fun acc r => acc ++ goalRows r
+  .element "div" #[("style", sty
+      [("fontFamily", "var(--vscode-editor-font-family, monospace)"),
+       ("fontSize", "0.95em"), ("lineHeight", "1.45")])] #[
+    .element "div" #[("style", headStyle)] #[.text
+      s!"m = {fmt6 v.module}, z₁ = {v.z1}, z₂ = {v.z2}, α = {fmt6 v.degrees}°, \
+x₁ = {fmt6 v.x1}, x₂ = {fmt6 v.x2}"],
+    .element "div" #[("style", headStyle)] #[.text
+      s!"中心距離 a₀ = {fmt6 p.standardCenterDistance} mm, \
+かみあい率 ε = {fmt6 p.contactRatio}, L_max = {fmt6 p.lMax} mm"],
+    .element "table" #[("style", sty [("borderCollapse", "collapse"), ("margin", "6px 0")])]
+      #[.element "tbody" #[] rows],
+    .element "div" #[("style", sty
+        [("fontWeight", "600"),
+         ("color", if okAll then "var(--vscode-charts-green, #2e7d32)"
+                   else "var(--vscode-editorError-foreground, #c62828)")])]
+      #[.text (if okAll then "かみ合う（未達なし）" else s!"未達 {failed} 件")],
+    .element "div" #[("style", sty [("opacity", "0.75")])] #[.text
+      s!"Lean で証明 {proved} 件 / 数値のみ {numeric} 件 / 未達 {failed} 件\
+{if stuck == 0 then "" else s!" / 要確認 {stuck} 件"}"]]
+
 /-- 2 つの歯車がかみ合うかを検証する。 -/
 syntax (name := meshCmd) "#mesh " ident ppSpace ident : command
 
@@ -134,10 +210,7 @@ def elabMeshCmd : CommandElab := fun stx => do
   let v : VerifySpec :=
     { module := s1.module, z1 := s1.teeth, z2 := s2.teeth
       degrees := s1.pressureAngleDeg, x1 := s1.profileShift, x2 := s2.profileShift }
-  if sameM && sameA then
-    let rs ← runPlan (plan v)
-    logInfo (report v extra rs)
-  else
-    logInfo (report v extra #[])
+  let rs ← if sameM && sameA then runPlan (plan v) else pure #[]
+  logInfo (← liftCoreM (Lean.MessageData.ofHtml (reportHtml v extra rs) (report v extra rs)))
 
 end GearDsl

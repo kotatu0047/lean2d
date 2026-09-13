@@ -4,6 +4,7 @@ import GearCad.Svg
 import GearCad.Dxf
 import GearCad.Diagnostics
 import GearCad.Verify
+import GearCad.Json
 
 /-!
 # GearCad

@@ -1,0 +1,67 @@
+import GearCad.Verify
+import Lean.Data.Json
+
+/-!
+# JSON 出力（UI との契約）
+
+`#mesh` / `gearcad check` が出している情報を、UI 非依存の JSON にする。
+VS Code の infoview でも、将来の独自 UI でも、同じこの形を読めばよい。
+
+* `params` — 設計パラメータ
+* `metrics` — 諸元と診断値（Float の計算）
+* `goals` — 証明義務ごとの成否・数値・修正案・Lean ソース
+* `summary` — 集計
+-/
+
+namespace GearCad
+
+open Lean
+
+/-- `Float` を JSON の数値にする。 -/
+def jnum (x : Float) : Json :=
+  match JsonNumber.fromFloat? x with
+  | .inr n => .num n
+  | .inl _ => .str (toString x)
+
+instance : ToJson Goal where
+  toJson g := json%
+    { label: $(g.label), statement: $(g.statement), ok: $(g.ok),
+      detail: $(g.detail), fix: $(g.fix),
+      leanCheckable: $(!g.src.isEmpty), src: $(g.src) }
+
+/-- 1 個の歯車の諸元。 -/
+def gearJson (g : GearSpec) : Json := json%
+  { module: $(jnum g.module), teeth: $(g.teeth), pressureAngleDeg: $(jnum g.pressureAngleDeg),
+    profileShift: $(jnum g.profileShift),
+    pitchRadius: $(jnum g.pitchRadius), baseRadius: $(jnum g.baseRadius),
+    addendumRadius: $(jnum g.addendumRadius), dedendumRadius: $(jnum g.dedendumRadius),
+    formRadius: $(jnum (formRadius g)), basePitch: $(jnum g.basePitch),
+    involuteTMax: $(jnum g.involuteTMax), tipHalfAngle: $(jnum g.tipHalfAngle),
+    tipThickness: $(jnum (tipThickness g)),
+    undercutTeethLimit: $(jnum g.undercutTeethLimit) }
+
+/-- ペアの諸元。 -/
+def pairJson (p : PairSpec) : Json := json%
+  { centerDistance: $(jnum p.a), standardCenterDistance: $(jnum p.standardCenterDistance),
+    radialGap1: $(jnum p.radialGap), radialGap2: $(jnum p.radialGap'),
+    lMax: $(jnum p.lMax), lengthOfAction: $(jnum p.lengthOfAction),
+    contactRatio: $(jnum p.contactRatio),
+    gear1: $(gearJson p.gear1), gear2: $(gearJson p.gear2) }
+
+/-- パラメータ・諸元・証明義務をまとめた JSON。 -/
+def reportJson (v : VerifySpec) : Json :=
+  let pl := plan v
+  let goals := pl.goals
+  let okCount := (goals.filter (·.ok)).size
+  let leanCount := (goals.filter (fun g => !g.src.isEmpty)).size
+  json%
+  { params:
+      { module: $(jnum v.module), z1: $(v.z1), z2: $(v.z2),
+        pressureAngleDeg: $(jnum v.degrees), x1: $(jnum v.x1), x2: $(jnum v.x2) },
+    metrics: $(pairJson v.pair),
+    goals: $(toJson goals),
+    summary:
+      { total: $(goals.size), ok: $(okCount), failed: $(goals.size - okCount),
+        leanCheckable: $(leanCount) } }
+
+end GearCad

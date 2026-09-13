@@ -58,6 +58,7 @@ def usage : String :=
   gearcad pair    --m 2 --z1 20 --z2 40 --alpha 20 [--x1 0] [--x2 0] [--theta 0]
                   [--a CENTER] [--root trochoid|radial] [--format svg|dxf] [--out FILE]
   gearcad check   --m 2 --z1 20 --z2 40 --alpha 20 [--x1 0] [--x2 0] [--a CENTER]
+                  [--format json]   -- UI 向けの JSON（諸元・証明義務・修正案）
   gearcad verify  --m 2 --z1 20 --z2 40 --alpha 20 [--out FILE.lean]
 
   profile/pair : 歯形を SVG または DXF で出力（--out なしなら標準出力）
@@ -105,7 +106,13 @@ def main (args : List String) : IO UInt32 := do
       let g2 := mkSpec opts "z2" "x2" 40
       let a := opts.find? (fun kv => kv.1 == "a") |>.bind (fun kv => parseFloat? kv.2)
       let p : PairSpec := { gear1 := g1, gear2 := g2, centerDistance := a }
-      IO.println (pairReport p)
+      if (opts.find? (fun kv => kv.1 == "json")).isSome || fmtKind == "json" then
+        let v : VerifySpec :=
+          { module := g1.module, z1 := g1.teeth, z2 := g2.teeth
+            degrees := g1.pressureAngleDeg, x1 := g1.profileShift, x2 := g2.profileShift }
+        emit opts (reportJson v).pretty
+      else
+        IO.println (pairReport p)
       return 0
     | "verify" =>
       let v : VerifySpec :=
