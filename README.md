@@ -22,7 +22,7 @@
 | 拡張 4 | **歯切り量** — 転位歯車（転位量の和が 0） |
 | 拡張 5 | **任意歯数の一般定理** — 具体例からパラメータ化へ |
 | 残課題の解消 | 接触区間の端点＝歯先円と作用線の交点、実測歯厚の公差定理、歯先が尖らない条件 |
-| ラック創成 | **切下げ限界 `z ≥ 2(1−x)/sin²α`**、トロコイド歯元曲線、トロコイド干渉 |
+| ラック創成 | **創成定理（削られる歯面は involute）**、切下げ限界 `z ≥ 2(1−x)/sin²α`、トロコイド歯元曲線、トロコイド干渉 |
 
 設計仕様・ロードマップの詳細は [gear_mesh_2d_prototype.md](gear_mesh_2d_prototype.md) を参照。
 
@@ -149,10 +149,17 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 ### 切下げ（アンダーカット）とトロコイド干渉
 
 ラック工具（ホブ）のピッチ線が歯車のピッチ円を転がる創成モデルから導く。
+`Geometry/Involute.lean` で天下り的に定義した involute 曲線が、この創成の
+帰結として得られる（創成定理）。
 
 | 定理 | ファイル | 内容 |
 |------|---------|------|
-| `dist_rackLineOfActionPoint_origin` | `Geometry/RackGeneration.lean` | 作用線上の点の半径は `√(r_b² + (s − r_p sin α)²)` |
+| `inner_rackFlankDir_rackLineOfActionDir` | `Geometry/RackGeneration.lean` | 工具フランクの法線は作用線（共役作用） |
+| `rackContactPoint_mem_rackFlankLine` | 同上 | 転がり角 `φ` の接触点は工具フランク上、作用線上の `s = r_b φ` |
+| `rotatePoint_rackContactPoint` | 同上 | **創成定理: ラック創成で削られる歯面は involute**（`t = tan α − φ`） |
+| `leftFlankγ_eq_rotate_rackContactPoint` | 同上 | 歯廓の左フランクはラック創成の結果に一致する |
+| `dist_rackContactPoint_origin` | 同上 | 接触点の半径は `r_b √(1 + (tan α − φ)²)` |
+| `dist_rackLineOfActionPoint_origin` | 同上 | 作用線上の点の半径は `√(r_b² + (s − r_p sin α)²)` |
 | `dist_interferencePoint_origin` | 同上 | 干渉点（ピッチ点から `r_p sin α`）は基円上 |
 | `noUndercut_iff_teeth_ge` | 同上 | **切下げ限界 `z ≥ 2(1 − x)/sin²α`**（古典的な公式） |
 | `undercutTeethLimit_antitone` | 同上 | 正の転位は切下げ限界歯数を下げる |

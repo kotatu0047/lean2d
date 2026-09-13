@@ -149,6 +149,13 @@ theorem rotatePoint_circularArc (θ r φ : ℝ) :
   ext i
   fin_cases i <;> simp [mkPoint, Real.cos_add, Real.sin_add] <;> ring
 
+/-- 回転の合成。 -/
+theorem rotatePoint_rotatePoint (θ₁ θ₂ : ℝ) (p : Point2D) :
+    rotatePoint θ₁ (rotatePoint θ₂ p) = rotatePoint (θ₁ + θ₂) p := by
+  unfold rotatePoint RigidTransform.rotation RigidTransform.apply RigidTransform.origin
+  ext i
+  fin_cases i <;> simp [mkPoint, Real.cos_add, Real.sin_add] <;> ring
+
 /-- 鏡像 involute 点は x 軸対称の極角 `-φ` にある。 -/
 theorem mirrorInvolutePoint_eq_circularArc (r_b t : ℝ) (hr : 0 < r_b)
     (hx : 0 < (involutePoint r_b t) 0) :

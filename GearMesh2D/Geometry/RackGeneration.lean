@@ -1,4 +1,5 @@
 import GearMesh2D.Geometry.OutlineBounds
+import GearMesh2D.Geometry.InvoluteNormal
 import GearMesh2D.Geometry.InvoluteRadius
 
 /-!
@@ -26,7 +27,7 @@ import GearMesh2D.Geometry.InvoluteRadius
 
 namespace GearMesh2D
 
-open GearProfile RigidTransform
+open GearProfile RigidTransform RealInnerProductSpace
 
 /-! ## ラック創成の作用線 -/
 
@@ -199,6 +200,173 @@ theorem formRadius_eq (g : GearProfile) :
   unfold formRadius formPos
   congr 1
   ring
+
+/-! ## 創成定理
+
+工具のフランクは直線で、その法線はつねに作用線に一致する（共通法線が 1 本の
+直線に固定される = 共役作用）。転がり角 `φ` での接触点は作用線上の
+`s = r_b φ` の位置にあり、歯車座標系に戻すと **involute 曲線そのもの** を描く。
+
+これが「なぜ involute 歯形なのか」の答えで、`Geometry/Involute.lean` で
+天下り的に定義した曲線が、ラック創成の帰結として得られることを示す。 -/
+
+/-- 工具フランクの方向 `(cos α, sin α)`。 -/
+noncomputable def rackFlankDir (g : GearProfile) : Point2D :=
+  mkPoint (Real.cos g.pressureAngle) (Real.sin g.pressureAngle)
+
+/-- ラック創成の作用線の方向 `(-sin α, cos α)`。 -/
+noncomputable def rackLineOfActionDir (g : GearProfile) : Point2D :=
+  mkPoint (-Real.sin g.pressureAngle) (Real.cos g.pressureAngle)
+
+/-- **工具フランクは作用線と直交する**（作用線がフランクの法線）。 -/
+theorem inner_rackFlankDir_rackLineOfActionDir (g : GearProfile) :
+    ⟪rackFlankDir g, rackLineOfActionDir g⟫ = 0 := by
+  unfold rackFlankDir rackLineOfActionDir
+  rw [inner_mkPoint]
+  ring
+
+/-- 転がり角 `φ` での工具フランク（固定座標系）。ピッチ線とは `(r_p, r_p φ)` で交わる。 -/
+noncomputable def rackFlankLine (g : GearProfile) (φ : ℝ) : Set Point2D :=
+  lineThrough (mkPoint (pitchRadius g) (pitchRadius g * φ)) (rackFlankDir g)
+
+/-- 転がり角 `φ` での接触点（固定座標系）。作用線上の `s = r_b φ` の位置。 -/
+noncomputable def rackContactPoint (g : GearProfile) (φ : ℝ) : Point2D :=
+  rackLineOfActionPoint g (baseRadius g * φ)
+
+/-- 接触点は作用線上にある（定義より）。 -/
+theorem rackContactPoint_mem_lineOfAction (g : GearProfile) (φ : ℝ) :
+    rackContactPoint g φ = rackLineOfActionPoint g (baseRadius g * φ) := rfl
+
+/-- **接触点は工具フランク上にもある。** -/
+theorem rackContactPoint_mem_rackFlankLine (g : GearProfile) (φ : ℝ) :
+    rackContactPoint g φ ∈ rackFlankLine g φ := by
+  refine ⟨-(pitchRadius g * φ * Real.sin g.pressureAngle), ?_⟩
+  unfold rackContactPoint rackLineOfActionPoint rackFlankDir baseRadius
+  ext i
+  fin_cases i
+  · simp [mkPoint]
+    ring
+  · simp [mkPoint]
+    linear_combination (pitchRadius g * φ) * Real.sin_sq_add_cos_sq g.pressureAngle
+
+/-- `φ = 0` では接触点はピッチ点。 -/
+@[simp] theorem rackContactPoint_zero (g : GearProfile) :
+    rackContactPoint g 0 = mkPoint (pitchRadius g) 0 := by
+  unfold rackContactPoint
+  rw [mul_zero, rackLineOfActionPoint_zero]
+
+/-- `R(α - t)` で回した involute 点の閉じた式。 -/
+theorem rotatePoint_involutePoint_sub (r_b α t : ℝ) :
+    rotatePoint (α - t) (involutePoint r_b t) =
+      mkPoint (r_b * (Real.cos α + t * Real.sin α)) (r_b * (Real.sin α - t * Real.cos α)) := by
+  unfold rotatePoint RigidTransform.rotation RigidTransform.apply RigidTransform.origin
+    involutePoint
+  ext i
+  fin_cases i <;> simp [mkPoint, Real.cos_sub, Real.sin_sub]
+  · linear_combination (r_b * (Real.cos α + t * Real.sin α)) * Real.cos_sq_add_sin_sq t
+  · linear_combination (r_b * (Real.sin α - t * Real.cos α)) * Real.cos_sq_add_sin_sq t
+
+/-- 接触点の閉じた式 `r_b (cos α + t sin α, sin α - t cos α)`（`t = tan α - φ`）。 -/
+theorem rackContactPoint_eq_mkPoint (g : GearProfile) (φ : ℝ) :
+    rackContactPoint g φ =
+      mkPoint (baseRadius g * (Real.cos g.pressureAngle +
+          (Real.tan g.pressureAngle - φ) * Real.sin g.pressureAngle))
+        (baseRadius g * (Real.sin g.pressureAngle -
+          (Real.tan g.pressureAngle - φ) * Real.cos g.pressureAngle)) := by
+  have hcos : Real.cos g.pressureAngle ≠ 0 :=
+    (Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
+      g.pressureAngle_lt_pi_div_two⟩).ne'
+  have hs : Real.tan g.pressureAngle * Real.cos g.pressureAngle = Real.sin g.pressureAngle := by
+    rw [Real.tan_eq_sin_div_cos]
+    field_simp
+  have hx : pitchRadius g - baseRadius g * φ * Real.sin g.pressureAngle =
+      baseRadius g * (Real.cos g.pressureAngle +
+        (Real.tan g.pressureAngle - φ) * Real.sin g.pressureAngle) := by
+    unfold baseRadius
+    linear_combination (-(pitchRadius g * Real.sin g.pressureAngle)) * hs +
+      (-(pitchRadius g)) * Real.sin_sq_add_cos_sq g.pressureAngle
+  have hy : baseRadius g * φ * Real.cos g.pressureAngle =
+      baseRadius g * (Real.sin g.pressureAngle -
+        (Real.tan g.pressureAngle - φ) * Real.cos g.pressureAngle) := by
+    unfold baseRadius
+    linear_combination (pitchRadius g * Real.cos g.pressureAngle) * hs
+  unfold rackContactPoint rackLineOfActionPoint
+  rw [hx, hy]
+
+/-- 固定座標系での接触点は、回した involute 点に一致する。 -/
+theorem rackContactPoint_eq_rotatePoint_involutePoint (g : GearProfile) (φ : ℝ) :
+    rackContactPoint g φ =
+      rotatePoint (g.pressureAngle - (Real.tan g.pressureAngle - φ))
+        (involutePoint (baseRadius g) (Real.tan g.pressureAngle - φ)) := by
+  rw [rotatePoint_involutePoint_sub, rackContactPoint_eq_mkPoint]
+
+/-- **創成定理: ラック創成で削られる歯面は involute である。**
+
+転がり角 `φ` の接触点を歯車座標系に戻すと、基円半径 `r_b` の involute の
+パラメータ `t = tan α - φ` の点（位相 `-inv α` の回転）になる。`φ` が
+`0` から `tan α` まで動くと `t` は `tan α` から `0` まで動き、接触点は
+ピッチ円から基円まで involute 歯面をなぞる。 -/
+theorem rotatePoint_rackContactPoint (g : GearProfile) (φ : ℝ) :
+    rotatePoint (-φ) (rackContactPoint g φ) =
+      rotatePoint (-involuteFunction g.pressureAngle)
+        (involutePoint (baseRadius g) (Real.tan g.pressureAngle - φ)) := by
+  rw [rackContactPoint_eq_rotatePoint_involutePoint, rotatePoint_rotatePoint]
+  congr 1
+  unfold involuteFunction
+  ring
+
+/-- 接触点の半径は `r_b √(1 + (tan α - φ)²)`。 -/
+theorem dist_rackContactPoint_origin (g : GearProfile) (φ : ℝ) (hb : 0 < baseRadius g) :
+    dist2D (rackContactPoint g φ) origin =
+      baseRadius g * Real.sqrt (1 + (Real.tan g.pressureAngle - φ) ^ 2) := by
+  rw [rackContactPoint_eq_rotatePoint_involutePoint, dist2D_origin, norm_rotatePoint,
+    ← dist2D_origin]
+  exact involutePoint_dist_origin _ _ hb
+
+/-- **`φ = 0`（ピッチ点での接触）に対応する involute パラメータは `t = tan α`。**
+
+`Geometry/InvoluteRadius.lean` の `involuteParamAtRadius_pitchRadius` を
+創成の側から再現したもの。 -/
+theorem rackContactParam_at_pitch (g : GearProfile) :
+    Real.tan g.pressureAngle - 0 = Real.tan g.pressureAngle := sub_zero _
+
+/-- **`φ = tan α` では接触点は基円上**（involute の始点）。 -/
+theorem dist_rackContactPoint_tan (g : GearProfile) (hb : 0 < baseRadius g) :
+    dist2D (rackContactPoint g (Real.tan g.pressureAngle)) origin = baseRadius g := by
+  rw [dist_rackContactPoint_origin g _ hb, sub_self]
+  simp
+
+/-! ## 歯廓との整合
+
+`Geometry/ClosedTooth.lean` の左フランクは involute を `-ψ`（`ψ` は基円上の
+半歯角）だけ回した位置に置いたものだった。それがラック創成の結果と一致する
+ことを確かめる。 -/
+
+/-- **創成された歯面は、歯廓の左フランクを与える。**
+
+ラック創成の接触点を歯車座標系に戻し、さらに `-π/(2z)` 回すと、
+`ClosedTooth.lean` の左フランク（involute を `-ψ = -(π/(2z) + inv α)` 回したもの）
+にちょうど一致する。歯廓の構成がラック創成と整合している。 -/
+theorem rotate_rackContactPoint_eq_flank (g : GearProfile) (t : ℝ) :
+    rotatePoint (-(Real.pi / (2 * (g.teeth : ℝ))))
+        (rotatePoint (-(Real.tan g.pressureAngle - t))
+          (rackContactPoint g (Real.tan g.pressureAngle - t))) =
+      rotatePoint (-toothHalfAngle g) (involutePoint (baseRadius g) t) := by
+  rw [rotatePoint_rackContactPoint, rotatePoint_rotatePoint, sub_sub_cancel]
+  congr 1
+  unfold toothHalfAngle
+  ring
+
+/-- 歯廓の左フランク上の点は、ラック創成の接触点の回転で書ける。 -/
+theorem leftFlankγ_eq_rotate_rackContactPoint (g : GearProfile) (u : ℝ) (hu : u ≤ 4 / 5) :
+    g.leftFlankγ u =
+      rotatePoint (-(Real.pi / (2 * (g.teeth : ℝ))))
+        (rotatePoint (-(Real.tan g.pressureAngle - (1 - u / (4 / 5)) * involuteTMax g))
+          (rackContactPoint g
+            (Real.tan g.pressureAngle - (1 - u / (4 / 5)) * involuteTMax g))) := by
+  rw [rotate_rackContactPoint_eq_flank]
+  simp only [leftFlankγ]
+  rw [ite_eq_left hu]
 
 /-! ## トロコイド（歯元曲線）
 

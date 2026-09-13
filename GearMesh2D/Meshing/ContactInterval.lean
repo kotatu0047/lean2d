@@ -257,13 +257,6 @@ theorem rightFlankParam_zero (g : GearProfile) : rightFlankParam g 0 = 1 / 5 := 
   unfold rightFlankParam
   simp
 
-/-- 回転の合成。 -/
-theorem rotatePoint_rotatePoint (θ₁ θ₂ : ℝ) (p : Point2D) :
-    rotatePoint θ₁ (rotatePoint θ₂ p) = rotatePoint (θ₁ + θ₂) p := by
-  unfold rotatePoint RigidTransform.rotation RigidTransform.apply RigidTransform.origin
-  ext i
-  fin_cases i <;> simp [mkPoint, Real.cos_add, Real.sin_add] <;> ring
-
 /-- 歯廓パラメータ `rightFlankParam g t` の点は、鏡像 involute を半歯角だけ回した点。 -/
 theorem rightFlankγ_rightFlankParam (g : GearProfile) (t : ℝ)
     (htm : 0 < involuteTMax g) (ht : 0 < t) :
