@@ -128,10 +128,12 @@ theorem baseRadius_gear14_pos : 0 < baseRadius gear14 := by
   rw [this]
   linarith
 
-/-- **具体例: `z = 14` の標準歯では、工具が切っている最中に基円のすぐ外側の
-歯面が工具の材料側に入る（＝実際に削り取られる）。** -/
+/-- **具体例: `z = 14` の標準歯では、工具が切っている最中に、基円のすぐ外側の
+歯面点が工具の切り込み深さの範囲内で工具の材料側に入る（＝実際に削り取られる）。** -/
 theorem exists_removed_flankPoint_gear14 :
     ∃ φ t : ℝ, rackDepth gear14 (rackContactPoint gear14 φ) ≤ rackCutDepth gear14 ∧ 0 < t ∧
+      0 < rackDepth gear14 (flankPointAt gear14 φ t) ∧
+      rackDepth gear14 (flankPointAt gear14 φ t) < rackCutDepth gear14 ∧
       flankSignedDist gear14 φ (flankPointAt gear14 φ t) < 0 :=
   exists_removed_flankPoint_of_undercut gear14 baseRadius_gear14_pos not_noUndercut_gear14
 

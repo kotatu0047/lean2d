@@ -120,8 +120,9 @@ theorem signedDist_nonneg {r_b t t' : ℝ} (hb : 0 ≤ r_b) (ht : 0 ≤ t) (ht' 
 
 /-- **工具が基円の接点を越えて切ると（`t' = -s < 0`）、基円のすぐ外側の歯面が
 工具の材料側に入る。** すなわち削り取られる。 -/
-theorem exists_signedDist_neg {r_b s : ℝ} (hb : 0 < r_b) (hs : 0 < s) :
-    ∃ t > 0, r_b * (Real.sin (t - -s) - t * Real.cos (t - -s) + -s) < 0 := by
+theorem exists_signedDist_neg {r_b s bnd : ℝ} (hb : 0 < r_b) (hs : 0 < s) (hbnd : 0 < bnd) :
+    ∃ t, 0 < t ∧ t < bnd ∧
+      r_b * (Real.sin (t - -s) - t * Real.cos (t - -s) + -s) < 0 := by
   have hcont : ContinuousAt
       (fun t : ℝ => r_b * (Real.sin (t - -s) - t * Real.cos (t - -s) + -s)) 0 := by
     fun_prop
@@ -131,9 +132,11 @@ theorem exists_signedDist_neg {r_b s : ℝ} (hb : 0 < r_b) (hs : 0 < s) :
   have hev : ∀ᶠ t in nhdsWithin (0 : ℝ) (Set.Ioi 0),
       r_b * (Real.sin (t - -s) - t * Real.cos (t - -s) + -s) < 0 :=
     (hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))).eventually_lt_const h0
-  obtain ⟨t, hft, hmem⟩ :=
-    (hev.and (self_mem_nhdsWithin (a := (0 : ℝ)) (s := Set.Ioi 0))).exists
-  exact ⟨t, hmem, hft⟩
+  have hev2 : ∀ᶠ t in nhdsWithin (0 : ℝ) (Set.Ioi 0), t < bnd :=
+    Filter.Eventually.filter_mono nhdsWithin_le_nhds (eventually_lt_nhds hbnd)
+  obtain ⟨t, hft, hlt, hmem⟩ :=
+    (hev.and (hev2.and (self_mem_nhdsWithin (a := (0 : ℝ)) (s := Set.Ioi 0)))).exists
+  exact ⟨t, hmem, hlt, hft⟩
 
 /-! ## 工具フランクからの符号付き距離（幾何） -/
 
@@ -177,6 +180,45 @@ theorem flankSignedDist_flankPointAt (g : GearProfile) (φ t : ℝ) :
     ring_nf
   rw [flankSignedDist, hsub, inner_rotatePoint_left, hdir,
     inner_involutePoint_sub_involuteNormalDir]
+
+/-! ## 歯面点の深さ -/
+
+/-- **歯面点の深さの閉じた式。** -/
+theorem rackDepth_flankPointAt (g : GearProfile) (φ t : ℝ) :
+    rackDepth g (flankPointAt g φ t) =
+      pitchRadius g - baseRadius g *
+        (Real.cos (φ - involuteFunction g.pressureAngle + t) +
+          t * Real.sin (φ - involuteFunction g.pressureAngle + t)) := by
+  set χ := φ - involuteFunction g.pressureAngle with hχ
+  have hinv : involutePoint (baseRadius g) t =
+      mkPoint (baseRadius g * (Real.cos t + t * Real.sin t))
+        (baseRadius g * (Real.sin t - t * Real.cos t)) := rfl
+  rw [rackDepth, flankPointAt, ← hχ, hinv, rotatePoint_mkPoint]
+  simp only [mkPoint]
+  rw [Real.cos_add, Real.sin_add]
+  simp
+  ring
+
+/-- 干渉点の深さは `r_p - r_b cos α`。 -/
+theorem interferenceDepth_eq_sub (g : GearProfile) :
+    interferenceDepth g = pitchRadius g - baseRadius g * Real.cos g.pressureAngle := by
+  unfold interferenceDepth baseRadius
+  linear_combination (pitchRadius g) * Real.sin_sq_add_cos_sq g.pressureAngle
+
+/-- 基円はピッチ円より真に内側（`0 < α < π/2` なので `cos α < 1`）。 -/
+theorem baseRadius_lt_pitchRadius (g : GearProfile) (hb : 0 < baseRadius g) :
+    baseRadius g < pitchRadius g := by
+  have hcos : 0 < Real.cos g.pressureAngle :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
+      g.pressureAngle_lt_pi_div_two⟩
+  have hp : 0 < pitchRadius g := by
+    unfold baseRadius at hb; nlinarith [hb, hcos]
+  have hlt : Real.cos g.pressureAngle < 1 := by
+    have := Real.cos_lt_cos_of_nonneg_of_le_pi (x := 0) (y := g.pressureAngle) le_rfl
+      (by linarith [g.pressureAngle_lt_pi_div_two, Real.pi_pos]) g.pressureAngle_pos
+    simpa using this
+  unfold baseRadius
+  nlinarith [hp, hlt]
 
 /-! ## 主定理 -/
 
@@ -241,28 +283,96 @@ theorem tan_lt_rackCutDistance_div_baseRadius_iff (g : GearProfile) (hb : 0 < ba
 /-- **切下げが起きるなら、工具は基円のすぐ外側の歯面を実際に削り取る。**
 
 工具がまだ切っている転がり角 `φ`（接触点の深さが切り込み深さ以内）で、
-基円より外側の歯面点（`t > 0`）が工具の材料側（符号付き距離が負）に入る。 -/
+基円より外側の歯面点（`t > 0`）が
+
+* 工具の切り込み深さの範囲内（深さが `0` と `rackCutDepth` の間）にあり、
+* 工具の材料側（符号付き距離が負）に入る
+
+ことを示す。つまりその歯面点は工具に削り取られる。 -/
 theorem exists_removed_flankPoint_of_undercut (g : GearProfile) (hb : 0 < baseRadius g)
     (h : ¬ NoUndercut g) :
     ∃ φ t : ℝ, rackDepth g (rackContactPoint g φ) ≤ rackCutDepth g ∧ 0 < t ∧
+      0 < rackDepth g (flankPointAt g φ t) ∧
+      rackDepth g (flankPointAt g φ t) < rackCutDepth g ∧
       flankSignedDist g φ (flankPointAt g φ t) < 0 := by
-  set φ := rackCutDistance g / baseRadius g with hφ
-  set s := φ - Real.tan g.pressureAngle with hsdef
-  have hs : 0 < s := by
-    have := (tan_lt_rackCutDistance_div_baseRadius_iff g hb).mp h
-    rw [hsdef, hφ]
+  have hcos : 0 < Real.cos g.pressureAngle :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
+      g.pressureAngle_lt_pi_div_two⟩
+  have hsin := sin_pressureAngle_pos g
+  have hsin1 : Real.sin g.pressureAngle ≤ 1 := Real.sin_le_one _
+  have hpb := baseRadius_lt_pitchRadius g hb
+  have hid : interferenceDepth g < rackCutDepth g := by
+    unfold NoUndercut at h
+    linarith [not_le.mp h]
+  set Δ := rackCutDepth g - interferenceDepth g with hΔ
+  have hΔpos : 0 < Δ := by rw [hΔ]; linarith
+  set s := Δ / (2 * baseRadius g) with hsdef
+  have hspos : 0 < s := by rw [hsdef]; positivity
+  have hsbound : baseRadius g * s = Δ / 2 := by
+    rw [hsdef]; field_simp
+  set φ := Real.tan g.pressureAngle + s with hφ
+  -- 接触点の深さ
+  have hkey : baseRadius g * Real.tan g.pressureAngle * Real.sin g.pressureAngle =
+      interferenceDepth g := by
+    unfold interferenceDepth baseRadius
+    rw [Real.tan_eq_sin_div_cos]
+    field_simp
+  have hcontact : rackDepth g (rackContactPoint g φ) =
+      interferenceDepth g + baseRadius g * s * Real.sin g.pressureAngle := by
+    rw [rackContactPoint, rackDepth_rackLineOfActionPoint, hφ]
+    linear_combination hkey
+  -- 歯面点の深さの評価
+  have harg : ∀ t : ℝ, φ - involuteFunction g.pressureAngle + t = g.pressureAngle + s + t := by
+    intro t
+    rw [hφ]
+    unfold involuteFunction
+    ring
+  have hdepth : ∀ t : ℝ, rackDepth g (flankPointAt g φ t) =
+      pitchRadius g - baseRadius g *
+        (Real.cos (g.pressureAngle + s + t) + t * Real.sin (g.pressureAngle + s + t)) := by
+    intro t
+    rw [rackDepth_flankPointAt, harg t]
+  have hlip : ∀ t : ℝ, 0 ≤ t → Real.cos g.pressureAngle - (s + t) ≤
+      Real.cos (g.pressureAngle + s + t) := by
+    intro t ht
+    have hab := Real.abs_cos_sub_cos_le (g.pressureAngle + s + t) g.pressureAngle
+    rw [show g.pressureAngle + s + t - g.pressureAngle = s + t by ring] at hab
+    have h1 := (abs_le.mp hab).1
+    have h2 : |s + t| = s + t := abs_of_nonneg (by linarith [hspos])
+    rw [h2] at h1
     linarith
-  obtain ⟨t, htpos, hneg⟩ := exists_signedDist_neg hb hs
-  refine ⟨φ, t, ?_, htpos, ?_⟩
-  · -- 接触点の深さはちょうど切り込み深さ
-    have hx : baseRadius g * (rackCutDistance g / baseRadius g) = rackCutDistance g := by
-      field_simp
-    have hdepth : rackCutDistance g * Real.sin g.pressureAngle = rackCutDepth g := by
-      rw [← rackDepth_rackLineOfActionPoint g (rackCutDistance g)]
-      exact rackDepth_rackCutDistance g
-    rw [rackContactPoint, rackDepth_rackLineOfActionPoint, hφ, hx, hdepth]
-  · rw [flankSignedDist_flankPointAt]
-    have hts : Real.tan g.pressureAngle - φ = -s := by rw [hsdef]; ring
+  -- `t` の上界
+  set bnd := min (Δ / (4 * baseRadius g)) ((pitchRadius g - baseRadius g) / (2 * baseRadius g))
+    with hbnddef
+  have hbnd : 0 < bnd := lt_min (by positivity) (by positivity)
+  obtain ⟨t, htpos, htlt, hneg⟩ := exists_signedDist_neg hb hspos hbnd
+  have ht1 : t < Δ / (4 * baseRadius g) := lt_of_lt_of_le htlt (min_le_left _ _)
+  have ht2 : t < (pitchRadius g - baseRadius g) / (2 * baseRadius g) :=
+    lt_of_lt_of_le htlt (min_le_right _ _)
+  have ht1' : baseRadius g * t < Δ / 4 := by
+    rw [lt_div_iff₀ (by positivity : (0:ℝ) < 4 * baseRadius g)] at ht1
+    linarith
+  have ht2' : baseRadius g * t < (pitchRadius g - baseRadius g) / 2 := by
+    rw [lt_div_iff₀ (by positivity : (0:ℝ) < 2 * baseRadius g)] at ht2
+    linarith
+  refine ⟨φ, t, ?_, htpos, ?_, ?_, ?_⟩
+  · -- 接触点の深さは切り込み深さ以内
+    rw [hcontact]
+    nlinarith [hsbound, hsin1, hsin, hb, hspos, hΔpos]
+  · -- 歯面点の深さは正
+    rw [hdepth t]
+    have h1 : Real.cos (g.pressureAngle + s + t) ≤ 1 := Real.cos_le_one _
+    have h2 : t * Real.sin (g.pressureAngle + s + t) ≤ t := by
+      nlinarith [Real.sin_le_one (g.pressureAngle + s + t), htpos.le]
+    nlinarith [h1, h2, hb, ht2']
+  · -- 歯面点の深さは切り込み深さ未満
+    rw [hdepth t, interferenceDepth_eq_sub] at *
+    have h2 : t * Real.sin (g.pressureAngle + s + t) ≥ -t := by
+      nlinarith [Real.neg_one_le_sin (g.pressureAngle + s + t), htpos.le]
+    nlinarith [hlip t htpos.le, h2, hb, hsbound, ht1', hΔ]
+  · -- 符号付き距離は負
+    rw [flankSignedDist_flankPointAt]
+    have hts : Real.tan g.pressureAngle - φ = -s := by rw [hφ]; ring
     rw [hts]
     exact hneg
 

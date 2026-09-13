@@ -191,7 +191,8 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `noFilletInterference_of_approachLength_le` | 同上 | 相手の歯先が浅ければ歯元干渉は起きない |
 | `signedDist_nonneg` | `Meshing/UndercutRemoval.lean` | involute は自分の接線すべての「歯車材料側」にある（`σ = r_b(sin δ − t cos δ + t')`） |
 | `flankSignedDist_nonneg_of_noUndercut_of_cutting` | 同上 | **切下げがなければ、工具が切っている間ずっと歯面は削られない** |
-| `exists_removed_flankPoint_of_undercut` | 同上 | **切下げが起きるなら、基円のすぐ外側の歯面が実際に削り取られる** |
+| `exists_removed_flankPoint_of_undercut` | 同上 | **切下げが起きるなら、基円のすぐ外側の歯面点が工具の切り込み深さの範囲内で材料側に入る（＝削り取られる）** |
+| `rackDepth_flankPointAt` | 同上 | 歯面点の深さ `r_p − r_b(cos(χ+t) + t sin(χ+t))` |
 | `undercutTeethLimit_gt_17` / `_lt_18` | `Theorems/UndercutMesh.lean` | **`α = 20°` の切下げ限界は `17 < 2/sin²α < 18`**（≈ 17.097） |
 | `exists_removed_flankPoint_gear14` / `flankSignedDist_nonneg_gear20` | 同上 | 具体例（`z = 14` は削られる、`z = 20` は削られない） |
 | `noUndercut_gear20` / `_gear40` | 同上 | 具体例には切下げがない |
