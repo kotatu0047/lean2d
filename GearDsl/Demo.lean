@@ -61,3 +61,14 @@ gear sun    (m = 2, z = 20, α = 20, x = 0.3)
 gear planet (m = 2, z = 40, α = 20, x = 0.3)
 
 #mesh sun planet
+
+/-! ## 歯先が尖ってしまう例
+
+圧力角を上げると歯先が細くなる。`z = 17`, `α = 40°` では歯先が尖ってしまい、
+`#mesh` は `✘` にするだけでなく **「尖る」ことを Lean で証明** する
+（`φ(t_max) ≥ (t_max+1)/2 − π/4` という `arctan` の接線評価による）。 -/
+
+gear sharp (m = 2, z = 17, α = 40)
+gear mate  (m = 2, z = 40, α = 40)
+
+#mesh sharp mate

@@ -1,4 +1,5 @@
 import GearMesh2D.Geometry.PitchCrossing
+import GearMesh2D.Geometry.TrigBounds
 
 /-!
 # 歯先が尖らない条件
@@ -137,6 +138,59 @@ theorem septic_le_arctan {t : ℝ} (ht : 0 ≤ t) :
     simp only [hf] at hlt
     norm_num [Real.arctan_zero] at hlt
     linarith
+
+/-- **`arctan t ≤ t - t³/3 + t⁵/5`**（`t ≥ 0`）。導関数 `t⁶/(1+t²) ≥ 0` による。 -/
+theorem arctan_le_quintic {t : ℝ} (ht : 0 ≤ t) :
+    Real.arctan t ≤ t - t ^ 3 / 3 + t ^ 5 / 5 := by
+  set f : ℝ → ℝ := fun x => (x - x ^ 3 / 3 + x ^ 5 / 5) - Real.arctan x with hf
+  have hderiv : ∀ x : ℝ, HasDerivAt f (x ^ 6 / (1 + x ^ 2)) x := by
+    intro x
+    have hx : (0 : ℝ) < 1 + x ^ 2 := by positivity
+    have h1 : HasDerivAt Real.arctan (1 / (1 + x ^ 2)) x := Real.hasDerivAt_arctan x
+    have h3 : HasDerivAt (fun y : ℝ => y ^ 3 / 3) (x ^ 2) x := by
+      have h := (hasDerivAt_pow 3 x).div_const 3
+      norm_num at h
+      exact h
+    have h5 : HasDerivAt (fun y : ℝ => y ^ 5 / 5) (x ^ 4) x := by
+      have h := (hasDerivAt_pow 5 x).div_const 5
+      norm_num at h
+      exact h
+    have h2 : HasDerivAt (fun y : ℝ => y - y ^ 3 / 3 + y ^ 5 / 5) (1 - x ^ 2 + x ^ 4) x :=
+      ((hasDerivAt_id' (𝕜 := ℝ) x).sub h3).add h5
+    have heq : x ^ 6 / (1 + x ^ 2) = (1 - x ^ 2 + x ^ 4) - 1 / (1 + x ^ 2) := by
+      field_simp
+      ring
+    rw [hf, heq]
+    exact h2.sub h1
+  have hcont : ContinuousOn f (Set.Ici 0) := fun x _ =>
+    ((hderiv x).continuousAt).continuousWithinAt
+  have hpos : ∀ x ∈ interior (Set.Ici (0 : ℝ)), 0 < deriv f x := by
+    intro x hx
+    rw [interior_Ici] at hx
+    rw [(hderiv x).deriv]
+    have hx' : 0 < x := hx
+    positivity
+  have hmono := strictMonoOn_of_deriv_pos (convex_Ici 0) hcont hpos
+  rcases ht.eq_or_lt with h | h
+  · simp [← h]
+  · have hlt := hmono (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr ht) h
+    simp only [hf] at hlt
+    norm_num [Real.arctan_zero] at hlt
+    linarith
+
+/-- **`φ(t) ≥ (t+1)/2 - π/4`。** `arctan` の `t = 1` での接線による下界。
+
+`t ≈ 1` では交代級数の打ち切り（`t³/3 - t⁵/5`）よりはるかに鋭い。 -/
+theorem involuteAngleShift_ge_tangent {t : ℝ} (ht : 0 ≤ t) :
+    (t + 1) / 2 - Real.pi / 4 ≤ involuteAngleShift t := by
+  unfold involuteAngleShift
+  linarith [arctan_le_tangent_at_one ht]
+
+/-- **`φ(t) ≥ t³/3 - t⁵/5`。** 歯先が実際に尖ることを示すのに使う。 -/
+theorem quintic_le_involuteAngleShift {t : ℝ} (ht : 0 ≤ t) :
+    t ^ 3 / 3 - t ^ 5 / 5 ≤ involuteAngleShift t := by
+  unfold involuteAngleShift
+  linarith [arctan_le_quintic ht]
 
 /-- **`φ(t) ≤ t³/3 - t⁵/5 + t⁷/7`。** `t ≲ 1.18` では `t³/3` より鋭い。 -/
 theorem involuteAngleShift_le_septic {t : ℝ} (ht : 0 ≤ t) :

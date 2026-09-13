@@ -79,17 +79,22 @@ theorem le_tan_of_bounds (g : GearProfile) {S C : ℝ}
     S / C ≤ Real.tan g.pressureAngle :=
   le_tan_of_angle_bounds g.pressureAngle_pos.le g.pressureAngle_lt_pi_div_two hS hS' hC0 hC
 
+/-- **`tan θ ≤ U / D` の数値判定**（任意の `θ ∈ [0, π/2)`）。 -/
+theorem tan_le_of_angle_bounds {θ U D : ℝ} (hθ0 : 0 ≤ θ) (hθ : θ < Real.pi / 2)
+    (hU : Real.sin θ ≤ U) (hD0 : 0 < D) (hD : D ≤ Real.cos θ) :
+    Real.tan θ ≤ U / D := by
+  have hcos0 : 0 < Real.cos θ := lt_of_lt_of_le hD0 hD
+  have hsin0 : 0 ≤ Real.sin θ :=
+    Real.sin_nonneg_of_nonneg_of_le_pi hθ0 (by linarith [Real.pi_pos])
+  rw [Real.tan_eq_sin_div_cos, div_le_div_iff₀ hcos0 hD0]
+  nlinarith [hU, hD, hcos0, hsin0]
+
 /-- **`tan α ≤ U / D` の数値判定。** -/
 theorem tan_le_of_bounds (g : GearProfile) {U D : ℝ}
     (hU : Real.sin g.pressureAngle ≤ U) (hD0 : 0 < D)
     (hD : D ≤ Real.cos g.pressureAngle) :
-    Real.tan g.pressureAngle ≤ U / D := by
-  have hcos0 : 0 < Real.cos g.pressureAngle := lt_of_lt_of_le hD0 hD
-  have hsin0 : 0 ≤ Real.sin g.pressureAngle :=
-    Real.sin_nonneg_of_nonneg_of_le_pi g.pressureAngle_pos.le
-      (by linarith [g.pressureAngle_lt_pi_div_two, Real.pi_pos])
-  rw [Real.tan_eq_sin_div_cos, div_le_div_iff₀ hcos0 hD0]
-  nlinarith [hU, hD, hcos0, hsin0]
+    Real.tan g.pressureAngle ≤ U / D :=
+  tan_le_of_angle_bounds g.pressureAngle_pos.le g.pressureAngle_lt_pi_div_two hU hD0 hD
 
 /-- **`X ≤ 2x tanα/z` の数値判定（`x ≥ 0`）。** -/
 theorem le_profileShiftAngle_of_nonneg (g : GearProfile) {Z X T : ℝ}
@@ -151,6 +156,72 @@ theorem toothTipNotPointed_of_bounds_septic (g : GearProfile) {T B : ℝ}
   have hmono := involuteAngleShift_monotoneOn (Set.mem_Ici.mpr h0) (Set.mem_Ici.mpr hT0) hT
   have hle := involuteAngleShift_le_septic hT0
   unfold ToothTipNotPointed tipHalfAngle
+  linarith
+
+/-! ## 歯先が尖ることの数値判定 -/
+
+/-- **`ψ ≤ B` の数値判定。** `π ≤ Q`, `tan α ≤ TU`, `A ≤ α`、転位項の上界から。 -/
+theorem toothHalfAngle_le_of_bounds (g : GearProfile) {Q A B Z TU X : ℝ}
+    (hZ : ((g.teeth : ℕ) : ℝ) = Z) (hZ0 : 0 < Z)
+    (hQ : Real.pi ≤ Q) (hTU : Real.tan g.pressureAngle ≤ TU)
+    (hA : A ≤ g.pressureAngle) (hX : profileShiftAngle g ≤ X)
+    (hnum : Q / (2 * Z) + X + TU - A ≤ B) :
+    toothHalfAngle g ≤ B := by
+  have hpi : Real.pi / (2 * (g.teeth : ℝ)) ≤ Q / (2 * Z) := by
+    rw [hZ, div_le_div_iff_of_pos_right (by linarith)]
+    exact hQ
+  unfold toothHalfAngle involuteFunction
+  linarith
+
+/-- **`2x tanα/z ≤ X` の数値判定（`x ≥ 0`）。** -/
+theorem profileShiftAngle_le_of_nonneg (g : GearProfile) {Z X T : ℝ}
+    (hZ : ((g.teeth : ℕ) : ℝ) = Z) (hZ0 : 0 < Z)
+    (hx : 0 ≤ g.profileShift) (hT : Real.tan g.pressureAngle ≤ T)
+    (hnum : 2 * g.profileShift * T ≤ X * Z) :
+    profileShiftAngle g ≤ X := by
+  unfold profileShiftAngle
+  rw [hZ, div_le_iff₀ hZ0]
+  nlinarith [hnum, hx, hT]
+
+/-- **`2x tanα/z ≤ X` の数値判定（`x ≤ 0`）。** -/
+theorem profileShiftAngle_le_of_nonpos (g : GearProfile) {Z X T : ℝ}
+    (hZ : ((g.teeth : ℕ) : ℝ) = Z) (hZ0 : 0 < Z)
+    (hx : g.profileShift ≤ 0) (hT : T ≤ Real.tan g.pressureAngle)
+    (hnum : 2 * g.profileShift * T ≤ X * Z) :
+    profileShiftAngle g ≤ X := by
+  unfold profileShiftAngle
+  rw [hZ, div_le_iff₀ hZ0]
+  nlinarith [hnum, hx, hT]
+
+/-- **歯先が実際に尖ることの数値判定。**
+
+`T ≤ t_max` と `ψ ≤ B`、そして `B ≤ T³/3 - T⁵/5 ≤ φ(T) ≤ φ(t_max)` から。
+「尖らない」の否定を数値で確定させるので、`✘` にも根拠がつく。 -/
+theorem not_toothTipNotPointed_of_bounds (g : GearProfile) {T B : ℝ}
+    (hT0 : 0 ≤ T) (hT : T ≤ involuteTMax g)
+    (hB : toothHalfAngle g ≤ B)
+    (hnum : B ≤ T ^ 3 / 3 - T ^ 5 / 5) :
+    ¬ ToothTipNotPointed g := by
+  have h0 := involuteTMax_nonneg g
+  have hmono := involuteAngleShift_monotoneOn (Set.mem_Ici.mpr hT0) (Set.mem_Ici.mpr h0) hT
+  have hlo := quintic_le_involuteAngleShift hT0
+  unfold ToothTipNotPointed tipHalfAngle
+  intro h
+  linarith
+
+/-- **歯先が実際に尖ることの数値判定（接線評価）。**
+
+`T ≤ t_max` と `ψ ≤ B`、そして `B ≤ (T+1)/2 - Q/4 ≤ φ(T) ≤ φ(t_max)`（`π ≤ Q`）から。 -/
+theorem not_toothTipNotPointed_of_bounds_tangent (g : GearProfile) {T B Q : ℝ}
+    (hT0 : 0 ≤ T) (hT : T ≤ involuteTMax g)
+    (hB : toothHalfAngle g ≤ B) (hQ : Real.pi ≤ Q)
+    (hnum : B ≤ (T + 1) / 2 - Q / 4) :
+    ¬ ToothTipNotPointed g := by
+  have h0 := involuteTMax_nonneg g
+  have hmono := involuteAngleShift_monotoneOn (Set.mem_Ici.mpr hT0) (Set.mem_Ici.mpr h0) hT
+  have hlo := involuteAngleShift_ge_tangent hT0
+  unfold ToothTipNotPointed tipHalfAngle
+  intro h
   linarith
 
 /-! ## 切下げなしの数値判定（転位歯を含む） -/

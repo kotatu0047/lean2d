@@ -43,7 +43,7 @@ GearMesh2D/
 ├── Basic/          -- ℝ² 距離、パラメータ曲線、弧長
 ├── Geometry/       -- involute、歯車プロファイル、円弧、閉曲線歯廓、歯廓の半径範囲、
 │                      歯先の尖り、ラック創成・切下げ、歯元トロコイド、
-│                      involute 関数、SE(2)
+│                      involute 関数、三角関数の多項式評価、SE(2)
 ├── Tolerance/      -- within_tolerance、Hausdorff 公差、実測歯厚、バックラッシュ、
 │                      クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、歯元干渉、
@@ -406,6 +406,9 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `involuteAngleShift_le_septic` | 同上 | `φ(t) ≤ t³/3 − t⁵/5 + t⁷/7`（`t ≲ 1.18` では立方評価より鋭い） |
 | `involuteAngleShift_monotoneOn` | 同上 | `φ` は `[0, ∞)` で単調増加（`φ'(t) = t²/(1+t²)`） |
 | `toothTipNotPointed_of_septic_lt` | 同上 | 7 次評価による十分条件 |
+| `arctan_le_quintic` / `quintic_le_involuteAngleShift` | 同上 | `φ(t) ≥ t³/3 − t⁵/5`（尖ることを示す側） |
+| `arctan_le_tangent_at_one` | `Geometry/TrigBounds.lean` | `arctan t ≤ π/4 + (t−1)/2`（`t = 1` での接線、凹性による） |
+| `involuteAngleShift_ge_tangent` | `Geometry/ToothTip.lean` | `φ(t) ≥ (t+1)/2 − π/4`。`t ≈ 1` で交代級数よりはるかに鋭い |
 | `involuteAngleShift_sub_le` | 同上 | `φ(b) − φ(a) ≤ (b−a)·b²/(1+b²)`（平均値の定理の形） |
 | `toothTipNotPointed_of_increment_lt` | 同上 | より鋭い十分条件（歯数が大きい側でも有効） |
 | `toothTipNotPointed_gear20` / `_gear40` | `Theorems/ToothTipMesh.lean` | **具体例の歯先は尖らない** |
@@ -655,6 +658,9 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `le_toothHalfAngle_of_bounds` | `π ≥ P`, `sin α ≥ S`, `cos α ≤ C`, `α ≤ A`、転位項の下界から半歯角 `ψ` の下界 |
 | `toothTipNotPointed_of_bounds` | `t_max ≤ T`, `B ≤ ψ`, `T³/3 < B` から **歯先が尖らない** |
 | `toothTipNotPointed_of_bounds_septic` | 同、`φ` の単調性と 7 次評価で（`t_max ≲ 1.18` ではこちらが鋭い） |
+| `toothHalfAngle_le_of_bounds` | 同じ上下界から半歯角 `ψ` の**上界** |
+| `not_toothTipNotPointed_of_bounds` / `_tangent` | `B ≤ φ(T) ≤ φ(t_max)` かつ `ψ ≤ B` から **歯先が尖ることを証明**（`✘` にも根拠がつく） |
+| `profileShiftAngle_le_of_nonneg` / `_of_nonpos` | 転位項 `2x tanα/z` の上界 |
 | `le_tan_of_angle_bounds` / `le_tan_of_bounds` / `tan_le_of_bounds` | `sin`・`cos` の上下界から `tan θ` の上下界 |
 | `le_profileShiftAngle_of_nonneg` / `_of_nonpos` | 転位項 `2x tanα/z` の下界（`x` の符号で使う `tan` の界が変わる） |
 | `noUndercut_of_bounds` | `2(1 − x) ≤ z S²` から **切下げなし**（転位込み） |
@@ -664,6 +670,24 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 
 丸めが足りなければ Lean 側の `norm_num` が失敗して `⚠` になるだけで、成り立たない
 命題が `✔` になることはない。
+
+### 三角関数の多項式評価（`Geometry/TrigBounds.lean`）
+
+上下界の鋭さはそのまま「どこまでの設計を判定できるか」に効く。Mathlib にあるのは
+`1 − x²/2 ≤ cos x`、`x − x³/6 ≤ sin x`、それに `|x| ≤ 1` が要る 4 次・5 次の
+誤差評価まで。ここでは **次数を 1 つずつ上げる** 形で、`|x| ≤ 1` の制約なしの
+評価を積み上げている。
+
+| 補題 | 内容 |
+|------|------|
+| `cos_le_quartic` | `cos x ≤ 1 − x²/2 + x⁴/24`（導関数が `sin x − (x − x³/6) ≥ 0`） |
+| `sin_le_quintic` | `sin x ≤ x − x³/6 + x⁵/120`（導関数が `cos_le_quartic` の差） |
+| `cos_ge_sextic` | `cos x ≥ 1 − x²/2 + x⁴/24 − x⁶/720`（導関数が `sin_le_quintic` の差） |
+| `arctan_le_tangent_at_one` | `arctan t ≤ π/4 + (t−1)/2`（`[0,∞)` での凹性） |
+
+`α = 20°` ならこれで `cos α ∈ [0.939691, 0.939700]`（真値 0.9396926）、
+`tan α ∈ [0.363909, 0.363974]`（真値 0.3639702）まで詰まる。おかげで
+「歯先が尖る」側（`✘`）も、`α = 40°`, `z = 17` のような境界例で証明できる。
 
 ## 具体例
 

@@ -458,7 +458,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 1. [x] **干渉判定の強化** — 領域（点集合）の分離へ（`Region.lean`, `OutlineBounds.lean`）
 2. [x] **公差モデルの拡張** — Hausdorff 距離（`Hausdorff.lean`）。ピッチ円上の実測歯厚は下記の残課題
 3. [x] **剛体運動の統合** — `SE(2)` 回転の微分から角速度比を導出（`Kinematics.lean`）
-4. [x] **歯切り量** — 転位量の和が 0 の範囲で対応（`profileShift`, `ProfileShiftMesh.lean`）
+4. [x] **歯切り量** — 高さ転位（和 0）と角度転位（和 > 0）の両方に対応（`profileShift`, `ProfileShiftMesh.lean`, `AngleShiftMesh.lean`）。半歯角も転位項 `2x tanα/z` 込み
 5. [x] **任意歯数の一般定理** — `mkStandard` セクション（`StandardGearMesh.lean`）
 6. [x] **閉曲線歯廓の連続性** — `ClosedToothHypotheses.of_standard` により一般の標準歯で導出
 
@@ -469,7 +469,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 | 歯元の切下げ・トロコイド干渉 | 決着（削り取りの証明を含む）。`UndercutRemoval.lean` で、工具フランク線からの符号付き距離 `σ = r_b(sin δ − t cos δ + t')` を導き、`t' ≥ 0`（基円の接点より手前で切っている間）なら `σ ≥ 0`（削られない）、`t' < 0`（基円の接点を越えて切る＝切下げ）なら `σ < 0` となる歯面点が存在する（削られる）ことを証明した。`RackGeneration.lean` でラック創成をモデル化し、**削られる歯面が involute であること（創成定理）** を証明したうえで、切下げ限界 `z ≥ 2(1-x)/sin²α`、歯元トロコイドが歯底円の外側にあること、フォーム円半径を導いた。`FilletInterference.lean` で接触区間と結び付け、干渉がなければ接触が常にフォーム円の外側で起こることを示した。`α = 20°` の限界歯数が `17 < 2/sin²α < 18` であることも証明済み（`z ≥ 17` は実用上の限界） |
 | 歯面どうしの接触判定 | `ContactInterval.lean` で決着。作用線上の点と両中心の距離を三平方の定理で閉じた式にし、フランクが覆う区間が「作用線のうち歯先円の内側の部分」そのものであること（`flankRange₁_eq_setOf` / `flankRange_inter_eq_setOf`）、区間の上端が歯廓の歯先 `u = 1`、下端が基円端 `u = 1/5` に対応すること（`contactPoint_tip` / `contactPoint_base`）を証明した。区間モデル `contactInterval` も幾何の区間の平行移動として導出済み（`contactInterval_eq_image`） |
 | 実測歯厚 | 決着。`MeasuredToothThickness.lean` で、円周上の点を基準角から `π` 以内の極形式で表せることを示し、ノミナル歯廓のピッチ円交点から距離 `L` 以内にある実交点について `\|実測歯厚 - 公称歯厚\| ≤ π L`、設計歯厚との差が `(2 + π) L` 以内であることを証明した（`measuredToothThickness_within_tolerance` / `_within_totalBudget`） |
-| 歯先の尖り | 決着。`ToothTip.lean` で歯先の半歯角 `ψ_a` を定義し、判定式 `inv α_a - inv α < π/(2z)` と十分条件 `t_max³/3 < ψ` を与え、具体例で確認した。`φ` の増分の平均値評価による鋭い十分条件 `(t_max - tan α)·t_max²/(1+t_max²) < π/(2z)` も用意した（`toothTipNotPointed_of_increment_lt`）。残るのは、これを使って `z ≥ 17`・実用圧力角の範囲すべてをカバーする一般定理にすること（`t_max` を歯数でパラメータ的に下から抑える必要がある） |
+| 歯先の尖り | 決着。`ToothTip.lean` で歯先の半歯角 `ψ_a` を定義し、判定式 `inv α_a - inv α < π/(2z) + 2x tanα/z` と十分条件 `t_max³/3 < ψ`、7 次評価による鋭い版、`φ` の増分の平均値評価による版を用意した。**「`z ≥ 17` と実用圧力角すべて」という一般定理は成り立たない**（`z = 17`, `α = 40°` では実際に尖る）ので、代わりに `Theorems/NumericBridge.lean` の橋渡し補題でパラメータごとに判定する形にした。尖る側（`¬ ToothTipNotPointed`）も `not_toothTipNotPointed_of_bounds` / `_tangent` で証明できる |
 | 歯元形状（トロコイド） | 決着。`Fillet.lean` で歯元トロコイド弧を定義し、工具コーナーが接触点に来る瞬間（`φ_c = h/(r_b sin α)`）に involute とフォーム点で出会うことを証明。`ClosedToothFillet.lean` でそれを歯元に据えた閉曲線歯廓 `closedToothFilletCurve` を定義し、閉性・C⁰ 連続・半径範囲 `r_p - h ≤ ‖γ s‖ ≤ r_a` を証明した（元の `closedToothCurve` も近似版として残してある） |
 | 3D 化 | 第一歩として `Extrusion/` を追加。押し出し立体の非干渉が断面の非干渉と同値であること、はすば歯車でもねじれ角によらず非干渉であること、重なりかみあい率で接触が途切れないことを証明した。押し出し曲面の Hausdorff 公差（`Hausdorff3D.lean`）も 2D から持ち上げた。はすばの接触線も `ContactLine.lean` で扱った（接触位置が高さの 1 次関数、傾きは `tan β_b = cos α tan β`）。歯面を 3D 曲面として直接扱う定式化（`HelicalSurface.lean`）も済み: 接ベクトルを微分で与え、法線 `(R(k z) n_inv(t), -k r_b)` が両接ベクトルと直交すること、接触線上で固定座標系の法線が同一ベクトルになること（3D の共役作用）を証明した |
 
