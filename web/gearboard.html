@@ -377,7 +377,8 @@ function gear(m, z, alpha, x, dy) {
   const ra = rp + m * (1 + x - dy);            // addendumRadius
   const rd = rp - m * (1.25 - x);              // dedendumRadius
   const tMax = Math.sqrt(Math.max((ra / rb) ** 2 - 1, 0));   // involuteTMax
-  const psi = PI / (2 * z) + inv(alpha);       // toothHalfAngle
+  const psiShift = 2 * x * Math.tan(alpha) / z;                // profileShiftAngle
+  const psi = PI / (2 * z) + psiShift + inv(alpha);            // toothHalfAngle
   const h = m * (1.25 - x);                    // rackTipDepth
   const phiMin = h * Math.tan(alpha) / rp;     // filletMinRollAngle
   const phiC = h / (rb * Math.sin(alpha));     // cornerContactRollAngle
@@ -385,7 +386,8 @@ function gear(m, z, alpha, x, dy) {
   const cut = m * (1 - x);                     // rackCutDepth
   const formPos = rp * Math.sin(alpha) - cut / Math.sin(alpha);
   return {
-    m, z, alpha, x, dy, rp, rb, ra, rd, tMax, psi, h, phiMin, phiC, tForm, cut, formPos,
+    m, z, alpha, x, dy, rp, rb, ra, rd, tMax, psi, psiShift, h, phiMin, phiC, tForm, cut, formPos,
+    pitchThickness: m * (PI / 2 + 2 * x * Math.tan(alpha)),     // pitchToothThickness
     formRadius: Math.hypot(rb, formPos),
     tipHalf: psi - phi(tMax),                                   // tipHalfAngle
     basePitch: PI * m * Math.cos(alpha),                        // basePitch
@@ -594,6 +596,7 @@ function render() {
     [`歯底円 r_d${n}`, f(g.rd, 3) + " mm", "", ""],
     [`フォーム円${n}`, f(g.formRadius, 3) + " mm", g.formRadius >= g.rb ? "基円の外" : "内側", g.formRadius >= g.rb ? "ok" : "warn"],
     [`切下げ限界歯数${n}`, f(g.undercutLimit, 3), g.z >= g.undercutLimit ? `z=${g.z} OK` : `z=${g.z} 切下げ`, g.z >= g.undercutLimit ? "ok" : "bad"],
+    [`ピッチ円歯厚${n}`, f(g.pitchThickness, 3) + " mm", g.x === 0 ? "標準 πm/2" : "m(π/2+2x tanα)", ""],
     [`歯先歯厚${n}`, f(2 * g.ra * g.tipHalf, 3) + " mm", g.tipHalf > 0 ? "尖らない" : "尖る", g.tipHalf > 0 ? "ok" : "bad"],
   ];
   document.querySelector("#diag-gear tbody").innerHTML =

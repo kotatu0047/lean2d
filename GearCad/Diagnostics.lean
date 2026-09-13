@@ -53,8 +53,10 @@ def gearReport (g : GearSpec) : String :=
 
 /-- ペアの診断。 -/
 def pairReport (p : PairSpec) : String :=
-  let noFillet1 := formPos p.gear1 ≤ max 0.0 (p.a * p.gear1.alpha.sin - p.gear2.approachLength)
-  let noFillet2 := formPos p.gear2 ≤ max 0.0 (p.a * p.gear1.alpha.sin - p.gear1.approachLength)
+  -- 作用線上で相手の歯先が届く位置がフォーム点より外側なら、歯元に当たらない
+  let s := p.a * p.workingPressureAngle.sin
+  let noFillet1 := formPos p.gear1 ≤ max 0.0 (s - p.gear2.approachLength)
+  let noFillet2 := formPos p.gear2 ≤ max 0.0 (s - p.gear1.approachLength)
   String.intercalate "\n"
     [ "[gear 1]", gearReport p.gear1
     , "[gear 2]", gearReport p.gear2
