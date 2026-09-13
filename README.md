@@ -25,6 +25,7 @@
 | ラック創成 | **創成定理（削られる歯面は involute）**、切下げ限界 `z ≥ 2(1−x)/sin²α`、トロコイド歯元曲線、トロコイド干渉 |
 | ラックとピニオン | ラック相手の頂隙・かみあい長さ・かみあい率 |
 | 内歯車 | 中心距離が半径の差、頂隙 `0.25 m`、領域レベルの非干渉 |
+| 遊星歯車 | 同心条件 `z_r = z_s + 2 z_p`、隣接条件、等配条件、Willis の式 |
 | 3D 化（第一歩） | 押し出し立体、平歯車の 3D 非干渉＝2D 非干渉、**はすば歯車の非干渉と重なりかみあい率** |
 
 設計仕様・ロードマップの詳細は [gear_mesh_2d_prototype.md](gear_mesh_2d_prototype.md) を参照。
@@ -39,7 +40,7 @@ GearMesh2D/
 ├── Tolerance/      -- within_tolerance、Hausdorff 公差、実測歯厚、バックラッシュ、
 │                      クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、歯元干渉、
-│                      ラック・内歯車とのかみ合い、伝達比、運動学
+│                      ラック・内歯車・遊星歯車、伝達比、運動学
 ├── Extrusion/      -- 3D 押し出し、平歯車の立体、はすば歯車、重なりかみあい率、
 │                      押し出し曲面の Hausdorff 公差
 └── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理
@@ -227,6 +228,19 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `tipEnvelope_disjoint_internalRootRegion` | 同上 | ピニオンの歯頂包絡は内歯車の芯に届かない |
 | `rootCore_disjoint_internalTipRegion` | 同上 | 内歯車の材料はピニオンの芯に届かない |
 | `internalMeshes_gear20_gear40` | `Theorems/InternalGearMesh.lean` | 具体例（中心距離 20 mm、頂隙 0.5 mm） |
+
+### 遊星歯車機構
+
+外歯（サン↔プラネット）と内歯（プラネット↔リング）の両方を使う機構。
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `concentricCondition_iff` | `Meshing/Planetary.lean` | **同心条件 ⟺ `z_r = z_s + 2 z_p`** |
+| `dist_planetCenter_succ` | 同上 | 隣り合うプラネットの中心間距離は `2 a sin(π/N)` |
+| `planet_tipEnvelope_disjoint` | 同上 | 隣接条件が成り立てば隣のプラネットと交わらない |
+| `willisRelation_of_relative` | 同上 | **Willis の式 `z_s ω_s + z_r ω_r = (z_s + z_r) ω_c`** をキャリヤ基準のかみ合いから導出 |
+| `speedRatio_of_ring_fixed` | 同上 | リング固定なら `ω_s/ω_c = 1 + z_r/z_s` |
+| `speedRatio_planetary` | `Theorems/PlanetaryMesh.lean` | 具体例（サン 20・プラネット 20×4・リング 60、減速比 4） |
 
 ### 3D への押し出しとはすば歯車
 

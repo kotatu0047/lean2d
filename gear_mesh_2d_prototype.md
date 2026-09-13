@@ -204,6 +204,7 @@ lean2d/
 │   │   ├── FilletInterference.lean -- トロコイド干渉（フォーム円と接触区間）
 │   │   ├── RackMesh.lean          -- ラックとピニオンのかみ合い
 │   │   ├── InternalMesh.lean      -- 内歯車とのかみ合い
+│   │   ├── Planetary.lean         -- 遊星歯車（同心・隣接・等配条件、Willis）
 │   │   ├── ContactRatio.lean      -- かみあい率、接触の連続性
 │   │   ├── Transmission.lean      -- angularVelocityRatio（Phase 3）
 │   │   └── Kinematics.lean        -- SE(2) 運動学、rollingContact からの伝達比導出
@@ -218,6 +219,7 @@ lean2d/
 │       ├── UndercutMesh.lean      -- 切下げ・歯元干渉の具体例、20° の限界歯数
 │       ├── RackPinionMesh.lean    -- ラックとピニオンの具体例
 │       ├── InternalGearMesh.lean  -- 内歯車の具体例
+│       ├── PlanetaryMesh.lean     -- 遊星歯車の具体例
 │       ├── ExtrusionMesh.lean     -- 3D 立体・はすばの具体例
 │       ├── Summary.lean           -- 主定理のまとめ（一般形と具体例）
 │       ├── StandardGearMesh.lean  -- 任意歯数の一般定理、mkStandard セクション
