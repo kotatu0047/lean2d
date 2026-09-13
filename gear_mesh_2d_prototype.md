@@ -199,7 +199,8 @@ lean2d/
 │   │   ├── Helical.lean           -- はすば立体、ねじっても非干渉
 │   │   ├── HelicalContact.lean    -- 重なりかみあい率、総かみあい率
 │   │   ├── Hausdorff3D.lean       -- 押し出し曲面の Hausdorff 公差
-│   │   └── ContactLine.lean       -- はすばの接触線、基礎円筒のねじれ角
+│   │   ├── ContactLine.lean       -- はすばの接触線、基礎円筒のねじれ角
+│   │   └── HelicalSurface.lean    -- 3D 歯面（接ベクトル・法線・共役作用）
 │   ├── Meshing/
 │   │   ├── CenterDistance.lean
 │   │   ├── Interference.lean      -- radialGap、L_max、旧 noTipInterference
@@ -469,7 +470,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 | 歯面どうしの接触判定 | `ContactInterval.lean` で決着。作用線上の点と両中心の距離を三平方の定理で閉じた式にし、フランクが覆う区間が「作用線のうち歯先円の内側の部分」そのものであること（`flankRange₁_eq_setOf` / `flankRange_inter_eq_setOf`）、区間の上端が歯廓の歯先 `u = 1`、下端が基円端 `u = 1/5` に対応すること（`contactPoint_tip` / `contactPoint_base`）を証明した。区間モデル `contactInterval` も幾何の区間の平行移動として導出済み（`contactInterval_eq_image`）。残るのは歯面どうしの **干渉**（歯元での切下げ・トロコイド干渉）の判定 |
 | 実測歯厚 | 決着。`MeasuredToothThickness.lean` で、円周上の点を基準角から `π` 以内の極形式で表せることを示し、ノミナル歯廓のピッチ円交点から距離 `L` 以内にある実交点について `\|実測歯厚 - 公称歯厚\| ≤ π L`、設計歯厚との差が `(2 + π) L` 以内であることを証明した（`measuredToothThickness_within_tolerance` / `_within_totalBudget`） |
 | 歯先の尖り | 決着。`ToothTip.lean` で歯先の半歯角 `ψ_a` を定義し、判定式 `inv α_a - inv α < π/(2z)` と十分条件 `t_max³/3 < ψ` を与え、具体例で確認した。`φ` の増分の平均値評価による鋭い十分条件 `(t_max - tan α)·t_max²/(1+t_max²) < π/(2z)` も用意した（`toothTipNotPointed_of_increment_lt`）。残るのは、これを使って `z ≥ 17`・実用圧力角の範囲すべてをカバーする一般定理にすること（`t_max` を歯数でパラメータ的に下から抑える必要がある） |
-| 3D 化 | 第一歩として `Extrusion/` を追加。押し出し立体の非干渉が断面の非干渉と同値であること、はすば歯車でもねじれ角によらず非干渉であること、重なりかみあい率で接触が途切れないことを証明した。押し出し曲面の Hausdorff 公差（`Hausdorff3D.lean`）も 2D から持ち上げた。はすばの接触線も `ContactLine.lean` で扱った（接触位置が高さの 1 次関数、傾きは `tan β_b = cos α tan β`）。残るのは、歯面を 3D 曲面として直接扱う定式化（法線・共役作用の 3D 版） |
+| 3D 化 | 第一歩として `Extrusion/` を追加。押し出し立体の非干渉が断面の非干渉と同値であること、はすば歯車でもねじれ角によらず非干渉であること、重なりかみあい率で接触が途切れないことを証明した。押し出し曲面の Hausdorff 公差（`Hausdorff3D.lean`）も 2D から持ち上げた。はすばの接触線も `ContactLine.lean` で扱った（接触位置が高さの 1 次関数、傾きは `tan β_b = cos α tan β`）。歯面を 3D 曲面として直接扱う定式化（`HelicalSurface.lean`）も済み: 接ベクトルを微分で与え、法線 `(R(k z) n_inv(t), -k r_b)` が両接ベクトルと直交すること、接触線上で固定座標系の法線が同一ベクトルになること（3D の共役作用）を証明した |
 
 ## 次のアクション（完了済み）
 

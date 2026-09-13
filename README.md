@@ -32,6 +32,7 @@ involute 歯車の噛み合いを Lean 4 で形式化するライブラリ。
 | 内歯車 | 中心距離が半径の差、頂隙 `0.25 m`、領域レベルの非干渉 |
 | 遊星歯車 | 同心条件 `z_r = z_s + 2 z_p`、隣接条件、等配条件、Willis の式 |
 | 3D 化（第一歩） | 押し出し立体、平歯車の 3D 非干渉＝2D 非干渉、**はすば歯車の非干渉と重なりかみあい率** |
+| 3D 歯面 | **歯面を 2 変数の曲面として定義し、接ベクトル・法線を微分から導出。3D の共役作用** |
 
 設計仕様・ロードマップの詳細は [gear_mesh_2d_prototype.md](gear_mesh_2d_prototype.md) を参照。
 
@@ -48,7 +49,7 @@ GearMesh2D/
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、歯元干渉、
 │                      ラック・内歯車・遊星歯車、伝達比、運動学
 ├── Extrusion/      -- 3D 押し出し、平歯車の立体、はすば歯車、重なりかみあい率、
-│                      押し出し曲面の Hausdorff 公差
+│                      押し出し曲面の Hausdorff 公差、3D 歯面（法線・共役作用）
 └── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理
 
 GearMesh2DTest/     -- sorry 不在のビルド時検査
@@ -301,6 +302,23 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `hausdorffDist_surface_le` | `Extrusion/Hausdorff3D.lean` | **押し出し曲面の Hausdorff 距離は 2D の公差以下** |
 | `within_tolerance_hausdorffDist_surface_le` | 同上 | 公差 `L` の歯車は歯面（3D 曲面）としても `L` 以内 |
 | `exists_contact_gear20_helical` | `Theorems/ExtrusionMesh.lean` | 具体例（`ε_α ≈ 1.56`, `ε_β ≈ 1.27`） |
+
+### 3D の歯面（曲面としての定式化）
+
+はすば歯面を `S(t, z) = (R(k z) γ(t), z)` と 2 変数の曲面として定義し、
+接ベクトルと法線を微分から求める。
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `hasDerivAt_helicalFlankSurface_t_zero` ほか | `Extrusion/HelicalSurface.lean` | `∂S/∂t = (R(k z) γ'(t), 0)`（3 成分） |
+| `hasDerivAt_helicalFlankSurface_z_zero` ほか | 同上 | `∂S/∂z = (k · R(k z) γ(t)^⊥, 1)`（3 成分） |
+| `inner_helicalFlankNormal_tangentT` / `_tangentZ` | 同上 | **法線 `n = (R(k z) n_inv(t), −k r_b)` は両接ベクトルと直交** |
+| `inner_involuteNormalDir_perp_involutePoint` | 同上 | `⟪n_inv(t), γ(t)^⊥⟫ = r_b`（軸方向成分が `−k r_b` になる理由） |
+| `norm_helicalFlankNormal` | 同上 | 法線の大きさは `√(1 + (k r_b)²)` |
+| `helicalFlankNormal_axial` | 同上 | 軸方向成分は `−cos α tan β = −tan β_b` |
+| `helicalFlankNormal_zero_rate` | 同上 | 平歯車では法線＝横断面の involute 法線（作用線の方向） |
+| `rotate3D_helicalFlankNormal_eq` | 同上 | **3D の共役作用: 接触線上では固定座標系の法線が同一ベクトル**（作用平面が固定平面） |
+| `rotate3D_helicalFlankNormal_lineOfAction` | 同上 | 接触時の法線の横断面成分は作用線の方向そのもの |
 
 ### 弧長
 
