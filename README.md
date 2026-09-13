@@ -24,6 +24,7 @@
 | 残課題の解消 | 接触区間の端点＝歯先円と作用線の交点、実測歯厚の公差定理、歯先が尖らない条件 |
 | ラック創成 | **創成定理（削られる歯面は involute）**、切下げ限界 `z ≥ 2(1−x)/sin²α`、トロコイド歯元曲線、トロコイド干渉 |
 | ラックとピニオン | ラック相手の頂隙・かみあい長さ・かみあい率 |
+| 内歯車 | 中心距離が半径の差、頂隙 `0.25 m`、領域レベルの非干渉 |
 | 3D 化（第一歩） | 押し出し立体、平歯車の 3D 非干渉＝2D 非干渉、**はすば歯車の非干渉と重なりかみあい率** |
 
 設計仕様・ロードマップの詳細は [gear_mesh_2d_prototype.md](gear_mesh_2d_prototype.md) を参照。
@@ -38,7 +39,7 @@ GearMesh2D/
 ├── Tolerance/      -- within_tolerance、Hausdorff 公差、実測歯厚、バックラッシュ、
 │                      クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、歯元干渉、
-│                      ラックとのかみ合い、伝達比、運動学
+│                      ラック・内歯車とのかみ合い、伝達比、運動学
 ├── Extrusion/      -- 3D 押し出し、平歯車の立体、はすば歯車、重なりかみあい率、
 │                      押し出し曲面の Hausdorff 公差
 └── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理
@@ -212,6 +213,20 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `rackLengthOfAction` | 同上 | かみあい長さ `= √(r_a²−r_b²) − formPos` |
 | `exists_rack_contact_at_angle` | 同上 | かみあい率 `≥ 1` ならどの回転角でも接触が途切れない |
 | `one_le_rackContactRatio_gear20` | `Theorems/RackPinionMesh.lean` | 具体例のかみあい率（実際は `≈ 1.77`） |
+
+### 内歯車（インターナルギヤ）
+
+内歯車では歯が内側を向くので、歯先円が歯底円より小さく、中心距離は半径の
+**差** になる。
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `internalCenterDistance_eq_sub_pitchRadius` | `Meshing/InternalMesh.lean` | 中心距離 `a = r_p2 − r_p1 = m(z₂−z₁)/2` |
+| `internalRadialGap_standard` / `'_standard` | 同上 | **内歯ペアでも頂隙は両方向とも `0.25 m`** |
+| `internalMeshes_standard` | 同上 | 標準の内歯ペアは標準中心距離でかみ合う |
+| `tipEnvelope_disjoint_internalRootRegion` | 同上 | ピニオンの歯頂包絡は内歯車の芯に届かない |
+| `rootCore_disjoint_internalTipRegion` | 同上 | 内歯車の材料はピニオンの芯に届かない |
+| `internalMeshes_gear20_gear40` | `Theorems/InternalGearMesh.lean` | 具体例（中心距離 20 mm、頂隙 0.5 mm） |
 
 ### 3D への押し出しとはすば歯車
 
