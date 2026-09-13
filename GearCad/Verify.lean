@@ -1,14 +1,18 @@
 import GearCad.Diagnostics
 
 /-!
-# Lean 検証ファイルの生成
+# 検証プラン（Lean で確かめる証明義務）
 
 OpenSCAD がパラメータからメッシュを作るように、`gearcad` はパラメータから
-**Lean のファイル** を作る。生成されたファイルは `GearMesh2D` の定理を使って
-「このパラメータの歯車ペアが本当にかみ合うか」を検証する。
-Lean のコンパイルが通れば、それが証明になっている。
+**Lean の証明義務** を作る。義務ごとに
 
-Float 側の計算は判定の下準備（どの定理が適用できるか、数値の下界・上界）に使い、
+* Float 側の判定と、満たすために足りないもの（`Goal.detail` / `Goal.fix`）
+* Lean 側で実際に確かめるソース（`Goal.src`）
+
+を持たせる。`gearcad verify` はこれをファイルに書き出し、`GearDsl` の `#mesh`
+コマンドは同じものをその場でエラボレートして結果を表示する。
+
+Float の計算は「どの定理が使えるか」「あと何が足りないか」の判断に使い、
 結論そのものは Lean の定理が担う。
 -/
 
@@ -30,15 +34,20 @@ structure VerifySpec where
   z1 : Nat := 20
   z2 : Nat := 40
   degrees : Float := 20.0
+  /-- 転位係数（`0` 以外では標準歯の定理が使えない）。 -/
+  x1 : Float := 0.0
+  x2 : Float := 0.0
   deriving Repr, Inhabited
 
 namespace VerifySpec
 
 def spec1 (v : VerifySpec) : GearSpec :=
-  { module := v.module, teeth := v.z1, pressureAngleDeg := v.degrees }
+  { module := v.module, teeth := v.z1, pressureAngleDeg := v.degrees, profileShift := v.x1 }
 
 def spec2 (v : VerifySpec) : GearSpec :=
-  { module := v.module, teeth := v.z2, pressureAngleDeg := v.degrees }
+  { module := v.module, teeth := v.z2, pressureAngleDeg := v.degrees, profileShift := v.x2 }
+
+def pair (v : VerifySpec) : PairSpec := { gear1 := v.spec1, gear2 := v.spec2 }
 
 /-- `π > 3.1415` から得る `α` の下界。 -/
 def alphaLo (v : VerifySpec) : Float := floorTo 6 (3.1415 * v.degrees / 180.0)
@@ -48,29 +57,53 @@ def alphaHi (v : VerifySpec) : Float := ceilTo 6 (3.1416 * v.degrees / 180.0)
 
 def alphaSqHi (v : VerifySpec) : Float := ceilTo 6 (v.alphaHi * v.alphaHi)
 
-def alphaCubeHi (v : VerifySpec) : Float :=
-  ceilTo 6 (v.alphaSqHi * v.alphaHi)
+def alphaCubeHi (v : VerifySpec) : Float := ceilTo 6 (v.alphaSqHi * v.alphaHi)
 
 /-- `sin α ≥ α - α³/6` から得る下界。 -/
 def sinLo (v : VerifySpec) : Float := floorTo 6 (v.alphaLo - v.alphaCubeHi / 6.0)
 
-/-- 閉曲線歯廓の仮定（`cos α ≥ 3/4`）が証明できるか。 -/
+def standard (v : VerifySpec) : Bool := v.x1 == 0.0 && v.x2 == 0.0
+
 def cosProvable (v : VerifySpec) : Bool := 1.0 - v.alphaHi * v.alphaHi / 2.0 ≥ 0.75
 
-/-- 切下げなしが証明できるか（`z sin²α ≥ 2`）。 -/
-def noUndercutProvable (v : VerifySpec) : Bool :=
-  v.z1.toFloat * v.sinLo * v.sinLo ≥ 2.0 && v.z2.toFloat * v.sinLo * v.sinLo ≥ 2.0
+def noUndercutProvable (v : VerifySpec) (z : Nat) : Bool := z.toFloat * v.sinLo * v.sinLo ≥ 2.0
 
-/-- 切下げが起きることが証明できるか（`z sin²α < 2`、`sin α ≤ α ≤ α_hi` から）。 -/
-def undercutProvable (v : VerifySpec) : Bool :=
-  v.z1.toFloat * v.alphaHi * v.alphaHi < 2.0
-
-def teethOk (v : VerifySpec) : Bool := v.z1 ≥ 17 ∧ v.z2 ≥ 17
+def undercutProvable (v : VerifySpec) (z : Nat) : Bool := z.toFloat * v.alphaHi * v.alphaHi < 2.0
 
 end VerifySpec
 
-/-- 検証用 Lean ファイルの本文を生成する。 -/
-def verifyFile (v : VerifySpec) : String :=
+/-- 証明義務ひとつ。 -/
+structure Goal where
+  /-- 表示名。 -/
+  label : String
+  /-- 数式での主張。 -/
+  statement : String
+  /-- Lean で確かめるソース（1 コマンド）。空なら Lean では確かめない。 -/
+  src : String
+  /-- Float 側の判定。 -/
+  ok : Bool
+  /-- 数値の内訳。 -/
+  detail : String
+  /-- 満たすために足りないもの（満たしているなら空）。 -/
+  fix : String
+  deriving Repr, Inhabited
+
+/-- 検証プラン: 前提（必ず通す）と証明義務。 -/
+structure VerifyPlan where
+  prelude : Array String
+  goals : Array Goal
+  deriving Inhabited
+
+/-- 最小転位量 `x_min = 1 - z sin²α/2`（`minProfileShift`）。 -/
+def minProfileShift (z : Nat) (alpha : Float) : Float :=
+  1.0 - z.toFloat * alpha.sin * alpha.sin / 2.0
+
+/-- 生成した各コマンドに付ける `open`（単体でエラボレートできるようにする）。 -/
+def withOpens (src : String) : String :=
+  if src.isEmpty then src else "open GearMesh2D GearMesh2D.GearProfile in\n" ++ src
+
+/-- パラメータから検証プランを組み立てる。 -/
+def plan (v : VerifySpec) : VerifyPlan :=
   let m := fmt6 v.module
   let d := fmt6 v.degrees
   let z1 := toString v.z1
@@ -80,21 +113,140 @@ def verifyFile (v : VerifySpec) : String :=
   let a2 := fmt6 v.alphaSqHi
   let a3 := fmt6 v.alphaCubeHi
   let slo := fmt6 v.sinLo
-  let p : PairSpec := { gear1 := v.spec1, gear2 := v.spec2 }
-  let header :=
+  let g1 := v.spec1
+  let g2 := v.spec2
+  let p := v.pair
+  let alpha := g1.alpha
+  let prelude : Array String := #[
+s!"noncomputable def α : ℝ := Real.pi * {d} / 180",
+s!"theorem hm : (0 : ℝ) < {m} := by norm_num",
+s!"theorem hz₁ : 0 < {z1} := by norm_num",
+s!"theorem hz₂ : 0 < {z2} := by norm_num",
+s!"theorem hα : 0 < α := by unfold α; linarith [Real.pi_pos]",
+s!"theorem hα' : α < Real.pi / 2 := by unfold α; linarith [Real.pi_pos]",
+s!"noncomputable def g₁ : GearProfile := mkStandard {m} {z1} α hm hz₁ hα hα'",
+s!"noncomputable def g₂ : GearProfile := mkStandard {m} {z2} α hm hz₂ hα hα'",
+s!"theorem hα_lo : ({alo} : ℝ) ≤ α := by unfold α; linarith [Real.pi_gt_d4]",
+s!"theorem hα_hi : α ≤ ({ahi} : ℝ) := by unfold α; linarith [Real.pi_lt_d4]",
+s!"theorem hsin : ({slo} : ℝ) ≤ Real.sin α := by
+  have h := Real.sin_ge_sub_cube (x := α) hα.le
+  have h2 : α ^ 2 ≤ ({a2} : ℝ) := by nlinarith [hα.le, hα_hi]
+  have h3 : α ^ 3 ≤ ({a3} : ℝ) := by nlinarith [h2, hα.le, hα_hi]
+  linarith [hα_lo]"]
+  -- 標準設計（z ≥ 17）
+  let teethGoal (z : Nat) (n : String) : Goal :=
+    { label := s!"切下げ限界の歯数（歯車 {n}）"
+      statement := s!"17 ≤ z{n}"
+      src := ""
+      ok := z ≥ 17
+      detail := s!"z{n} = {z}"
+      fix := if z ≥ 17 then "" else s!"z{n} を 17 以上にする（標準設計の前提）" }
+  let meshGoals : Array Goal :=
+    if v.standard && v.z1 ≥ 17 && v.z2 ≥ 17 then #[
+      { label := "かみ合い", statement := "Meshes g₁ g₂ a₀"
+        src := s!"theorem verified_meshes : Meshes g₁ g₂ (standardCenterDistance g₁ g₂) :=
+  nominal_meshes_mkStandard hm hα hα' hz₁ hz₂ (by norm_num) (by norm_num)"
+        ok := true, detail := s!"頂隙 {fmt6 p.radialGap} / {fmt6 p.radialGap'} mm", fix := "" },
+      { label := "臨界公差", statement := "L_max = m/4"
+        src := s!"theorem verified_L_max : L_max g₁ g₂ = {m} / 4 :=
+  L_max_mkStandard hm hα hα' hz₁ hz₂"
+        ok := true, detail := s!"L_max = {fmt6 p.lMax} mm", fix := "" },
+      { label := "伝達比", statement := "correctTransmission g₁ g₂ a₀"
+        src := s!"theorem verified_transmission :
+    correctTransmission g₁ g₂ (standardCenterDistance g₁ g₂) :=
+  correctTransmission_mkStandard hm hα hα' hz₁ hz₂ (by norm_num) (by norm_num)"
+        ok := true, detail := s!"{fmt6 (g2.z / g1.z)} : 1", fix := "" }]
+    else #[]
+  let cosGoal : Array Goal :=
+    if v.cosProvable then #[
+      { label := "実用圧力角", statement := "3/4 ≤ cos α"
+        src := "theorem verified_cos : (3 : ℝ) / 4 ≤ Real.cos α := by
+  have h := Real.one_sub_sq_div_two_le_cos (x := α)
+  nlinarith [hα_hi, hα.le]"
+        ok := true, detail := s!"cos α = {fmt6 alpha.cos}", fix := "" }]
+    else #[
+      { label := "実用圧力角", statement := "3/4 ≤ cos α"
+        src := "", ok := false
+        detail := s!"α = {d}°, cos α = {fmt6 alpha.cos}"
+        fix := "α を 40° 以下にする（閉曲線歯廓の前提）" }]
+  let closedGoal (z : Nat) (n : String) : Array Goal :=
+    if v.cosProvable && z ≥ 17 then #[
+      { label := s!"閉曲線歯廓（歯車 {n}）", statement := s!"ClosedToothHypotheses g{n}"
+        src := s!"theorem verified_closedTooth{n} : ClosedToothHypotheses g{n} :=
+  closedToothHypotheses_mkStandard hm hα hα' hz{n} (by norm_num) verified_cos"
+        ok := true, detail := "", fix := "" }]
+    else #[]
+  let undercutGoal (z : Nat) (n : String) (g : GearSpec) : Goal :=
+    let lim := g.undercutTeethLimit
+    let xmin := minProfileShift z alpha
+    if v.noUndercutProvable z && v.standard then
+      { label := s!"切下げなし（歯車 {n}）", statement := s!"2 ≤ z{n} sin²α"
+        src := s!"theorem verified_noUndercut{n} : NoUndercut g{n} :=
+  noUndercut_mkStandard hm hα hα' hz{n}
+    (by push_cast; nlinarith [hsin, sq_nonneg (Real.sin α - ({slo} : ℝ))])"
+        ok := true, detail := s!"z{n} = {z} ≥ 限界 {fmt6 lim}", fix := "" }
+    else if v.undercutProvable z then
+      { label := s!"切下げなし（歯車 {n}）", statement := s!"2 ≤ z{n} sin²α"
+        src := s!"theorem verified_undercut{n} : ((({z} : ℕ) : ℝ)) * Real.sin α ^ 2 < 2 := by
+  have h0 : 0 ≤ Real.sin α :=
+    Real.sin_nonneg_of_nonneg_of_le_pi hα.le (by linarith [Real.pi_pos, hα'])
+  have hle : Real.sin α ≤ ({ahi} : ℝ) := le_trans (Real.sin_le hα.le) hα_hi
+  push_cast
+  nlinarith [hle, h0]"
+        ok := false
+        detail := s!"z{n} = {z} < 限界 {fmt6 lim}（切下げが起きることを証明）"
+        fix := s!"z{n} ≥ {toString (lim.ceil.toUInt32.toNat)} にするか、転位 x{n} ≥ {fmt6 xmin}" }
+    else
+      { label := s!"切下げなし（歯車 {n}）", statement := s!"2 ≤ z{n} sin²α"
+        src := "", ok := z.toFloat ≥ lim
+        detail := s!"z{n} = {z}, 限界 {fmt6 lim}（π の粗い評価では判定できず）"
+        fix := if z.toFloat ≥ lim then "" else s!"転位 x{n} ≥ {fmt6 xmin}" }
+  let tipGoal (g : GearSpec) (n : String) : Goal :=
+    { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
+      src := "", ok := g.tipHalfAngle > 0.0
+      detail := s!"歯先歯厚 {fmt6 (tipThickness g)} mm"
+      fix := if g.tipHalfAngle > 0.0 then "" else "転位を減らすか歯数を増やす" }
+  let ratioGoal : Goal :=
+    { label := "かみあい率", statement := "1 ≤ ε"
+      src := "", ok := p.contactRatio ≥ 1.0
+      detail := s!"ε = {fmt6 p.contactRatio}"
+      fix := if p.contactRatio ≥ 1.0 then "" else "歯数を増やすか圧力角を下げる" }
+  let shiftNote : Array Goal :=
+    if v.standard then #[] else #[
+      { label := "転位歯車", statement := "x₁ = x₂ = 0"
+        src := "", ok := false
+        detail := s!"x₁ = {fmt6 v.x1}, x₂ = {fmt6 v.x2}"
+        fix := "転位ペアの証明は mkStandard では扱えない（作図と数値のみ）" }]
+  { prelude := prelude.map withOpens
+    goals := (fun (gs : Array Goal) => gs.map (fun g => { g with src := withOpens g.src })) <|
+      #[teethGoal v.z1 "₁", teethGoal v.z2 "₂"] ++ shiftNote ++ meshGoals ++ cosGoal ++
+        closedGoal v.z1 "₁" ++ closedGoal v.z2 "₂" ++
+        #[undercutGoal v.z1 "₁" g1, undercutGoal v.z2 "₂" g2,
+          tipGoal g1 "₁", tipGoal g2 "₂", ratioGoal] }
+
+/-- 検証用 Lean ファイルを生成する。 -/
+def verifyFile (v : VerifySpec) : String :=
+  let pl := plan v
+  let body := (pl.prelude.map (· ++ "\n\n")).foldl (· ++ ·) "" ++
+    (pl.goals.filterMap (fun g =>
+      if g.src.isEmpty then none
+      else some s!"/-- {g.label}: `{g.statement}` -/\n{g.src}\n\n")).foldl (· ++ ·) ""
+  let notes := (pl.goals.filterMap (fun g =>
+      if g.ok && g.fix.isEmpty then none
+      else some s!"-- {if g.ok then "・" else "⚠"} {g.label}: {g.detail}{if g.fix.isEmpty then "" else s!" → {g.fix}"}\n")).foldl (· ++ ·) ""
 s!"import GearMesh2D
 
 /-!
 # gearcad verify が生成した検証ファイル
 
-パラメータ: `m = {m}`, `z₁ = {z1}`, `z₂ = {z2}`, `α = {d}°`
+パラメータ: `m = {fmt6 v.module}`, `z₁ = {v.z1}`, `z₂ = {v.z2}`, `α = {fmt6 v.degrees}°`
 
 `GearMesh2D` の定理で、このパラメータの歯車ペアが本当にかみ合うことを検証する。
 このファイルがコンパイルできること自体が証明になっている。
 
 Float 側の計算値（参考、証明ではない）:
 ```
-{pairReport p}
+{pairReport v.pair}
 ```
 -/
 
@@ -102,120 +254,8 @@ namespace GearCadVerified
 
 open GearMesh2D GearProfile
 
-/-- 圧力角 `{d}°`。 -/
-noncomputable def α : ℝ := Real.pi * {d} / 180
-
-theorem hm : (0 : ℝ) < {m} := by norm_num
-theorem hz₁ : 0 < {z1} := by norm_num
-theorem hz₂ : 0 < {z2} := by norm_num
-theorem hα : 0 < α := by unfold α; linarith [Real.pi_pos]
-theorem hα' : α < Real.pi / 2 := by unfold α; linarith [Real.pi_pos]
-
-/-- 歯車 1（`z = {z1}`）。 -/
-noncomputable def g₁ : GearProfile := mkStandard {m} {z1} α hm hz₁ hα hα'
-
-/-- 歯車 2（`z = {z2}`）。 -/
-noncomputable def g₂ : GearProfile := mkStandard {m} {z2} α hm hz₂ hα hα'
-
-/-! ## 圧力角の数値評価（`3.1415 < π < 3.1416`） -/
-
-theorem hα_lo : ({alo} : ℝ) ≤ α := by unfold α; linarith [Real.pi_gt_d4]
-theorem hα_hi : α ≤ ({ahi} : ℝ) := by unfold α; linarith [Real.pi_lt_d4]
+{body}{notes}
+end GearCadVerified
 "
-  let meshPart :=
-    if v.teethOk then
-s!"
-/-! ## かみ合い -/
-
-/-- **標準中心距離でかみ合う。** -/
-theorem verified_meshes : Meshes g₁ g₂ (standardCenterDistance g₁ g₂) :=
-  nominal_meshes_mkStandard hm hα hα' hz₁ hz₂ (by norm_num) (by norm_num)
-
-/-- **臨界公差は `m/4`。** -/
-theorem verified_L_max : L_max g₁ g₂ = {m} / 4 :=
-  L_max_mkStandard hm hα hα' hz₁ hz₂
-
-/-- **設計どおりの伝達比でかみ合う。** -/
-theorem verified_transmission :
-    correctTransmission g₁ g₂ (standardCenterDistance g₁ g₂) :=
-  correctTransmission_mkStandard hm hα hα' hz₁ hz₂ (by norm_num) (by norm_num)
-"
-    else
-s!"
--- ⚠ z₁ = {z1}, z₂ = {z2}: `standard_design` は `z ≥ 17` を要求するので、
---   かみ合い・臨界公差・伝達比の定理は適用できない。
-"
-  let closedTooth1 :=
-    if v.z1 ≥ 17 then
-s!"
-/-- **閉曲線歯廓の仮定が成り立つ（歯車 1）。** -/
-theorem verified_closedTooth₁ : ClosedToothHypotheses g₁ :=
-  closedToothHypotheses_mkStandard hm hα hα' hz₁ (by norm_num) verified_cos
-"
-    else s!"
--- ⚠ z₁ = {z1} < 17 なので閉曲線歯廓の仮定は自動導出できない。
-"
-  let closedTooth2 :=
-    if v.z2 ≥ 17 then
-s!"
-/-- **閉曲線歯廓の仮定が成り立つ（歯車 2）。** -/
-theorem verified_closedTooth₂ : ClosedToothHypotheses g₂ :=
-  closedToothHypotheses_mkStandard hm hα hα' hz₂ (by norm_num) verified_cos
-"
-    else s!"
--- ⚠ z₂ = {z2} < 17 なので閉曲線歯廓の仮定は自動導出できない。
-"
-  let cosPart :=
-    if v.cosProvable then
-s!"
-/-! ## 閉曲線歯廓 -/
-
-theorem verified_cos : (3 : ℝ) / 4 ≤ Real.cos α := by
-  have h := Real.one_sub_sq_div_two_le_cos (x := α)
-  nlinarith [hα_hi, hα.le]
-" ++ closedTooth1 ++ closedTooth2
-    else
-s!"
--- ⚠ α = {d}° では `cos α ≥ 3/4` を `1 - α²/2 ≤ cos α` からは示せない
---   （閉曲線歯廓の仮定は別途評価が要る）。
-"
-  let undercutPart :=
-    if v.noUndercutProvable then
-s!"
-/-! ## 切下げ -/
-
-theorem verified_sin : ({slo} : ℝ) ≤ Real.sin α := by
-  have h := Real.sin_ge_sub_cube (x := α) hα.le
-  have h2 : α ^ 2 ≤ ({a2} : ℝ) := by nlinarith [hα.le, hα_hi]
-  have h3 : α ^ 3 ≤ ({a3} : ℝ) := by nlinarith [h2, hα.le, hα_hi]
-  linarith [hα_lo]
-
-/-- **切下げが起きない。** -/
-theorem verified_noUndercut₁ : NoUndercut g₁ :=
-  noUndercut_mkStandard hm hα hα' hz₁
-    (by push_cast; nlinarith [verified_sin, sq_nonneg (Real.sin α - ({slo} : ℝ))])
-
-theorem verified_noUndercut₂ : NoUndercut g₂ :=
-  noUndercut_mkStandard hm hα hα' hz₂
-    (by push_cast; nlinarith [verified_sin, sq_nonneg (Real.sin α - ({slo} : ℝ))])
-"
-    else if v.undercutProvable then
-s!"
-/-! ## 切下げ -/
-
-theorem verified_sin_le : Real.sin α ≤ ({ahi} : ℝ) :=
-  le_trans (Real.sin_le hα.le) hα_hi
-
-/-- **切下げが起きる**（`z sin²α < 2`、`noUndercut_iff_teeth_ge` の否定側）。 -/
-theorem verified_undercut : ((({z1} : ℕ) : ℝ)) * Real.sin α ^ 2 < 2 := by
-  have h0 : 0 ≤ Real.sin α := Real.sin_nonneg_of_nonneg_of_le_pi hα.le (by linarith [Real.pi_pos, hα'])
-  push_cast
-  nlinarith [verified_sin_le, h0]
-"
-    else
-s!"
--- ⚠ `π` の粗い評価では切下げの有無を判定できなかった（限界歯数の近傍）。
-"
-  header ++ meshPart ++ cosPart ++ undercutPart ++ "\nend GearCadVerified\n"
 
 end GearCad

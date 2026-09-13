@@ -3,7 +3,7 @@ version = "0.1.0"
 keywords = ["math"]
 license = "Apache-2.0"
 licenseFiles = ["LICENSE"]
-defaultTargets = ["GearMesh2D", "GearMesh2DTest", "gearcad"]
+defaultTargets = ["GearMesh2D", "GearMesh2DTest", "GearDsl", "gearcad"]
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -28,3 +28,7 @@ name = "GearCad"
 [[lean_exe]]
 name = "gearcad"
 root = "Main"
+
+[[lean_lib]]
+name = "GearDsl"
+globs = ["GearDsl", "GearDsl.+"]

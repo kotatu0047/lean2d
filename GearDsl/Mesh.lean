@@ -1,0 +1,143 @@
+/-
+Copyright (c) 2026 GearMesh2D contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: GearMesh2D contributors
+-/
+import GearDsl.Basic
+import GearMesh2D
+
+/-!
+# `#mesh` — かみ合いの検証
+
+`#mesh pinion ring` は、宣言された 2 つの歯車について
+
+1. Float の計算モデルで各証明義務の成否と「足りないもの」を出し、
+2. 成立するものは `GearMesh2D` の定理でその場で証明し（エラボレートして確認）、
+
+結果を infoview に並べる。`✔` は **Lean で証明済み**、`·` は数値のみの判定、
+`✘` は不成立（何をすれば満たせるかを併記）。
+-/
+
+open Lean Elab Command GearCad
+
+namespace GearDsl
+
+/-- 1 コマンド分のソースをその場でエラボレートし、エラーがあれば文字列で返す。
+
+エラーメッセージはログに残さない（`#mesh` 自身の出力にまとめるため）。 -/
+def elabSource (src : String) : CommandElabM (Option String) := do
+  match Parser.runParserCategory (← getEnv) `command src "<gear>" with
+  | .error e => return some e
+  | .ok stx =>
+    let msgsBefore := (← get).messages
+    modify fun st => { st with messages := {} }
+    let caught ← try
+        elabCommand stx
+        pure (none : Option String)
+      catch e =>
+        pure (some (← e.toMessageData.toString))
+    let newMsgs := (← get).messages
+    modify fun st => { st with messages := msgsBefore }
+    match caught with
+    | some e => return some e
+    | none =>
+      match newMsgs.toList.filter (fun m => m.severity == .error) with
+      | [] => return none
+      | m :: _ => return some (← m.data.toString)
+
+/-- 義務ひとつの検査結果。 -/
+structure GoalResult where
+  goal : Goal
+  /-- `none` なら Lean では確かめていない（数値のみ）。 -/
+  leanOk : Option Bool
+  err : Option String
+
+/-- 前提を順に通してから、義務をひとつずつ確かめる。環境は元に戻す。 -/
+def runPlan (pl : VerifyPlan) : CommandElabM (Array GoalResult) :=
+  withoutModifyingEnv do
+    let mut preludeErr : Option String := none
+    for src in pl.prelude do
+      if preludeErr.isNone then
+        preludeErr ← elabSource src
+    let mut out : Array GoalResult := #[]
+    for g in pl.goals do
+      if g.src.isEmpty then
+        out := out.push { goal := g, leanOk := none, err := none }
+      else
+        match preludeErr with
+        | some e =>
+          out := out.push
+            { goal := g, leanOk := some false, err := some s!"前提の準備に失敗: {e}" }
+        | none =>
+          let err ← elabSource g.src
+          out := out.push { goal := g, leanOk := some err.isNone, err := err }
+    return out
+
+private def pad (s : String) (n : Nat) : String :=
+  if s.length ≥ n then s ++ " " else s ++ "".pushn ' ' (n - s.length)
+
+private def mark (r : GoalResult) : String :=
+  if !r.goal.ok then "✘"
+  else match r.leanOk with
+    | some true => "✔"
+    | some false => "⚠"
+    | none => "·"
+
+/-- 検査結果を人が読む形にまとめる。 -/
+def report (v : VerifySpec) (extra : Array GoalResult) (rs : Array GoalResult) : String :=
+  let all := extra ++ rs
+  let p := v.pair
+  let head :=
+s!"m = {fmt6 v.module}, z₁ = {v.z1}, z₂ = {v.z2}, α = {fmt6 v.degrees}°, \
+x₁ = {fmt6 v.x1}, x₂ = {fmt6 v.x2}
+中心距離 a₀ = {fmt6 p.standardCenterDistance} mm, かみあい率 ε = {fmt6 p.contactRatio}, \
+L_max = {fmt6 p.lMax} mm
+"
+  let body := all.foldl (init := "") fun acc r =>
+    let line := s!"{mark r} {pad r.goal.label 24}{pad r.goal.statement 22}{r.goal.detail}\n"
+    let fix := if r.goal.fix.isEmpty then "" else s!"    → {r.goal.fix}\n"
+    let err := match r.err with
+      | some e => if r.goal.ok then s!"    ⚠ Lean 側で失敗: {e}\n" else ""
+      | none => ""
+    acc ++ line ++ fix ++ err
+  let proved := all.filter (fun r => r.goal.ok && r.leanOk == some true) |>.size
+  let numeric := all.filter (fun r => r.goal.ok && r.leanOk.isNone) |>.size
+  let stuck := all.filter (fun r => r.goal.ok && r.leanOk == some false) |>.size
+  let failed := all.filter (fun r => !r.goal.ok) |>.size
+  let verdict :=
+    if failed == 0 && stuck == 0 then "かみ合う（未達なし）" else s!"未達 {failed} 件"
+  head ++ "\n" ++ body ++
+    s!"\n{verdict} — Lean で証明 {proved} 件 / 数値のみ {numeric} 件 / 未達 {failed} 件" ++
+    (if stuck == 0 then "" else s!" / 要確認 {stuck} 件") ++ "\n" ++
+    "✔ = GearMesh2D の定理で証明済み, · = 数値計算のみ, ✘ = 満たしていない, ⚠ = Lean で確かめられず"
+
+/-- 2 つの歯車がかみ合うかを検証する。 -/
+syntax (name := meshCmd) "#mesh " ident ppSpace ident : command
+
+@[command_elab meshCmd]
+def elabMeshCmd : CommandElab := fun stx => do
+  let a : TSyntax `ident := ⟨stx[1]⟩
+  let b : TSyntax `ident := ⟨stx[2]⟩
+  let s1 ← getGear a
+  let s2 ← getGear b
+  let sameM := s1.module == s2.module
+  let sameA := s1.pressureAngleDeg == s2.pressureAngleDeg
+  let extra : Array GoalResult := #[
+    { goal := { label := "同一モジュール", statement := "m₁ = m₂", src := "", ok := sameM
+                detail := s!"m₁ = {fmt6 s1.module}, m₂ = {fmt6 s2.module}"
+                fix := if sameM then "" else "両方のモジュールを揃える" }
+      leanOk := none, err := none },
+    { goal := { label := "同一圧力角", statement := "α₁ = α₂", src := "", ok := sameA
+                detail := s!"α₁ = {fmt6 s1.pressureAngleDeg}°, α₂ = {fmt6 s2.pressureAngleDeg}°"
+                fix := if sameA then "" else "両方の圧力角を揃える" }
+      leanOk := none, err := none }]
+  let v : VerifySpec :=
+    { module := s1.module, z1 := s1.teeth, z2 := s2.teeth
+      degrees := s1.pressureAngleDeg, x1 := s1.profileShift, x2 := s2.profileShift }
+  if sameM && sameA then
+    let rs ← runPlan (plan v)
+    logInfo (report v extra rs)
+  else
+    logInfo (report v extra #[])
+
+end GearDsl

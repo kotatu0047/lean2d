@@ -55,6 +55,62 @@ GearMesh2D/
 GearMesh2DTest/     -- sorry 不在のビルド時検査
 ```
 
+## 歯車 DSL（`GearDsl`）— Lean のファイルの上で設計する
+
+OpenSCAD の「パラメータを書く → 形とプレビューが出る」流れを、Lean のファイル
+そのもので行う。VS Code の Lean 拡張をそのまま使うので、編集するたびに infoview が
+更新され、**証明状態と図が同じ画面に並ぶ**。
+
+```lean
+import GearDsl
+
+gear pinion (m = 2, z = 20, α = 20)
+gear ring   (m = 2, z = 40, α = 20)
+
+#mesh pinion ring   -- かみ合いの検証（infoview に結果）
+#draw pinion ring   -- 歯形の図（infoview に SVG）
+#gearinfo pinion    -- 諸元
+```
+
+`#mesh` は、証明義務をひとつずつ **その場で `GearMesh2D` の定理にかけて** 結果を出す:
+
+```
+m = 2.000000, z₁ = 20, z₂ = 40, α = 20.000000°, x₁ = 0.000000, x₂ = 0.000000
+中心距離 a₀ = 60.000000 mm, かみあい率 ε = 1.635186, L_max = 0.500000 mm
+
+✔ かみ合い                    Meshes g₁ g₂ a₀        頂隙 0.500000 / 0.500000 mm
+✔ 臨界公差                    L_max = m/4            L_max = 0.500000 mm
+✔ 伝達比                     correctTransmission …   2.000000 : 1
+✔ 閉曲線歯廓（歯車 ₁）             ClosedToothHypotheses g₁
+✔ 切下げなし（歯車 ₁）             2 ≤ z₁ sin²α           z₁ = 20 ≥ 限界 17.097264
+· 歯先が尖らない（歯車 ₁）           0 < ψ_a₁               歯先歯厚 1.389760 mm
+· かみあい率                   1 ≤ ε                  ε = 1.635186
+
+かみ合う（未達なし） — Lean で証明 8 件 / 数値のみ 7 件 / 未達 0 件
+```
+
+| 記号 | 意味 |
+|---|---|
+| `✔` | `GearMesh2D` の定理でその場で証明済み（エラボレートして確認） |
+| `·` | Float の数値計算だけの判定（対応する定理をまだ繋いでいない） |
+| `✘` | 満たしていない。**何をすれば満たせるか**を併記 |
+| `⚠` | 数値上は満たすが Lean では確かめられなかった |
+
+満たしていないときは、足りないものを具体的に出す:
+
+```
+✘ 切下げ限界の歯数（歯車 ₁）          17 ≤ z₁                z₁ = 14
+    → z₁ を 17 以上にする（標準設計の前提）
+✘ 切下げなし（歯車 ₁）             2 ≤ z₁ sin²α           z₁ = 14 < 限界 17.097264（切下げが起きることを証明）
+    → z₁ ≥ 18 にするか、転位 x₁ ≥ 0.181156
+```
+
+`GearDsl/Demo.lean` が動く例で、`lake build` にも含まれている。
+
+> 検証は `#mesh` の実行ごとに Lean の環境へ一時的に定理を作って確かめ、終わったら
+> 巻き戻す（ファイルに余計な定理は残らない）。`import` 込みで約 2 秒、エディタで
+> Lean サーバが常駐している状態なら 1 秒未満で返る。
+
 ## 簡易 2D CAD（`gearcad`）
 
 証明側（`GearMesh2D`、`ℝ`）に対応する **Float の計算モデル** を `GearCad/` に置き、
@@ -99,6 +155,7 @@ lake env lean Verified.lean     # コンパイルが通れば、それが証明
 | `GearCad/Diagnostics.lean` | 諸元・判定の数値レポート |
 | `GearCad/Verify.lean` | Lean 検証ファイルの生成 |
 | `Main.lean` | CLI |
+| `GearDsl/` | 歯車 DSL（`gear` 宣言、`#mesh`、`#draw`、`#gearinfo`） |
 | `web/gearboard.html` | ブラウザで動く対話ビューア（同じ式を JS で再実装） |
 
 ### ブラウザビューア

@@ -30,6 +30,12 @@ def Box.union (b c : Box) : Box :=
 
 def bbox (pts : Array Pt) : Box := pts.foldl Box.add Box.empty
 
+/-- 閉じた折れ線の `path` データ（`d` 属性）。 -/
+def pathData (pts : Array Pt) : String :=
+  let r := pts.foldl (init := ("", true)) fun (acc, first) p =>
+    (acc ++ (if first then "M" else "L") ++ fmt p.x ++ " " ++ fmt p.y ++ " ", false)
+  r.1 ++ "Z"
+
 /-- 折れ線。 -/
 def svgPolyline (pts : Array Pt) (stroke : String) (w : Float) (closed : Bool := false) :
     String :=
