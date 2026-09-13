@@ -37,6 +37,7 @@ import GearMesh2D.Meshing.Kinematics
 import GearMesh2D.Meshing.LineOfAction
 import GearMesh2D.Meshing.ContactInterval
 import GearMesh2D.Meshing.FilletInterference
+import GearMesh2D.Meshing.UndercutRemoval
 import GearMesh2D.Meshing.RackMesh
 import GearMesh2D.Meshing.InternalMesh
 import GearMesh2D.Meshing.Planetary

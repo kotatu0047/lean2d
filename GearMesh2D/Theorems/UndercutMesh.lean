@@ -1,5 +1,7 @@
 import GearMesh2D.Meshing.FilletInterference
+import GearMesh2D.Meshing.UndercutRemoval
 import GearMesh2D.Theorems.ToothTipMesh
+import GearMesh2D.Theorems.ContactIntervalMesh
 
 /-!
 # 切下げ・トロコイド干渉の具体例
@@ -116,6 +118,30 @@ theorem noUndercut_gear14_shift : NoUndercut (gear14.withProfileShift 0.2) := by
   norm_num [gear14, GearProfile.withProfileShift]
   rw [div_le_iff₀ (by positivity)]
   nlinarith [hlo]
+
+/-! ## 切下げは実際に歯面を削る -/
+
+theorem baseRadius_gear14_pos : 0 < baseRadius gear14 := by
+  have hc := cos_pressureAngle20_ge
+  have : baseRadius gear14 = 14 * Real.cos pressureAngle20 := by
+    norm_num [baseRadius, pitchRadius, gear14]
+  rw [this]
+  linarith
+
+/-- **具体例: `z = 14` の標準歯では、工具が切っている最中に基円のすぐ外側の
+歯面が工具の材料側に入る（＝実際に削り取られる）。** -/
+theorem exists_removed_flankPoint_gear14 :
+    ∃ φ t : ℝ, rackDepth gear14 (rackContactPoint gear14 φ) ≤ rackCutDepth gear14 ∧ 0 < t ∧
+      flankSignedDist gear14 φ (flankPointAt gear14 φ t) < 0 :=
+  exists_removed_flankPoint_of_undercut gear14 baseRadius_gear14_pos not_noUndercut_gear14
+
+/-- **具体例: `gear20` では、工具が切っている間ずっと歯面は削られない。** -/
+theorem flankSignedDist_nonneg_gear20 (φ t : ℝ)
+    (hcut : rackDepth gear20 (rackContactPoint gear20 φ) ≤ rackCutDepth gear20)
+    (ht : 0 ≤ t) (hπ : t - (Real.tan pressureAngle20 - φ) ≤ Real.pi) :
+    0 ≤ flankSignedDist gear20 φ (flankPointAt gear20 φ t) :=
+  flankSignedDist_nonneg_of_noUndercut_of_cutting gear20 φ t baseRadius_gear20_pos
+    noUndercut_gear20 hcut ht hπ
 
 /-! ## フォーム点と作用線 -/
 

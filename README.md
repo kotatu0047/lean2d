@@ -26,7 +26,7 @@ involute 歯車の噛み合いを Lean 4 で形式化するライブラリ。
 | 拡張 4 | **歯切り量** — 転位歯車（転位量の和が 0） |
 | 拡張 5 | **任意歯数の一般定理** — 具体例からパラメータ化へ |
 | 残課題の解消 | 接触区間の端点＝歯先円と作用線の交点、実測歯厚の公差定理、歯先が尖らない条件 |
-| ラック創成 | **創成定理（削られる歯面は involute）**、切下げ限界 `z ≥ 2(1−x)/sin²α`、トロコイド歯元曲線、トロコイド干渉 |
+| ラック創成 | **創成定理（削られる歯面は involute）**、切下げ限界 `z ≥ 2(1−x)/sin²α`、**切下げが実際に歯面を削ることの証明**、トロコイド歯元曲線、トロコイド干渉 |
 | ラックとピニオン | ラック相手の頂隙・かみあい長さ・かみあい率 |
 | 内歯車 | 中心距離が半径の差、頂隙 `0.25 m`、領域レベルの非干渉 |
 | 遊星歯車 | 同心条件 `z_r = z_s + 2 z_p`、隣接条件、等配条件、Willis の式 |
@@ -189,7 +189,11 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `pitchRadius_sub_rackTipDepth` | 同上 | 工具歯先が届く最小半径＝歯底円半径（`r_d` の創成的な裏付け） |
 | `formRadius_le_dist_of_noFilletInterference` | `Meshing/FilletInterference.lean` | **歯元干渉がなければ接触は常にフォーム円の外側** |
 | `noFilletInterference_of_approachLength_le` | 同上 | 相手の歯先が浅ければ歯元干渉は起きない |
+| `signedDist_nonneg` | `Meshing/UndercutRemoval.lean` | involute は自分の接線すべての「歯車材料側」にある（`σ = r_b(sin δ − t cos δ + t')`） |
+| `flankSignedDist_nonneg_of_noUndercut_of_cutting` | 同上 | **切下げがなければ、工具が切っている間ずっと歯面は削られない** |
+| `exists_removed_flankPoint_of_undercut` | 同上 | **切下げが起きるなら、基円のすぐ外側の歯面が実際に削り取られる** |
 | `undercutTeethLimit_gt_17` / `_lt_18` | `Theorems/UndercutMesh.lean` | **`α = 20°` の切下げ限界は `17 < 2/sin²α < 18`**（≈ 17.097） |
+| `exists_removed_flankPoint_gear14` / `flankSignedDist_nonneg_gear20` | 同上 | 具体例（`z = 14` は削られる、`z = 20` は削られない） |
 | `noUndercut_gear20` / `_gear40` | 同上 | 具体例には切下げがない |
 | `noFilletInterference_gear20` ほか | 同上 | 具体例には歯元干渉がない |
 | `not_noUndercut_gear14` / `noUndercut_gear14_shift` | 同上 | `z = 14` は切下げるが、転位 `x = 0.2` で避けられる |
