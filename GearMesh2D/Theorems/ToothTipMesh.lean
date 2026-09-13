@@ -1,5 +1,6 @@
 import GearMesh2D.Geometry.ToothTip
 import GearMesh2D.Theorems.ContactRatioMesh
+import GearMesh2D.Theorems.RegionMesh
 
 /-!
 # 歯先が尖らないことの具体例
@@ -42,9 +43,6 @@ theorem involuteFunction_pressureAngle20_ge :
 
 /-! ## `gear20` -/
 
-theorem addendumRadius_gear20 : addendumRadius gear20 = 22 := by
-  norm_num [addendumRadius, pitchRadius, gear20]
-
 theorem baseRadius_gear20 : baseRadius gear20 = 20 * Real.cos pressureAngle20 := by
   norm_num [baseRadius, pitchRadius, gear20]
 
@@ -57,11 +55,6 @@ theorem involuteTMax_gear20_le : involuteTMax gear20 ≤ 0.611 := by
     Real.sqrt_le_left (by norm_num : (0 : ℝ) ≤ 0.611), div_pow, sub_le_iff_le_add,
     div_le_iff₀ (by positivity)]
   nlinarith [hc, hc0, sq_nonneg (Real.cos pressureAngle20 - 0.939)]
-
-theorem toothHalfAngle_gear20 :
-    toothHalfAngle gear20 = Real.pi / 40 + involuteFunction pressureAngle20 := by
-  unfold toothHalfAngle
-  norm_num [gear20]
 
 /-- **`gear20` の歯先は尖らない。** 半歯角の余裕 `π/40 ≈ 0.0785` に対し
 歯先での極角のずれは `≤ 0.611³/3 ≈ 0.0760`。 -/
