@@ -46,6 +46,12 @@ instance : ToJson Goal where
       detail: $(g.detail), fix: $(g.fix),
       leanCheckable: $(!g.src.isEmpty), src: $(g.src) }
 
+instance : ToJson GoalResult where
+  toJson r := json%
+    { mark: $(r.mark), goal: $(toJson r.goal),
+      leanOk: $(match r.leanOk with | none => Json.null | some b => Json.bool b),
+      error: $(match r.err with | none => Json.null | some e => Json.str e) }
+
 /-- 1 個の歯車の諸元。 -/
 def gearJson (g : GearSpec) : Json := json%
   { module: $(jnum g.module), teeth: $(g.teeth), pressureAngleDeg: $(jnum g.pressureAngleDeg),
@@ -80,5 +86,21 @@ def reportJson (v : VerifySpec) : Json :=
     summary:
       { total: $(goals.size), ok: $(okCount), failed: $(goals.size - okCount),
         leanCheckable: $(leanCount) } }
+
+/-- Lean 側の確認結果込みの JSON。 -/
+def reportJsonOf (v : VerifySpec) (rs : Array GoalResult) : Json :=
+  let proved := (rs.filter (fun r => r.goal.ok && r.leanOk == some true)).size
+  let numeric := (rs.filter (fun r => r.goal.ok && r.leanOk.isNone)).size
+  let stuck := (rs.filter (fun r => r.goal.ok && r.leanOk == some false)).size
+  let failed := (rs.filter (fun r => !r.goal.ok)).size
+  json%
+  { params:
+      { module: $(jnum v.module), z1: $(v.z1), z2: $(v.z2),
+        pressureAngleDeg: $(jnum v.degrees), x1: $(jnum v.x1), x2: $(jnum v.x2) },
+    metrics: $(pairJson v.pair),
+    goals: $(toJson rs),
+    summary:
+      { total: $(rs.size), proved: $(proved), numeric: $(numeric),
+        stuck: $(stuck), failed: $(failed), meshes: $(failed == 0 && stuck == 0) } }
 
 end GearCad

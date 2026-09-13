@@ -201,9 +201,44 @@ lake env lean Verified.lean     # コンパイルが通れば、それが証明
 | `GearCad/Diagnostics.lean` | 諸元・判定の数値レポート |
 | `GearCad/Verify.lean` | 検証プラン（証明義務・修正案）と Lean ファイルの生成 |
 | `GearCad/Json.lean` | UI 向けの JSON 契約 |
-| `Main.lean` | CLI |
+| `GearCad/Dsl.lean` | DSL のテキストパーサ（VS Code の外で使う版） |
+| `Main.lean` | CLI と常駐サーバ（`gearcad serve`） |
 | `GearDsl/` | 歯車 DSL（`gear` 宣言、`#mesh`、`#draw`、`#gearinfo`） |
 | `web/gearboard.html` | ブラウザで動く対話ビューア（同じ式を JS で再実装） |
+
+### 常駐サーバ（`gearcad serve`）— 独自 UI 向け
+
+VS Code を離れて独自のソフトウェアにするための土台。`GearMesh2D` の olean を
+**起動時に 1 回だけ** 読み込んで常駐し、標準入出力で 1 行 1 JSON をやり取りする。
+
+```bash
+lake env gearcad serve
+```
+
+```jsonc
+// ← エディタが打鍵のたびに投げる（DSL のソースをまるごと）
+{"id": 1, "cmd": "check",
+ "source": "gear pinion (m = 2, z = 20, α = 20)\ngear ring (m = 2, z = 40, α = 20)\nmesh pinion ring"}
+
+// → 返る
+{"id": 1, "ok": true,
+ "diagnostics": [],                       // 行・列つきの構文/参照エラー
+ "gears": [{"name": "pinion", "metrics": {…}}, …],
+ "views": [{"kind": "mesh", "line": 2, "gears": ["pinion", "ring"],
+            "svg": "<svg …>",             // そのまま貼れる図
+            "report": {"goals": [{"mark": "✔", "goal": {…}, "leanOk": true, "error": null}, …],
+                       "summary": {"proved": 15, "numeric": 0, "failed": 0, "meshes": true}}}]}
+```
+
+* `cmd` は `check` / `ping` / `shutdown`。
+* `mark` は `✔`（Lean で証明済み）/ `·`（数値のみ）/ `✘`（不成立）/ `⚠`（確かめられず）で、
+  `#mesh` の infoview 表示と同じ。色や並べ方は UI 側の自由。
+* DSL の文法は `GearDsl` と同じ（`gear` / `mesh` / `draw` / `info`、`#mesh` 等の綴りも可）。
+  違いは 1 文 1 行であることだけ。
+* 同じパラメータの検証結果はキャッシュするので、打鍵のたびに投げても再計算しない。
+
+手元での実測は、起動（Mathlib 込みの olean 読み込み）が約 1.6 秒、1 回の `check` が
+約 1.5 秒、同じパラメータの再検証は 0 秒。
 
 ### ブラウザビューア
 

@@ -37,7 +37,7 @@ structure VerifySpec where
   /-- 転位係数（`0` 以外では標準歯の定理が使えない）。 -/
   x1 : Float := 0.0
   x2 : Float := 0.0
-  deriving Repr, Inhabited
+  deriving Repr, Inhabited, BEq
 
 namespace VerifySpec
 
@@ -152,6 +152,23 @@ structure Goal where
   /-- 満たすために足りないもの（満たしているなら空）。 -/
   fix : String
   deriving Repr, Inhabited
+
+/-- 義務ひとつの検査結果。`leanOk` が `none` なら Lean では確かめていない。 -/
+structure GoalResult where
+  goal : Goal
+  /-- `none` なら Lean では確かめていない（数値のみ）。 -/
+  leanOk : Option Bool := none
+  /-- Lean 側のエラーメッセージ。 -/
+  err : Option String := none
+  deriving Inhabited
+
+/-- 表示記号。`✔` は Lean で証明済み、`·` は数値のみ、`✘` は不成立、`⚠` は確かめられず。 -/
+def GoalResult.mark (r : GoalResult) : String :=
+  if !r.goal.ok then "✘"
+  else match r.leanOk with
+    | some true => "✔"
+    | some false => "⚠"
+    | none => "·"
 
 /-- 検証プラン: 前提（必ず通す）と証明義務。 -/
 structure VerifyPlan where

@@ -28,6 +28,7 @@ name = "GearCad"
 [[lean_exe]]
 name = "gearcad"
 root = "Main"
+supportInterpreter = true
 
 [[lean_lib]]
 name = "GearDsl"

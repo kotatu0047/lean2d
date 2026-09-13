@@ -46,13 +46,6 @@ def elabSource (src : String) : CommandElabM (Option String) := do
       | [] => return none
       | m :: _ => return some (← m.data.toString)
 
-/-- 義務ひとつの検査結果。 -/
-structure GoalResult where
-  goal : Goal
-  /-- `none` なら Lean では確かめていない（数値のみ）。 -/
-  leanOk : Option Bool
-  err : Option String
-
 /-- 前提を順に通してから、義務をひとつずつ確かめる。環境は元に戻す。 -/
 def runPlan (pl : VerifyPlan) : CommandElabM (Array GoalResult) :=
   withoutModifyingEnv do
@@ -77,12 +70,7 @@ def runPlan (pl : VerifyPlan) : CommandElabM (Array GoalResult) :=
 private def pad (s : String) (n : Nat) : String :=
   if s.length ≥ n then s ++ " " else s ++ "".pushn ' ' (n - s.length)
 
-private def mark (r : GoalResult) : String :=
-  if !r.goal.ok then "✘"
-  else match r.leanOk with
-    | some true => "✔"
-    | some false => "⚠"
-    | none => "·"
+private def mark (r : GoalResult) : String := r.mark
 
 /-- 検査結果を人が読む形にまとめる。 -/
 def report (v : VerifySpec) (extra : Array GoalResult) (rs : Array GoalResult) : String :=
