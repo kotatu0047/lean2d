@@ -178,6 +178,34 @@ theorem arctan_le_quintic {t : ℝ} (ht : 0 ≤ t) :
     norm_num [Real.arctan_zero] at hlt
     linarith
 
+/-- **`φ(t) ≤ t(1 - π/4)`。** `arctan` の弦（`t = 0` と `t = 1` を結ぶ）による上界。
+
+`t` が 1 に近いところでは交代級数の打ち切りよりずっと鋭い。 -/
+theorem involuteAngleShift_le_chord {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
+    involuteAngleShift t ≤ t * (1 - Real.pi / 4) := by
+  unfold involuteAngleShift
+  linarith [mul_pi_div_four_le_arctan h0 h1]
+
+/-- **`arctan U ≥ π/4 + (1 - 1/U)/2`**（`U > 0`）。
+
+`arctan U = π/2 - arctan(1/U)` と、`1/U` での接線評価
+（`arctan x ≤ π/4 + (x-1)/2`）による。`U` が 1 の近く（0.8〜1.3 くらい）では
+交代級数の打ち切りより一桁鋭い。 -/
+theorem arctan_ge_inv_tangent {U : ℝ} (hU0 : 0 < U) :
+    Real.pi / 4 + (1 - 1 / U) / 2 ≤ Real.arctan U := by
+  have hinv : Real.arctan U⁻¹ = Real.pi / 2 - Real.arctan U := Real.arctan_inv_of_pos hU0
+  have h1 : (0 : ℝ) ≤ U⁻¹ := by positivity
+  have h := arctan_le_tangent_at_one h1
+  rw [hinv] at h
+  rw [one_div]
+  linarith
+
+/-- **`φ(U) ≤ U - π/4 - (1 - 1/U)/2`**（`U > 0`）。 -/
+theorem involuteAngleShift_le_inv_tangent {U : ℝ} (hU : 0 < U) :
+    involuteAngleShift U ≤ U - Real.pi / 4 - (1 - 1 / U) / 2 := by
+  unfold involuteAngleShift
+  linarith [arctan_ge_inv_tangent hU]
+
 /-- **`φ(t) ≥ (t+1)/2 - π/4`。** `arctan` の `t = 1` での接線による下界。
 
 `t ≈ 1` では交代級数の打ち切り（`t³/3 - t⁵/5`）よりはるかに鋭い。 -/

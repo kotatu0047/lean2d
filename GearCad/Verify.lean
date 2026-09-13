@@ -125,13 +125,19 @@ def tanHi (v : VerifySpec) : Float := v.alphaB.tanHi
 `inv α_w = inv α + 2(x₁+x₂) tanα/(z₁+z₂)` を中間値の定理で解くために、
 `inv β ≥`（右辺の上界）となる角度 `β` を度数で探す。 -/
 
-/-- 角度転位として扱うか（転位量の和が正）。 -/
-def angleShift (v : VerifySpec) : Bool := v.x1 + v.x2 > 0.0
+/-- `inv α_w` の目標値の下界。 -/
+def workingInvLo (v : VerifySpec) : Float :=
+  let t := if v.x1 + v.x2 ≥ 0.0 then v.tanLo else v.tanHi
+  floorTo 6 (v.alphaB.invLo + 2.0 * (v.x1 + v.x2) * t / (v.z1.toFloat + v.z2.toFloat))
 
-/-- `inv α_w` の目標値の上界。 -/
+/-- 角度転位として扱うか（転位量の和が 0 でない）。 -/
+def angleShift (v : VerifySpec) : Bool :=
+  (v.x1 + v.x2 > 0.0 || v.x1 + v.x2 < 0.0) && v.workingInvLo > 0.0
+
+/-- `inv α_w` の目標値の上界。転位量の和の符号で使う `tan` の界が変わる。 -/
 def workingInvHi (v : VerifySpec) : Float :=
-  ceilTo 6 (v.alphaB.invHi +
-    2.0 * (v.x1 + v.x2) * v.tanHi / (v.z1.toFloat + v.z2.toFloat))
+  let t := if v.x1 + v.x2 ≥ 0.0 then v.tanHi else v.tanLo
+  ceilTo 6 (v.alphaB.invHi + 2.0 * (v.x1 + v.x2) * t / (v.z1.toFloat + v.z2.toFloat))
 
 /-- Float で解いた作用圧力角（度）。探索の出発点に使う。 -/
 def workingAlphaDeg (v : VerifySpec) : Float :=
@@ -142,11 +148,11 @@ private def searchBeta : Nat → Float → Float → Option Float
   | n + 1, deg, target =>
     if deg ≥ 57.0 then none
     else if (angleBounds deg).invLo ≥ target then some deg
-    else searchBeta n (deg + 0.05) target
+    else searchBeta n (deg + 0.01) target
 
 /-- 探索上限 `β`（度）。`inv β ≥ inv α_w` となる、`α_w` のすぐ上の角度。 -/
 def betaDeg (v : VerifySpec) : Option Float :=
-  if v.angleShift then searchBeta 600 (ceilTo 2 (v.workingAlphaDeg + 0.02)) v.workingInvHi
+  if v.angleShift then searchBeta 900 (ceilTo 2 (v.workingAlphaDeg + 0.005)) v.workingInvHi
   else none
 
 /-- 転位による半歯角の増分 `2x tanα/z` の下界。`x` の符号で使う `tan` の界が変わる。 -/
@@ -172,6 +178,22 @@ def tMaxHi (v : VerifySpec) (z : Nat) (x : Float) : Float :=
 def tipUsesSeptic (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
   let t := v.tMaxHi z x
   t * t < 1.4
+
+/-- `φ(T)` の上界の候補: 立方・7 次・弦（`T ≤ 1` のときだけ）。一番小さいものを選ぶ。 -/
+def phiHiOf (t : Float) : Float × String :=
+  let t3 := t * t * t
+  let cube := t3 / 3.0
+  let sept := t3 / 3.0 - t3 * t * t / 5.0 + t3 * t * t * t * t / 7.0
+  let b0 := if sept < cube then (sept, "septic") else (cube, "cube")
+  let b1 :=
+    if t ≤ 1.0 then
+      let chord := t * (1.0 - 3.1415 / 4.0)
+      if chord < b0.1 then (chord, "chord") else b0
+    else b0
+  if t > 0.0 then
+    let invt := t - 3.1415 / 4.0 - (1.0 - 1.0 / t) / 2.0
+    if invt < b1.1 then (invt, "invtan") else b1
+  else b1
 
 /-- 転位項 `2x tanα/z` の上界。 -/
 def shiftAngleHi (v : VerifySpec) (z : Nat) (x : Float) : Float :=
@@ -202,10 +224,11 @@ def tipShiftLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
 
 /-- `φ(t_max)` の上界（立方評価と 7 次評価の小さい方）。 -/
 def tipShiftHi (v : VerifySpec) (z : Nat) (x : Float) : Float :=
-  let t := v.tMaxHi z x
-  let t3 := t * t * t
-  if v.tipUsesSeptic z x then t3 / 3.0 - t3 * t * t / 5.0 + t3 * t * t * t * t / 7.0
-  else t3 / 3.0
+  (phiHiOf (v.tMaxHi z x)).1
+
+/-- どの評価を使うか。 -/
+def tipPhiKind (v : VerifySpec) (z : Nat) (x : Float) : String :=
+  (phiHiOf (v.tMaxHi z x)).2
 
 /-- 半歯角 `ψ = π/(2z) + 2x tanα/z + inv α` の下界。 -/
 def halfAngleLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
@@ -221,21 +244,16 @@ def basePitchHi (v : VerifySpec) : Float := ceilTo 6 (3.1416 * v.module * v.cosH
 /-- 標準中心距離 `a₀ = m(z₁+z₂)/2`。 -/
 def centerDist (v : VerifySpec) : Float := v.module * (v.z1 + v.z2).toFloat / 2.0
 
-/-- `inv α_w` の目標値の下界。 -/
-def workingInvLo (v : VerifySpec) : Float :=
-  floorTo 6 (v.alphaB.invLo +
-    2.0 * (v.x1 + v.x2) * v.tanLo / (v.z1.toFloat + v.z2.toFloat))
-
 private def searchGamma : Nat → Float → Float → Float
   | 0, deg, _ => deg
   | n + 1, deg, target =>
     if deg ≤ 0.1 then 0.1
     else if (angleBounds deg).invHi ≤ target then deg
-    else searchGamma n (deg - 0.05) target
+    else searchGamma n (deg - 0.01) target
 
 /-- 探索下限 `γ`（度）。`inv γ ≤ inv α_w` となる、`α_w` のすぐ下の角度。 -/
 def gammaDeg (v : VerifySpec) : Float :=
-  if v.angleShift then searchGamma 600 (floorTo 2 (v.workingAlphaDeg - 0.02)) v.workingInvLo
+  if v.angleShift then searchGamma 900 (floorTo 2 (v.workingAlphaDeg - 0.005)) v.workingInvLo
   else 0.1
 
 /-- 作用中心距離 `a_w = a₀ cos α / cos α_w` の下界（`cos α_w ≤ cos γ`）。 -/
@@ -279,10 +297,37 @@ def shortApproachLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
 
 /-- 角度転位歯車の `φ(t_max)` の上界。 -/
 def shortTipShiftHi (v : VerifySpec) (z : Nat) (x : Float) : Float :=
-  let t := v.shortTMaxHi z x
+  (phiHiOf (v.shortTMaxHi z x)).1
+
+/-- 角度転位歯車でどの評価を使うか。 -/
+def shortTipPhiKind (v : VerifySpec) (z : Nat) (x : Float) : String :=
+  (phiHiOf (v.shortTMaxHi z x)).2
+
+/-- 角度転位歯車の `t_max` の下界。 -/
+def shortTMaxLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
+  let r := v.shortTipRadLo z x / v.baseHi z
+  let q := r * r - 1.0
+  if q ≤ 0.0 then 0.0 else floorTo 4 (Float.sqrt q)
+
+/-- 角度転位歯車の `φ(t_max)` の下界（交代級数と接線評価の大きい方）。 -/
+def shortTipShiftLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
+  let t := v.shortTMaxLo z x
   let t3 := t * t * t
-  if t * t < 1.4 then t3 / 3.0 - t3 * t * t / 5.0 + t3 * t * t * t * t / 7.0
-  else t3 / 3.0
+  let quint := t3 / 3.0 - t3 * t * t / 5.0
+  let tang := (t + 1.0) / 2.0 - 3.1416 / 4.0
+  if tang > quint then tang else quint
+
+/-- 角度転位歯車で接線評価の方が鋭いか。 -/
+def shortTipUsesTangent (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
+  let t := v.shortTMaxLo z x
+  let t3 := t * t * t
+  (t + 1.0) / 2.0 - 3.1416 / 4.0 > t3 / 3.0 - t3 * t * t / 5.0
+
+/-- 角度転位でも「歯先が尖る」を証明できるか。 -/
+def shortTipPointedProvable (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
+  v.angleShift && v.cosLo > 0.0 && v.baseHi z > 0.0 &&
+    v.shortTipRadLo z x > v.baseHi z &&
+    v.halfAngleHi z x ≤ v.shortTipShiftLo z x
 
 /-- 角度転位でも「歯先が尖らない」を証明できるか。 -/
 def shortTipProvable (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
@@ -299,7 +344,7 @@ def shortRatioProvable (v : VerifySpec) : Bool :=
       v.shortTipRadLo v.z1 v.x1 > v.baseHi v.z1 &&
       v.shortTipRadLo v.z2 v.x2 > v.baseHi v.z2 &&
       v.basePitchHi ≤ v.shortApproachLo v.z1 v.x1 + v.shortApproachLo v.z2 v.x2 -
-        v.workingCdHi * (angleBounds bd).hi
+        v.workingCdHi * (angleBounds bd).sinHi
 
 def standard (v : VerifySpec) : Bool := v.x1 == 0.0 && v.x2 == 0.0
 
@@ -312,23 +357,23 @@ def shiftSumZero (v : VerifySpec) : Bool := v.x1 + v.x2 == 0.0
 def noUndercutProvable (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
   z.toFloat * v.sinLo * v.sinLo ≥ 2.0 * (1.0 - x)
 
-/-- 逆に「切下げが起きる」を `sin α ≤ α_hi` で示せるか。 -/
+/-- 逆に「切下げが起きる」を `sin α ≤ sin_hi` で示せるか。 -/
 def undercutProvable (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
-  z.toFloat * v.alphaHi * v.alphaHi < 2.0 * (1.0 - x)
+  z.toFloat * v.alphaB.sinHi * v.alphaB.sinHi < 2.0 * (1.0 - x)
 
 /-- 「歯先が尖らない」を Lean で証明できるか（`t_max³/3 < ψ` が数値で通るか）。 -/
 def tipProvable (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
-  (v.standard || v.shiftSumZero) && v.cosLo > 0.0 && v.baseLo z > 0.0 &&
+  !v.angleShift && v.cosLo > 0.0 && v.baseLo z > 0.0 &&
     v.tipShiftHi z x < v.halfAngleLo z x
 
 /-- 逆に「歯先が尖る」を Lean で証明できるか。 -/
 def tipPointedProvable (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
-  (v.standard || v.shiftSumZero) && v.cosLo > 0.0 && v.baseHi z > 0.0 &&
+  !v.angleShift && v.cosLo > 0.0 && v.baseHi z > 0.0 &&
     v.halfAngleHi z x ≤ v.tipShiftLo z x
 
 /-- 「かみあい率 ≥ 1」を Lean で証明できるか。 -/
 def ratioProvable (v : VerifySpec) : Bool :=
-  (v.standard || v.shiftSumZero) && v.cosLo > 0.0 &&
+  !v.angleShift && v.cosLo > 0.0 &&
     v.baseHi v.z1 * v.baseHi v.z1 < v.tipRad v.z1 v.x1 * v.tipRad v.z1 v.x1 &&
     v.baseHi v.z2 * v.baseHi v.z2 < v.tipRad v.z2 v.x2 * v.tipRad v.z2 v.x2 &&
     v.basePitchHi ≤ v.approachLo v.z1 v.x1 + v.approachLo v.z2 v.x2 -
@@ -378,6 +423,22 @@ structure VerifyPlan where
 /-- 最小転位量 `x_min = 1 - z sin²α/2`（`minProfileShift`）。 -/
 def minProfileShift (z : Nat) (alpha : Float) : Float :=
   1.0 - z.toFloat * alpha.sin * alpha.sin / 2.0
+
+/-- 歯先が尖らないことの `refine` 行（`φ` の評価の種類で補題が変わる）。 -/
+def tipRefine (kind gname T B : String) : String :=
+  match kind with
+  | "chord" =>
+    s!"toothTipNotPointed_of_bounds_chord {gname} (T := {T}) (B := {B}) (Q := 3.1415)
+    (by norm_num) (by norm_num) ?_ ?_ (by linarith [Real.pi_gt_d4]) (by norm_num)"
+  | "invtan" =>
+    s!"toothTipNotPointed_of_bounds_invtan {gname} (T := {T}) (B := {B}) (Q := 3.1415)
+    (by norm_num) ?_ ?_ (by linarith [Real.pi_gt_d4]) (by norm_num)"
+  | "septic" =>
+    s!"toothTipNotPointed_of_bounds_septic {gname} (T := {T}) (B := {B})
+    (by norm_num) ?_ ?_ (by norm_num)"
+  | _ =>
+    s!"toothTipNotPointed_of_bounds {gname} (T := {T}) (B := {B})
+    (by norm_num) ?_ ?_ (by norm_num)"
 
 /-- 生成した各コマンドに付ける `open`（単体でエラボレートできるようにする）。 -/
 def withOpens (src : String) : String :=
@@ -450,17 +511,18 @@ def betaPrelude (v : VerifySpec) : Array String :=
     let c := VerifySpec.angleBounds v.gammaDeg
     let xs := fmt6 (v.x1 + v.x2)
     let cd := fmt6 v.centerDist
+    -- 目標値 `inv α + 2Σx tanα/Σz` の上下界に使う `tan` の界は Σx の符号で入れ替わる
+    let tanLoRef := if v.x1 + v.x2 ≥ 0.0 then "hα_tan_lo" else "hα_tan_hi"
+    let tanHiRef := if v.x1 + v.x2 ≥ 0.0 then "hα_tan_hi" else "hα_tan_lo"
     angleBlock "β" s!"noncomputable def β : ℝ := Real.pi * {fmt6 bd} / 180" b ++
     angleBlock "γ" s!"noncomputable def γ : ℝ := Real.pi * {fmt6 v.gammaDeg} / 180" c ++ #[
-s!"theorem hshift_sum : g₁'.profileShift + g₂'.profileShift = ({xs} : ℝ) := by
-  norm_num [g₁', g₂']",
-s!"theorem hteeth_sum : ((g₁'.teeth : ℕ) : ℝ) + ((g₂'.teeth : ℕ) : ℝ) =
-    {toString (v.z1 + v.z2)} := by norm_num [g₁', g₂', g₁, g₂]",
 s!"theorem hαw_exists : ∃ αw, IsWorkingPressureAngle g₁' g₂' αw ∧ αw ∈ Set.Icc 0 β := by
-  refine exists_workingPressureAngle g₁' g₂' hβ_pos.le hβ_lt (by norm_num [g₁', g₂']) ?_
   have hαg : g₁'.pressureAngle = α := rfl
-  rw [hαg, hteeth_sum, hshift_sum]
-  linarith [hα_inv_hi, hα_tan_hi, hβ_inv_lo]",
+  refine exists_workingPressureAngle' g₁' g₂' hβ_pos.le hβ_lt ?_ ?_
+  · rw [hαg, hteeth_sum, hshift_sum]
+    linarith [hα_inv_lo, {tanLoRef}]
+  · rw [hαg, hteeth_sum, hshift_sum]
+    linarith [hα_inv_hi, {tanHiRef}, hβ_inv_lo]",
 "noncomputable def αw : ℝ := Classical.choose hαw_exists",
 "theorem hαw : IsWorkingPressureAngle g₁' g₂' αw := (Classical.choose_spec hαw_exists).1",
 "theorem hαw_ub : αw ≤ β := (Classical.choose_spec hαw_exists).2.2",
@@ -468,7 +530,7 @@ s!"theorem hαw_lb : γ ≤ αw := by
   refine le_workingPressureAngle g₁' g₂' hαw ⟨hγ_pos.le, hγ_lt⟩ ?_
   have hαg : g₁'.pressureAngle = α := rfl
   rw [hαg, hteeth_sum, hshift_sum]
-  linarith [hα_inv_lo, hα_tan_lo, hγ_inv_hi]",
+  linarith [hα_inv_lo, {tanLoRef}, hγ_inv_hi]",
 s!"theorem hcosw_lo : ({fmt6 b.cosLo} : ℝ) ≤ Real.cos αw := by
   have h := Real.cos_le_cos_of_nonneg_of_le_pi hαw.1.1
     (by linarith [hβ_lt, Real.pi_pos]) hαw_ub
@@ -497,23 +559,15 @@ s!"theorem hΔy_hi : addendumShorteningFactor g₁' g₂' αw ≤ ({fmt6 (v.shif
   unfold addendumShorteningFactor centerDistanceIncrement
   rw [hshift_sum, ha₀, hm]
   linarith [haw_lo]",
-s!"theorem hΔy_le : addendumShorteningFactor g₁' g₂' αw ≤ ({xs} : ℝ) := by
-  have h := standardCenterDistance_le_workingCenterDistance g₁' g₂' hαw (by norm_num [g₁', g₂'])
-  have hm : (0 : ℝ) < g₁'.module := g₁'.module_pos
-  unfold addendumShorteningFactor centerDistanceIncrement
-  rw [hshift_sum]
-  have : 0 ≤ (workingCenterDistance g₁' g₂' αw - standardCenterDistance g₁' g₂') / g₁'.module :=
-    div_nonneg (by linarith) hm.le
-  linarith",
 "theorem hk₁ : g₁'.dedendumOffset - g₁'.addendumOffset <
     g₁'.module * (2.25 - addendumShorteningFactor g₁' g₂' αw) := by
-  have h := hΔy_le
+  have h := hΔy_hi
   have hm : (0 : ℝ) < g₁'.module := g₁'.module_pos
   show (0 : ℝ) - 0 < g₁'.module * (2.25 - addendumShorteningFactor g₁' g₂' αw)
   nlinarith [h, hm]",
 "theorem hk₂ : g₂'.dedendumOffset - g₂'.addendumOffset <
     g₂'.module * (2.25 - addendumShorteningFactor g₁' g₂' αw) := by
-  have h := hΔy_le
+  have h := hΔy_hi
   have hm : (0 : ℝ) < g₂'.module := g₂'.module_pos
   show (0 : ℝ) - 0 < g₂'.module * (2.25 - addendumShorteningFactor g₁' g₂' αw)
   nlinarith [h, hm]",
@@ -594,7 +648,11 @@ s!"noncomputable def g₁' : GearProfile := g₁.withProfileShift ({x1} : ℝ)",
 (if v.shiftSumZero then
 s!"noncomputable def g₂' : GearProfile := g₂.withProfileShift (-({x1} : ℝ))"
  else
-s!"noncomputable def g₂' : GearProfile := g₂.withProfileShift ({x2} : ℝ)")]) ++ #[
+s!"noncomputable def g₂' : GearProfile := g₂.withProfileShift ({x2} : ℝ)"),
+s!"theorem hshift_sum : g₁'.profileShift + g₂'.profileShift = ({fmt6 (v.x1 + v.x2)} : ℝ) := by
+  norm_num [g₁', g₂']",
+s!"theorem hteeth_sum : ((g₁'.teeth : ℕ) : ℝ) + ((g₂'.teeth : ℕ) : ℝ) =
+    {toString (v.z1 + v.z2)} := by norm_num [g₁', g₂', g₁, g₂]"]) ++ #[
 s!"theorem hrb₁ : baseRadius {gn "₁"} = {m} * ({z1} : ℝ) / 2 * Real.cos α := by
   norm_num [baseRadius, pitchRadius, {gn "₁"}, g₁]",
 s!"theorem hra₁ : addendumRadius {gn "₁"} = {m} * ({z1} : ℝ) / 2 + {m} * (1 + ({x1} : ℝ)) := by
@@ -618,7 +676,8 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
       statement := s!"17 ≤ z{n}"
       src := if z ≥ 17 then
           s!"theorem verified_teeth{n} : 17 ≤ g{n}.teeth := by norm_num [g{n}]"
-        else ""
+        else
+          s!"theorem verified_teeth{n} : ¬ (17 ≤ g{n}.teeth) := by norm_num [g{n}]"
       ok := z ≥ 17
       detail := s!"z{n} = {z}"
       fix := if z ≥ 17 then "" else s!"z{n} を 17 以上にする（標準設計の前提）" }
@@ -666,7 +725,12 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
         ok := true, detail := s!"cos α = {fmt6 alpha.cos}", fix := "" }]
     else #[
       { label := "実用圧力角", statement := "3/4 ≤ cos α"
-        src := "", ok := false
+        src := if v.cosHi < 0.75 then
+            "theorem verified_cos_fails : ¬ ((3 : ℝ) / 4 ≤ Real.cos α) := by
+  intro h
+  linarith [hα_cos_hi]"
+          else ""
+        ok := false
         detail := s!"α = {d}°, cos α = {fmt6 alpha.cos}"
         fix := "α を 40° 以下にする（閉曲線歯廓の前提）" }]
   let closedGoal (z : Nat) (n : String) (x : Float) : Array Goal :=
@@ -712,9 +776,8 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
     ((({z} : ℕ) : ℝ)) * Real.sin α ^ 2 < 2 * (1 - {xArg n}) := by
   have h0 : 0 ≤ Real.sin α :=
     Real.sin_nonneg_of_nonneg_of_le_pi hα_pos.le (by linarith [Real.pi_pos, hα_lt])
-  have hle : Real.sin α ≤ ({ahi} : ℝ) := le_trans (Real.sin_le hα_pos.le) hα_hi
   push_cast
-  nlinarith [hle, h0]"
+  nlinarith [hα_sin_hi, h0]"
         ok := false
         detail := s!"z{n} = {z} < 限界 {fmt6 lim}（切下げが起きることを証明）"
         fix := s!"z{n} ≥ {toString (lim.ceil.toUInt32.toNat)} にするか、転位 x{n} ≥ {fmt6 xmin}" }
@@ -753,8 +816,7 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
       (by norm_num [{unfolds n}]))"
       { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
         src := s!"theorem verified_tipNotPointed{n} : ToothTipNotPointed G{n} := by
-  refine toothTipNotPointed_of_bounds_septic G{n} (T := {sthi}) (B := {blo})
-    (by norm_num) ?_ ?_ (by norm_num)
+  refine {tipRefine (v.shortTipPhiKind z x) s!"G{n}" sthi blo}
   · refine involuteTMax_le_of_sq_le G{n} (by norm_num) ?_ ?_
     · rw [hRb{n}]; nlinarith [hα_cos_lo]
     · have hsq : addendumRadius G{n} ^ 2 ≤ ({raHi} : ℝ) ^ 2 := by
@@ -772,9 +834,7 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
     else if v.tipProvable z x then
       { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
         src := s!"theorem verified_tipNotPointed{n} : ToothTipNotPointed {gn n} := by
-  refine {if v.tipUsesSeptic z x then "toothTipNotPointed_of_bounds_septic"
-          else "toothTipNotPointed_of_bounds"} {gn n} (T := {thi}) (B := {blo})
-    (by norm_num) ?_ ?_ (by norm_num)
+  refine {tipRefine (v.tipPhiKind z x) (gn n) thi blo}
   · refine involuteTMax_le_of_sq_le {gn n} (by norm_num) ?_ ?_
     · rw [hrb{n}]; nlinarith [hα_cos_lo]
     · rw [hrb{n}, hra{n}]; nlinarith [hα_cos_lo, sq_nonneg (Real.cos α - ({clo} : ℝ))]
@@ -786,6 +846,40 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
         detail := s!"歯先歯厚 {fmt6 (tipThickness g)} mm（φ(t_max) ≤ {fmt6 (v.tipShiftHi z x)} \
 < {blo} ≤ ψ）"
         fix := "" }
+    else if v.shortTipPointedProvable z x then
+      let stlo := fmt6 (v.shortTMaxLo z x)
+      let bhi2 := fmt6 (v.halfAngleHi z x)
+      let shiftSrc4 :=
+        if x ≥ 0.0 then
+          s!"(profileShiftAngle_le_of_nonneg G{n} (Z := {z}) (T := {fmt6 v.tanHi})
+      (by norm_num [{unfolds n}]) (by norm_num) (by norm_num [{unfolds n}]) hα_tan_hi
+      (by norm_num [{unfolds n}]))"
+        else
+          s!"(profileShiftAngle_le_of_nonpos G{n} (Z := {z}) (T := {fmt6 v.tanLo})
+      (by norm_num [{unfolds n}]) (by norm_num) (by norm_num [{unfolds n}]) hα_tan_lo
+      (by norm_num [{unfolds n}]))"
+      { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
+        src := s!"theorem verified_tipPointed{n} : ¬ ToothTipNotPointed G{n} := by
+  refine {if v.shortTipUsesTangent z x then
+      s!"not_toothTipNotPointed_of_bounds_tangent G{n} (T := {stlo}) (B := {bhi2}) (Q := 3.1416)
+    (by norm_num) ?_ ?_ (by linarith [Real.pi_lt_d4]) (by norm_num)"
+    else
+      s!"not_toothTipNotPointed_of_bounds G{n} (T := {stlo}) (B := {bhi2})
+    (by norm_num) ?_ ?_ (by norm_num)"}
+  · refine le_involuteTMax_of_le_sq G{n} (by norm_num) ?_ ?_
+    · rw [hRb{n}]; nlinarith [hα_cos_lo]
+    · have hsq : ({fmt6 (v.shortTipRadLo z x)} : ℝ) ^ 2 ≤ addendumRadius G{n} ^ 2 := by
+        nlinarith [hRa{n}_lo]
+      rw [hRb{n}]
+      nlinarith [hsq, hα_cos_hi, hα_cos_lo]
+  · refine toothHalfAngle_le_of_bounds G{n} (Q := 3.1416) (A := {alo}) (Z := {z})
+      (TU := {fmt6 v.tanHi}) (X := {fmt6 (v.shiftAngleHi z x)})
+      (by norm_num [{unfolds n}]) (by norm_num)
+      (by linarith [Real.pi_lt_d4]) hα_tan_hi hα_lo {shiftSrc4} (by norm_num)"
+        ok := false
+        detail := s!"歯先歯厚 {fmt6 (tipThickness g)} mm（ψ ≤ {bhi2} ≤ \
+{fmt6 (v.shortTipShiftLo z x)} ≤ φ(t_max)：尖ることを証明）"
+        fix := "転位を減らすか歯数を増やす" }
     else if v.tipPointedProvable z x then
       let tlo2 := fmt6 (v.tMaxLo z x)
       let bhi := fmt6 (v.halfAngleHi z x)
@@ -819,15 +913,17 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
 ≤ φ(t_max)：尖ることを証明）"
         fix := "転位を減らすか歯数を増やす" }
     else
+      let phiHi := if v.angleShift then v.shortTipShiftHi z x else v.tipShiftHi z x
       { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
         src := "", ok := g.tipHalfAngle > 0.0
-        detail := s!"歯先歯厚 {fmt6 (tipThickness g)} mm"
+        detail := s!"歯先歯厚 {fmt6 (tipThickness g)} mm（評価の余裕が足りない: \
+φ(t_max) ≤ {fmt6 phiHi}, ψ ≥ {blo}）"
         fix := if g.tipHalfAngle > 0.0 then "" else "転位を減らすか歯数を増やす" }
   let ratioGoal : Goal :=
     if v.shortRatioProvable then
       let bhi := match v.betaDeg with
         | none => ahi
-        | some bd => fmt6 (VerifySpec.angleBounds bd).hi
+        | some bd => fmt6 (VerifySpec.angleBounds bd).sinHi
       { label := "かみあい率", statement := "1 ≤ ε"
         src := s!"theorem verified_contactRatio :
     1 ≤ contactRatio G₁ G₂ (workingCenterDistance G₁ G₂ αw) αw := by
@@ -846,7 +942,7 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
       nlinarith [hRa₂_lo]
     rw [hRb₂]
     nlinarith [hsq, hα_cos_hi, hα_cos_lo]
-  · exact le_trans (Real.sin_le hαw.1.1) (le_trans hαw_ub hβ_hi)
+  · exact le_trans (sin_le_sin_of_le_of_le_pi_div_two hαw.1.1 hαw_ub hβ_lt.le) hβ_sin_hi
   · exact basePitch_le_of_bounds G₁ (Q := 3.1416) (C := {chi})
       (by linarith [Real.pi_lt_d4]) hα_cos_hi (by norm_num) G₁.module_pos
       (by norm_num [G₁, g₁', g₁])"
@@ -883,13 +979,26 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
   let shiftNote : Array Goal :=
     if v.standard || v.shiftSumZero then #[]
     else match v.betaDeg with
-    | none => #[
-      { label := "転位量の和", statement := "0 ≤ x₁ + x₂"
-        src := "", ok := false
-        detail := s!"x₁ = {x1}, x₂ = {x2}（和 {fmt6 (v.x1 + v.x2)}）"
-        fix := if v.x1 + v.x2 < 0.0 then
-            "転位量の和を 0 以上にする（和が負だと a_w < a₀ になり、中間値の定理による α_w の構成が使えない）"
-          else "転位量の和を小さくする（α_w の探索上限 β が 57° に届かなかった）" }]
+    | none =>
+      let tanHiRef0 := if v.x1 + v.x2 ≥ 0.0 then "hα_tan_hi" else "hα_tan_lo"
+      #[
+      { label := "作用圧力角の存在", statement := "∃ α_w, inv α_w = inv α + 2Σx tanα/Σz"
+        src := if v.workingInvHi < 0.0 then
+            s!"theorem verified_no_workingPressureAngle :
+    ¬ ∃ αw, IsWorkingPressureAngle g₁' g₂' αw := by
+  rintro ⟨αw, hmem, heq⟩
+  have h0 := involuteFunction_nonneg hmem.1 hmem.2
+  have hαg : g₁'.pressureAngle = α := rfl
+  rw [hαg, hteeth_sum, hshift_sum] at heq
+  linarith [hα_inv_hi, {tanHiRef0}]"
+          else ""
+        ok := false
+        detail := s!"x₁ = {x1}, x₂ = {x2}（和 {fmt6 (v.x1 + v.x2)}）、\
+inv α_w の目標値 ≤ {fmt6 v.workingInvHi}"
+        fix := if v.workingInvHi < 0.0 then
+            "負の転位が大きすぎて、どの作用圧力角でもかみ合わない（inv α_w < 0 になる）。\
+転位量の和を増やすか歯数を増やす"
+          else "転位量の和を小さくする（α_w の探索範囲 57° に届かなかった）" }]
     | some bd => #[
       { label := "作用圧力角の存在", statement := "∃ α_w ∈ [0, β], inv α_w = inv α + 2Σx tanα/Σz"
         src := "theorem verified_workingPressureAngle :
@@ -898,10 +1007,10 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
         detail := s!"α_w = {fmt6 (p.workingPressureAngle * 180.0 / pi)}° \
 （γ = {fmt6 v.gammaDeg}° ≤ α_w ≤ β = {fmt6 bd}°）"
         fix := "" },
-      { label := "作用中心距離", statement := "a₀ ≤ a_w"
-        src := "theorem verified_workingCenterDistance :
-    standardCenterDistance g₁' g₂' ≤ workingCenterDistance g₁' g₂' αw :=
-  standardCenterDistance_le_workingCenterDistance g₁' g₂' hαw (by norm_num [g₁', g₂'])"
+      { label := "作用中心距離", statement := "a_w の上下界"
+        src := s!"theorem verified_workingCenterDistance :
+    ({fmt6 v.workingCdLo} : ℝ) ≤ workingCenterDistance g₁' g₂' αw ∧
+      workingCenterDistance g₁' g₂' αw ≤ ({fmt6 v.workingCdHi} : ℝ) := ⟨haw_lo, haw_hi⟩"
         ok := true
         detail := s!"a₀ = {cd} → a_w ∈ [{fmt6 v.workingCdLo}, {fmt6 v.workingCdHi}] mm"
         fix := "" },
@@ -925,8 +1034,8 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
     goals := (fun (gs : Array Goal) => gs.map (fun g => { g with src := withOpens g.src })) <|
       sameDesign ++ #[teethGoal v.z1 "₁", teethGoal v.z2 "₂"] ++ shiftNote ++ meshGoals ++ cosGoal ++
         closedGoal v.z1 "₁" v.x1 ++ closedGoal v.z2 "₂" v.x2 ++
-        #[undercutGoal v.z1 "₁" v.x1 g1, undercutGoal v.z2 "₂" v.x2 g2,
-          tipGoal v.z1 g1 "₁" v.x1, tipGoal v.z2 g2 "₂" v.x2, ratioGoal] }
+        #[undercutGoal v.z1 "₁" v.x1 p.gear1, undercutGoal v.z2 "₂" v.x2 p.gear2,
+          tipGoal v.z1 p.gear1 "₁" v.x1, tipGoal v.z2 p.gear2 "₂" v.x2, ratioGoal] }
 
 /-- 検証用 Lean ファイルを生成する。 -/
 def verifyFile (v : VerifySpec) : String :=

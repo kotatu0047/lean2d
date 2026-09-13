@@ -133,6 +133,22 @@ theorem isWorkingPressureAngle_pressureAngle (g₁ g₂ : GearProfile)
   rw [hx]
   ring
 
+/-- **作用圧力角の存在（目標値が非負なら足りる）。**
+
+`inv α_w` の目標値が `[0, inv β]` に入っていれば、作用圧力角が `[0, β]` の中に
+存在する。中間値の定理による。転位量の和が負でも、目標値が非負なら使える。 -/
+theorem exists_workingPressureAngle' (g₁ g₂ : GearProfile) {β : ℝ}
+    (hβ0 : 0 ≤ β) (hβ : β < π / 2)
+    (hy0 : 0 ≤ involuteFunction g₁.pressureAngle +
+        2 * (g₁.profileShift + g₂.profileShift) * Real.tan g₁.pressureAngle /
+          ((g₁.teeth : ℝ) + (g₂.teeth : ℝ)))
+    (hle : involuteFunction g₁.pressureAngle +
+        2 * (g₁.profileShift + g₂.profileShift) * Real.tan g₁.pressureAngle /
+          ((g₁.teeth : ℝ) + (g₂.teeth : ℝ)) ≤ involuteFunction β) :
+    ∃ αw, IsWorkingPressureAngle g₁ g₂ αw ∧ αw ∈ Icc 0 β := by
+  obtain ⟨αw, hmem, heq⟩ := exists_involuteFunction_eq hβ0 hβ hy0 hle
+  exact ⟨αw, ⟨⟨hmem.1, lt_of_le_of_lt hmem.2 hβ⟩, heq⟩, hmem⟩
+
 /-- **作用圧力角の存在。**
 
 転位量の和が非負で、`β < π/2` の involute 値が目標値以上なら、
@@ -158,8 +174,7 @@ theorem exists_workingPressureAngle (g₁ g₂ : GearProfile) {β : ℝ}
     have h₂ : 0 ≤ 2 * (g₁.profileShift + g₂.profileShift) * Real.tan g₁.pressureAngle /
         ((g₁.teeth : ℝ) + (g₂.teeth : ℝ)) := by positivity
     linarith
-  obtain ⟨αw, hmem, heq⟩ := exists_involuteFunction_eq hβ0 hβ hy0 hle
-  exact ⟨αw, ⟨⟨hmem.1, lt_of_le_of_lt hmem.2 hβ⟩, heq⟩, hmem⟩
+  exact exists_workingPressureAngle' g₁ g₂ hβ0 hβ hy0 hle
 
 /-- 作用圧力角は一意。 -/
 theorem workingPressureAngle_unique (g₁ g₂ : GearProfile) {αw αw' : ℝ}

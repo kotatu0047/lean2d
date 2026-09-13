@@ -159,6 +159,37 @@ theorem toothTipNotPointed_of_bounds_septic (g : GearProfile) {T B : ℝ}
   unfold ToothTipNotPointed tipHalfAngle
   linarith
 
+/-- **弦の評価で「歯先が尖らない」を出す。** `φ(t_max) ≤ φ(T) ≤ T(1 - π/4) ≤ T(1 - Q/4)`。
+
+`t_max` が 1 に近いとき（歯数が少なく転位が大きい設計）に効く。 -/
+theorem toothTipNotPointed_of_bounds_chord (g : GearProfile) {T B Q : ℝ}
+    (hT0 : 0 ≤ T) (hT1 : T ≤ 1) (hT : involuteTMax g ≤ T)
+    (hB : B ≤ toothHalfAngle g) (hQ : Q ≤ Real.pi)
+    (hnum : T * (1 - Q / 4) < B) :
+    ToothTipNotPointed g := by
+  have h0 := involuteTMax_nonneg g
+  have hmono := involuteAngleShift_monotoneOn (Set.mem_Ici.mpr h0) (Set.mem_Ici.mpr hT0) hT
+  have hle := involuteAngleShift_le_chord hT0 hT1
+  have hQ' : T * (1 - Real.pi / 4) ≤ T * (1 - Q / 4) := by nlinarith [hT0, hQ]
+  unfold ToothTipNotPointed tipHalfAngle
+  linarith
+
+/-- **`1/U` の接線評価で「歯先が尖らない」を出す。**
+
+`φ(t_max) ≤ φ(T) ≤ T - π/4 - (1 - 1/T)/2 ≤ T - Q/4 - (1 - 1/T)/2`（`Q ≤ π`, `T > 0`）。
+`t_max` が 1 の近く（歯数が少なく転位が大きい設計）のとき一桁鋭い。 -/
+theorem toothTipNotPointed_of_bounds_invtan (g : GearProfile) {T B Q : ℝ}
+    (hT1 : 0 < T) (hT : involuteTMax g ≤ T)
+    (hB : B ≤ toothHalfAngle g) (hQ : Q ≤ Real.pi)
+    (hnum : T - Q / 4 - (1 - 1 / T) / 2 < B) :
+    ToothTipNotPointed g := by
+  have hT0 : (0 : ℝ) ≤ T := hT1.le
+  have h0 := involuteTMax_nonneg g
+  have hmono := involuteAngleShift_monotoneOn (Set.mem_Ici.mpr h0) (Set.mem_Ici.mpr hT0) hT
+  have hle := involuteAngleShift_le_inv_tangent hT1
+  unfold ToothTipNotPointed tipHalfAngle
+  linarith
+
 /-! ## 歯先が尖ることの数値判定 -/
 
 /-- **`ψ ≤ B` の数値判定。** `π ≤ Q`, `tan α ≤ TU`, `A ≤ α`、転位項の上界から。 -/
@@ -241,6 +272,14 @@ theorem noUndercut_of_bounds (g : GearProfile) {S Z : ℝ}
   rw [noUndercut_iff_teeth_ge, div_le_iff₀ (by positivity), hZ]
   have h1 : S ^ 2 ≤ Real.sin g.pressureAngle ^ 2 := by nlinarith [hS, hS']
   nlinarith [hnum, h1, _hZ0]
+
+/-- **`sin` の単調性で作用圧力角の `sin` を押さえる。** `0 ≤ αw ≤ β ≤ π/2` なら
+`sin αw ≤ sin β`。 -/
+theorem sin_le_sin_of_le_of_le_pi_div_two {a b : ℝ}
+    (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ Real.pi / 2) : Real.sin a ≤ Real.sin b := by
+  have hpi := Real.pi_pos
+  exact Real.strictMonoOn_sin.monotoneOn
+    ⟨by linarith, by linarith⟩ ⟨by linarith, hb⟩ hab
 
 /-! ## 角度転位: 作用圧力角の挟み撃ちと歯先円半径 -/
 

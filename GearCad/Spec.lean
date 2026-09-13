@@ -198,10 +198,17 @@ private def bisectInv (target : Float) : Nat → Float → Float → Float
     let mid := (lo + hi) / 2.0
     if GearSpec.invFn mid < target then bisectInv target n mid hi else bisectInv target n lo mid
 
-/-- 作用圧力角 `α_w`（`inv` の逆解、二分法 60 回）。 -/
+/-- 作用圧力角 `α_w`（`inv` の逆解、二分法 60 回）。
+
+`inv α_w` の目標値が負のときは解が存在しない（負の転位が大きすぎてかみ合わない）。
+その場合は基準圧力角を返し、歯末のたけ減少も施さない。 -/
 def workingPressureAngle (p : PairSpec) : Float :=
-  if p.shiftSum == 0.0 then p.gear1.alpha
+  if p.shiftSum == 0.0 || p.workingInv ≤ 0.0 then p.gear1.alpha
   else bisectInv p.workingInv 60 0.0 (1.5)
+
+/-- 作用圧力角が存在するか（目標値が正）。 -/
+def hasWorkingPressureAngle (p : PairSpec) : Bool :=
+  p.shiftSum == 0.0 || p.workingInv > 0.0
 
 /-- 作用中心距離 `a_w = a₀ cos α / cos α_w`。 -/
 def workingCenterDistance (p : PairSpec) : Float :=
@@ -217,7 +224,7 @@ def addendumShorteningFactor (p : PairSpec) : Float :=
 
 /-- `Δy` を両歯車に施したペア（角度転位の実形状）。中心距離も `a_w` にする。 -/
 def shortened (p : PairSpec) : PairSpec :=
-  if p.shiftSum == 0.0 then p
+  if p.shiftSum == 0.0 || p.workingInv ≤ 0.0 then p
   else
     let dy := p.addendumShorteningFactor
     { p with

@@ -1,6 +1,7 @@
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
 # 三角関数・逆正接の多項式評価
@@ -191,5 +192,75 @@ theorem arctan_le_tangent_at_one {t : ℝ} (ht : 0 ≤ t) :
   · have := hmono (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr h.le) h.le
     rw [h1] at this
     simpa [g] using this
+
+/-- **`arctan t ≥ (π/4) t`**（`0 ≤ t ≤ 1`）。
+
+`arctan` は `[0, ∞)` で凹なので、`t = 0` と `t = 1` を結ぶ弦が下から押さえる。
+`t ≈ 1` の近くでは交代級数の打ち切りよりずっと鋭い上界 `φ(t) ≤ t(1 - π/4)` を与える。 -/
+theorem mul_pi_div_four_le_arctan {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
+    t * (Real.pi / 4) ≤ Real.arctan t := by
+  have hpi := Real.pi_pos
+  have hpi4 : Real.pi < 4 := Real.pi_lt_four
+  have hpi2 : (2 : ℝ) < Real.pi := by linarith [Real.pi_gt_three]
+  let g : ℝ → ℝ := fun y => Real.arctan y - y * (Real.pi / 4)
+  have hderiv : ∀ y : ℝ, HasDerivAt g (1 / (1 + y ^ 2) - Real.pi / 4) y := by
+    intro y
+    have harc : HasDerivAt Real.arctan (1 / (1 + y ^ 2)) y := Real.hasDerivAt_arctan y
+    have hlin : HasDerivAt (fun z : ℝ => z * (Real.pi / 4)) (Real.pi / 4) y := by
+      simpa using (hasDerivAt_id' (𝕜 := ℝ) y).mul_const (Real.pi / 4)
+    exact harc.sub hlin
+  have hnn : (0 : ℝ) ≤ 4 / Real.pi - 1 := by
+    rw [sub_nonneg, le_div_iff₀ hpi]; linarith
+  let c : ℝ := Real.sqrt (4 / Real.pi - 1)
+  have hc0 : 0 ≤ c := Real.sqrt_nonneg _
+  have hcsq : c ^ 2 = 4 / Real.pi - 1 := Real.sq_sqrt hnn
+  have hc1 : c ≤ 1 := by
+    nlinarith [hcsq, hc0, (div_le_iff₀ hpi).mpr (by linarith : (4 : ℝ) ≤ 2 * Real.pi)]
+  have hkey : ∀ y : ℝ, y ^ 2 ≤ c ^ 2 → Real.pi / 4 ≤ 1 / (1 + y ^ 2) := by
+    intro y hy
+    have hpos : (0 : ℝ) < 1 + y ^ 2 := by positivity
+    rw [le_div_iff₀ hpos]
+    rw [hcsq] at hy
+    have : (1 + y ^ 2) * Real.pi ≤ 4 := by
+      have h4 : (1 + y ^ 2) ≤ 4 / Real.pi := by linarith
+      calc (1 + y ^ 2) * Real.pi ≤ (4 / Real.pi) * Real.pi :=
+            mul_le_mul_of_nonneg_right h4 hpi.le
+        _ = 4 := by field_simp
+    linarith
+  have hkey' : ∀ y : ℝ, c ^ 2 ≤ y ^ 2 → 1 / (1 + y ^ 2) ≤ Real.pi / 4 := by
+    intro y hy
+    have hpos : (0 : ℝ) < 1 + y ^ 2 := by positivity
+    rw [div_le_div_iff₀ hpos (by norm_num : (0 : ℝ) < 4)]
+    rw [hcsq] at hy
+    have h4 : (4 : ℝ) / Real.pi ≤ 1 + y ^ 2 := by linarith
+    have : (4 : ℝ) ≤ (1 + y ^ 2) * Real.pi := by
+      calc (4 : ℝ) = (4 / Real.pi) * Real.pi := by field_simp
+        _ ≤ (1 + y ^ 2) * Real.pi := mul_le_mul_of_nonneg_right h4 hpi.le
+    linarith
+  have hmono : MonotoneOn g (Set.Icc 0 c) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Icc 0 c)
+      (fun y _ => ((hderiv y).continuousAt).continuousWithinAt)
+      (fun y _ => (hderiv y).differentiableAt.differentiableWithinAt) ?_
+    intro y hy
+    rw [interior_Icc] at hy
+    rw [(hderiv y).deriv, sub_nonneg]
+    exact hkey y (by nlinarith [hy.1, hy.2, hc0])
+  have hanti : AntitoneOn g (Set.Icc c 1) := by
+    refine antitoneOn_of_deriv_nonpos (convex_Icc c 1)
+      (fun y _ => ((hderiv y).continuousAt).continuousWithinAt)
+      (fun y _ => (hderiv y).differentiableAt.differentiableWithinAt) ?_
+    intro y hy
+    rw [interior_Icc] at hy
+    rw [(hderiv y).deriv, sub_nonpos]
+    exact hkey' y (by nlinarith [hy.1, hy.2, hc0])
+  have hg0 : g 0 = 0 := by simp [g]
+  have hg1 : g 1 = 0 := by simp [g, Real.arctan_one]
+  have : 0 ≤ g t := by
+    rcases le_or_gt t c with h | h
+    · have := hmono (Set.mem_Icc.mpr ⟨le_rfl, hc0⟩) (Set.mem_Icc.mpr ⟨h0, h⟩) h0
+      rw [hg0] at this; exact this
+    · have := hanti (Set.mem_Icc.mpr ⟨h.le, h1⟩) (Set.mem_Icc.mpr ⟨hc1, le_rfl⟩) h1
+      rw [hg1] at this; exact this
+  simpa [g] using this
 
 end GearMesh2D
