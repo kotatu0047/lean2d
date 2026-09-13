@@ -63,16 +63,21 @@ theorem le_involuteTMax_of_le_sq (g : GearProfile) {T : ℝ} (hT : 0 ≤ T)
 
 /-! ## 半歯角の下界 -/
 
+/-- **`tan θ ≥ S / C` の数値判定**（任意の `θ ∈ [0, π/2)`）。 -/
+theorem le_tan_of_angle_bounds {θ S C : ℝ} (hθ0 : 0 ≤ θ) (hθ : θ < Real.pi / 2)
+    (hS : 0 ≤ S) (hS' : S ≤ Real.sin θ) (hC0 : 0 < C) (hC : Real.cos θ ≤ C) :
+    S / C ≤ Real.tan θ := by
+  have hcos0 : 0 < Real.cos θ :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], hθ⟩
+  rw [Real.tan_eq_sin_div_cos, div_le_div_iff₀ hC0 hcos0]
+  nlinarith [hS, hS', hC, hcos0]
+
 /-- **`tan α ≥ S / C` の数値判定。** -/
 theorem le_tan_of_bounds (g : GearProfile) {S C : ℝ}
     (hS : 0 ≤ S) (hS' : S ≤ Real.sin g.pressureAngle)
     (hC0 : 0 < C) (hC : Real.cos g.pressureAngle ≤ C) :
-    S / C ≤ Real.tan g.pressureAngle := by
-  have hcos0 : 0 < Real.cos g.pressureAngle :=
-    Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
-      g.pressureAngle_lt_pi_div_two⟩
-  rw [Real.tan_eq_sin_div_cos, div_le_div_iff₀ hC0 hcos0]
-  nlinarith [hS, hS', hC, hcos0]
+    S / C ≤ Real.tan g.pressureAngle :=
+  le_tan_of_angle_bounds g.pressureAngle_pos.le g.pressureAngle_lt_pi_div_two hS hS' hC0 hC
 
 /-- **`tan α ≤ U / D` の数値判定。** -/
 theorem tan_le_of_bounds (g : GearProfile) {U D : ℝ}

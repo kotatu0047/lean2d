@@ -235,8 +235,9 @@ unsafe def main (args : List String) : IO UInt32 := do
       let g1 := mkSpec opts "z1" "x1" 20
       let g2 := mkSpec opts "z2" "x2" 40
       let a := opts.find? (fun kv => kv.1 == "a") |>.bind (fun kv => parseFloat? kv.2)
-      let p : PairSpec :=
+      let p0 : PairSpec :=
         { gear1 := g1, gear2 := g2, centerDistance := a, theta := getFloat opts "theta" 0.0 }
+      let p := p0.shortened
       let style := rootStyle opts
       emit opts (if fmtKind == "dxf" then dxfPair p style else svgPair p style)
       return 0
@@ -244,7 +245,7 @@ unsafe def main (args : List String) : IO UInt32 := do
       let g1 := mkSpec opts "z1" "x1" 20
       let g2 := mkSpec opts "z2" "x2" 40
       let a := opts.find? (fun kv => kv.1 == "a") |>.bind (fun kv => parseFloat? kv.2)
-      let p : PairSpec := { gear1 := g1, gear2 := g2, centerDistance := a }
+      let p : PairSpec := PairSpec.shortened { gear1 := g1, gear2 := g2, centerDistance := a }
       if (opts.find? (fun kv => kv.1 == "json")).isSome || fmtKind == "json" then
         let v : VerifySpec :=
           { module := g1.module, z1 := g1.teeth, z2 := g2.teeth

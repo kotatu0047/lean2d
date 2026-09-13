@@ -60,6 +60,9 @@ def gearJson (g : GearSpec) : Json := json%
     addendumRadius: $(jnum g.addendumRadius), dedendumRadius: $(jnum g.dedendumRadius),
     formRadius: $(jnum (formRadius g)), basePitch: $(jnum g.basePitch),
     involuteTMax: $(jnum g.involuteTMax), tipHalfAngle: $(jnum g.tipHalfAngle),
+    pitchHalfAngle: $(jnum g.pitchHalfAngle),
+    pitchToothThickness: $(jnum g.pitchToothThickness),
+    addendumShortening: $(jnum g.addendumShortening),
     tipThickness: $(jnum (tipThickness g)),
     undercutTeethLimit: $(jnum g.undercutTeethLimit) }
 
@@ -69,6 +72,9 @@ def pairJson (p : PairSpec) : Json := json%
     radialGap1: $(jnum p.radialGap), radialGap2: $(jnum p.radialGap'),
     lMax: $(jnum p.lMax), lengthOfAction: $(jnum p.lengthOfAction),
     contactRatio: $(jnum p.contactRatio),
+    workingPressureAngleDeg: $(jnum (p.workingPressureAngle * 180.0 / pi)),
+    workingCenterDistance: $(jnum p.workingCenterDistance),
+    addendumShorteningFactor: $(jnum p.addendumShorteningFactor),
     gear1: $(gearJson p.gear1), gear2: $(gearJson p.gear2) }
 
 /-- パラメータ・諸元・証明義務をまとめた JSON。 -/

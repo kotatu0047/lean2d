@@ -172,7 +172,7 @@ def parse (src : String) : Doc := Id.run do
               let v : VerifySpec :=
                 { module := g1.module, z1 := g1.teeth, z2 := g2.teeth
                   degrees := g1.pressureAngleDeg, x1 := g1.profileShift, x2 := g2.profileShift }
-              let w : View := .mesh ln a b v { gear1 := g1, gear2 := g2 }
+              let w : View := .mesh ln a b v (PairSpec.shortened { gear1 := g1, gear2 := g2 })
               doc := { doc with views := doc.views.push w }
           | none, _ => doc := { doc with diags := doc.diags.push (err s!"歯車 `{a}` は宣言されていません") }
           | _, none => doc := { doc with diags := doc.diags.push (err s!"歯車 `{b}` は宣言されていません") }
@@ -186,7 +186,7 @@ def parse (src : String) : Doc := Id.run do
         | [a, b] =>
           match need a, need b with
           | some g1, some g2 =>
-            let w : View := .pair ln a b { gear1 := g1, gear2 := g2 }
+            let w : View := .pair ln a b (PairSpec.shortened { gear1 := g1, gear2 := g2 })
             doc := { doc with views := doc.views.push w }
           | none, _ => doc := { doc with diags := doc.diags.push (err s!"歯車 `{a}` は宣言されていません") }
           | _, none => doc := { doc with diags := doc.diags.push (err s!"歯車 `{b}` は宣言されていません") }

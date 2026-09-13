@@ -126,7 +126,24 @@ gear ring_shift  (m = 2, z = 40, α = 20, x = -0.3)
 
 転位量の和が 0 のペア（高さ転位）なら、かみ合い・臨界公差 `L_max = m/4`・伝達比・
 閉曲線歯廓・歯先の尖り・かみあい率まで、**全項目が Lean で証明される**。
-和が 0 でないとき（角度転位）は作図と数値のみで、「`x₂ = -x₁` にする」ことを助言する。
+
+和が正のペア（角度転位）では、`inv α_w = inv α + 2(x₁+x₂)tanα/(z₁+z₂)` の解 `α_w`
+が閉じた式では書けないので、`gearcad` が探索上限 `β`（整数度）を自分で選び、
+`inv` の単調性と中間値の定理（`exists_workingPressureAngle`）で **`α_w` の存在ごと
+Lean に証明させる**。そのうえで作用中心距離 `a₀ ≤ a_w`、頂隙 `0.25 m`、
+作用中心距離でのかみ合いを証明する。
+
+```
+✔ 作用圧力角の存在    ∃ α_w ∈ [0, β], inv α_w = inv α + 2Σx tanα/Σz
+                                          α_w = 22.721087°（探索上限 β = 26°）
+✔ 作用中心距離       a₀ ≤ a_w             a₀ = 60.000000 → a_w = 61.125110 mm
+✔ 頂隙（角度転位）     頂隙 = 0.25 m        Δy = 0.037445（歯末のたけ減少）
+✔ かみ合い（角度転位）   Meshes g₁ g₂ a_w     頂隙 0.500000 / 0.500000 mm
+```
+
+歯先の尖りとかみあい率は、歯末のたけ減少 `Δy` が `α_w` に依存するため、
+角度転位では作図と数値のみ（`·`）にしている。転位量の和が負のときは
+`a_w < a₀` となり中間値の定理による構成が使えないので、その旨を助言する。
 
 `GearDsl/Demo.lean` が動く例で、`lake build` にも含まれている。
 
@@ -637,7 +654,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `le_toothHalfAngle_of_bounds` | `π ≥ P`, `sin α ≥ S`, `cos α ≤ C`, `α ≤ A`、転位項の下界から半歯角 `ψ` の下界 |
 | `toothTipNotPointed_of_bounds` | `t_max ≤ T`, `B ≤ ψ`, `T³/3 < B` から **歯先が尖らない** |
 | `toothTipNotPointed_of_bounds_septic` | 同、`φ` の単調性と 7 次評価で（`t_max ≲ 1.18` ではこちらが鋭い） |
-| `le_tan_of_bounds` / `tan_le_of_bounds` | `sin`・`cos` の上下界から `tan α` の上下界 |
+| `le_tan_of_angle_bounds` / `le_tan_of_bounds` / `tan_le_of_bounds` | `sin`・`cos` の上下界から `tan θ` の上下界 |
 | `le_profileShiftAngle_of_nonneg` / `_of_nonpos` | 転位項 `2x tanα/z` の下界（`x` の符号で使う `tan` の界が変わる） |
 | `noUndercut_of_bounds` | `2(1 − x) ≤ z S²` から **切下げなし**（転位込み） |
 | `le_approachLength_of_le_sq` | `A² ≤ r_a² − r_b²` から `A ≤ √(r_a²−r_b²)` |

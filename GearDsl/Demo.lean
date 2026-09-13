@@ -49,3 +49,15 @@ gear ring_shift  (m = 2, z = 40, α = 20, x = -0.3)
 gear pinion_shift (m = 2, z = 20, α = 20, x = 0.3)
 
 #mesh pinion_shift ring_shift
+
+/-! ## 角度転位（転位量の和が 0 でない）
+
+`x₁ + x₂ > 0` だと中心距離が広がる。作用圧力角 `α_w` は involute 関数の逆解
+なので閉じた式では書けないが、`inv` の単調性と中間値の定理で存在を示せる
+（`Geometry/InvoluteFunction.lean` の `exists_workingPressureAngle`）。
+`#mesh` は探索上限 `β` を自分で選んで、その存在まで Lean で確かめる。 -/
+
+gear sun    (m = 2, z = 20, α = 20, x = 0.3)
+gear planet (m = 2, z = 40, α = 20, x = 0.3)
+
+#mesh sun planet

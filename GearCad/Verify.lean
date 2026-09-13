@@ -47,7 +47,53 @@ def spec1 (v : VerifySpec) : GearSpec :=
 def spec2 (v : VerifySpec) : GearSpec :=
   { module := v.module, teeth := v.z2, pressureAngleDeg := v.degrees, profileShift := v.x2 }
 
-def pair (v : VerifySpec) : PairSpec := { gear1 := v.spec1, gear2 := v.spec2 }
+def pair (v : VerifySpec) : PairSpec :=
+  PairSpec.shortened { gear1 := v.spec1, gear2 := v.spec2 }
+
+/-- ひとつの角度（度）についての数値の上下界。`α` にも探索上限 `β` にも使う。 -/
+structure AngleBounds where
+  /-- 度数。 -/
+  deg : Float
+  /-- `π > 3.1415` から得る下界。 -/
+  lo : Float
+  /-- `π < 3.1416` から得る上界。 -/
+  hi : Float
+  sqLo : Float
+  sqHi : Float
+  cubeHi : Float
+  fourHi : Float
+  /-- `sin θ ≥ θ - θ³/6`。 -/
+  sinLo : Float
+  /-- `cos θ ≥ 1 - θ²/2`。 -/
+  cosLo : Float
+  /-- `Real.cos_bound` による上界（`θ > 1` では `1`）。 -/
+  cosHi : Float
+  tanLo : Float
+  tanHi : Float
+  /-- `inv θ = tan θ - θ` の下界。 -/
+  invLo : Float
+  /-- `inv θ` の上界。 -/
+  invHi : Float
+  deriving Repr, Inhabited
+
+/-- 度数から上下界をまとめて作る。 -/
+def angleBounds (deg : Float) : AngleBounds :=
+  let lo := floorTo 6 (3.1415 * deg / 180.0)
+  let hi := ceilTo 6 (3.1416 * deg / 180.0)
+  let sqLo := floorTo 6 (lo * lo)
+  let sqHi := ceilTo 6 (hi * hi)
+  let cubeHi := ceilTo 6 (sqHi * hi)
+  let fourHi := ceilTo 6 (sqHi * sqHi)
+  let sinLo := floorTo 6 (lo - cubeHi / 6.0)
+  let cosLo := floorTo 6 (1.0 - sqHi / 2.0)
+  let cosHi := if hi ≤ 1.0 then ceilTo 6 (1.0 - sqLo / 2.0 + fourHi * 5.0 / 96.0) else 1.0
+  let tanLo := floorTo 6 (sinLo / cosHi)
+  let tanHi := ceilTo 6 (hi / cosLo)
+  { deg, lo, hi, sqLo, sqHi, cubeHi, fourHi, sinLo, cosLo, cosHi, tanLo, tanHi,
+    invLo := floorTo 6 (tanLo - hi), invHi := ceilTo 6 (tanHi - lo) }
+
+/-- 圧力角 `α` の上下界。 -/
+def alphaB (v : VerifySpec) : AngleBounds := angleBounds v.degrees
 
 /-- `π > 3.1415` から得る `α` の下界。 -/
 def alphaLo (v : VerifySpec) : Float := floorTo 6 (3.1415 * v.degrees / 180.0)
@@ -85,6 +131,30 @@ def tanLo (v : VerifySpec) : Float := floorTo 6 (v.sinLo / v.cosHi)
 
 /-- `tan α` の上界 `α_hi / cos_lo`（`sin α ≤ α` による）。 -/
 def tanHi (v : VerifySpec) : Float := ceilTo 6 (v.alphaHi / v.cosLo)
+
+/-! ### 角度転位（`x₁ + x₂ > 0`）の探索上限 `β`
+
+`inv α_w = inv α + 2(x₁+x₂) tanα/(z₁+z₂)` を中間値の定理で解くために、
+`inv β ≥`（右辺の上界）となる角度 `β` を度数で探す。 -/
+
+/-- 角度転位として扱うか（転位量の和が正）。 -/
+def angleShift (v : VerifySpec) : Bool := v.x1 + v.x2 > 0.0
+
+/-- `inv α_w` の目標値の上界。 -/
+def workingInvHi (v : VerifySpec) : Float :=
+  ceilTo 6 (v.alphaB.invHi +
+    2.0 * (v.x1 + v.x2) * v.tanHi / (v.z1.toFloat + v.z2.toFloat))
+
+private def searchBeta : Nat → Float → Float → Option Float
+  | 0, _, _ => none
+  | n + 1, deg, target =>
+    if deg ≥ 57.0 then none
+    else if (angleBounds deg).invLo ≥ target then some deg
+    else searchBeta n (deg + 1.0) target
+
+/-- 探索上限 `β`（度）。`inv β ≥ inv α_w` となる最小の整数度。 -/
+def betaDeg (v : VerifySpec) : Option Float :=
+  if v.angleShift then searchBeta 60 (v.degrees + 1.0) v.workingInvHi else none
 
 /-- 転位による半歯角の増分 `2x tanα/z` の下界。`x` の符号で使う `tan` の界が変わる。 -/
 def shiftAngleLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
@@ -208,6 +278,47 @@ def minProfileShift (z : Nat) (alpha : Float) : Float :=
 def withOpens (src : String) : String :=
   if src.isEmpty then src else "open GearMesh2D GearMesh2D.GearProfile in\n" ++ src
 
+/-- 角度転位の探索上限 `β` についての前提（`x₁ + x₂ > 0` のときだけ）。 -/
+def betaPrelude (v : VerifySpec) : Array String :=
+  match v.betaDeg with
+  | none => #[]
+  | some bd =>
+    let b := VerifySpec.angleBounds bd
+    #[
+s!"noncomputable def β : ℝ := Real.pi * {fmt6 bd} / 180",
+s!"theorem hβ0 : (0 : ℝ) ≤ β := by unfold β; positivity",
+s!"theorem hβ_lt : β < Real.pi / 2 := by unfold β; linarith [Real.pi_pos]",
+s!"theorem hβ_lo : ({fmt6 b.lo} : ℝ) ≤ β := by unfold β; linarith [Real.pi_gt_d4]",
+s!"theorem hβ_hi : β ≤ ({fmt6 b.hi} : ℝ) := by unfold β; linarith [Real.pi_lt_d4]",
+s!"theorem hβ_sq_hi : β ^ 2 ≤ ({fmt6 b.sqHi} : ℝ) := by nlinarith [hβ0, hβ_hi]",
+s!"theorem hβ_sq_lo : ({fmt6 b.sqLo} : ℝ) ≤ β ^ 2 := by nlinarith [hβ_lo, hβ0]",
+s!"theorem hsinβ : ({fmt6 b.sinLo} : ℝ) ≤ Real.sin β := by
+  have h := Real.sin_ge_sub_cube (x := β) hβ0
+  have h3 : β ^ 3 ≤ ({fmt6 b.cubeHi} : ℝ) := by nlinarith [hβ_sq_hi, hβ0, hβ_hi]
+  linarith [hβ_lo]",
+s!"theorem hcosβ_lo : ({fmt6 b.cosLo} : ℝ) ≤ Real.cos β := by
+  have h := Real.one_sub_sq_div_two_le_cos (x := β)
+  linarith [hβ_sq_hi]",
+(if b.hi ≤ 1.0 then
+s!"theorem hcosβ_hi : Real.cos β ≤ ({fmt6 b.cosHi} : ℝ) := by
+  have habs : |β| ≤ 1 := by rw [abs_of_nonneg hβ0]; linarith [hβ_hi]
+  have h := Real.cos_bound habs
+  rw [abs_of_nonneg hβ0] at h
+  have h4 : β ^ 4 ≤ ({fmt6 b.fourHi} : ℝ) := by nlinarith [hβ_sq_hi, sq_nonneg β]
+  linarith [(abs_le.mp h).2, hβ_sq_lo]"
+ else
+s!"theorem hcosβ_hi : Real.cos β ≤ ({fmt6 b.cosHi} : ℝ) := by
+  linarith [Real.cos_le_one β]"),
+s!"theorem htanβ_lo : ({fmt6 b.tanLo} : ℝ) ≤ Real.tan β :=
+  le_trans (by norm_num) (le_tan_of_angle_bounds (S := {fmt6 b.sinLo}) (C := {fmt6 b.cosHi})
+    hβ0 hβ_lt (by norm_num) hsinβ (by norm_num) hcosβ_hi)",
+s!"theorem hinvβ_lo : ({fmt6 b.invLo} : ℝ) ≤ involuteFunction β := by
+  unfold involuteFunction
+  linarith [htanβ_lo, hβ_hi]",
+s!"theorem hinvα_hi : involuteFunction α ≤ ({fmt6 v.alphaB.invHi} : ℝ) := by
+  unfold involuteFunction
+  linarith [htan_hi, hα_lo]"]
+
 /-- パラメータから検証プランを組み立てる。 -/
 def plan (v : VerifySpec) : VerifyPlan :=
   let m := fmt6 v.module
@@ -287,7 +398,8 @@ s!"theorem hra₁ : addendumRadius {gn "₁"} = {m} * ({z1} : ℝ) / 2 + {m} * (
 s!"theorem hrb₂ : baseRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 * Real.cos α := by
   norm_num [baseRadius, pitchRadius, {gn "₂"}, g₂]",
 s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (1 + {xArg "₂"}) := by
-  norm_num [addendumRadius, pitchRadius, {gn "₂"}, g₂]"]
+  norm_num [addendumRadius, pitchRadius, {gn "₂"}, g₂]"] ++
+    betaPrelude v
   -- 同一設計（同じモジュール・圧力角から 2 つの歯車を作っていること）
   let sameDesign : Array Goal := #[
     { label := "同一モジュール", statement := "m₁ = m₂"
@@ -462,12 +574,64 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
         src := "", ok := p.contactRatio ≥ 1.0
         detail := s!"ε = {fmt6 p.contactRatio}"
         fix := if p.contactRatio ≥ 1.0 then "" else "歯数を増やすか圧力角を下げる" }
+  -- 角度転位（`x₁ + x₂ > 0`）: 作用圧力角の存在・作用中心距離・頂隙・かみ合い
+  let kBinders :=
+    s!"(αw : ℝ) (hw : IsWorkingPressureAngle g₁' g₂' αw)
+    (k₁ : g₁'.dedendumOffset - g₁'.addendumOffset <
+      g₁'.module * (2.25 - addendumShorteningFactor g₁' g₂' αw))
+    (k₂ : g₂'.dedendumOffset - g₂'.addendumOffset <
+      g₂'.module * (2.25 - addendumShorteningFactor g₁' g₂' αw))"
   let shiftNote : Array Goal :=
-    if v.standard || v.shiftSumZero then #[] else #[
-      { label := "転位量の和", statement := "x₁ + x₂ = 0"
+    if v.standard || v.shiftSumZero then #[]
+    else match v.betaDeg with
+    | none => #[
+      { label := "転位量の和", statement := "0 ≤ x₁ + x₂"
         src := "", ok := false
         detail := s!"x₁ = {x1}, x₂ = {x2}（和 {fmt6 (v.x1 + v.x2)}）"
-        fix := "x₂ = -x₁ にすると標準中心距離のまま噛み合う（角度転位は作図と数値のみ）" }]
+        fix := if v.x1 + v.x2 < 0.0 then
+            "転位量の和を 0 以上にする（和が負だと a_w < a₀ になり、中間値の定理による α_w の構成が使えない）"
+          else "転位量の和を小さくする（α_w の探索上限 β が 57° に届かなかった）" }]
+    | some bd => #[
+      { label := "作用圧力角の存在", statement := "∃ α_w ∈ [0, β], inv α_w = inv α + 2Σx tanα/Σz"
+        src := s!"theorem verified_workingPressureAngle :
+    ∃ αw, IsWorkingPressureAngle g₁' g₂' αw ∧ αw ∈ Set.Icc 0 β := by
+  refine exists_workingPressureAngle g₁' g₂' hβ0 hβ_lt (by norm_num [g₁', g₂']) ?_
+  have hz : ((g₁'.teeth : ℕ) : ℝ) + ((g₂'.teeth : ℕ) : ℝ) = {toString (v.z1 + v.z2)} := by
+    norm_num [g₁', g₂', g₁, g₂]
+  have hx : g₁'.profileShift + g₂'.profileShift = ({fmt6 (v.x1 + v.x2)} : ℝ) := by
+    norm_num [g₁', g₂']
+  have hα : g₁'.pressureAngle = α := rfl
+  rw [hα, hz, hx]
+  linarith [hinvα_hi, htan_hi, hinvβ_lo]"
+        ok := true
+        detail := s!"α_w = {fmt6 (p.workingPressureAngle * 180.0 / pi)}°（探索上限 β = {fmt6 bd}°）"
+        fix := "" },
+      { label := "作用中心距離", statement := "a₀ ≤ a_w"
+        src := s!"theorem verified_workingCenterDistance (αw : ℝ)
+    (hw : IsWorkingPressureAngle g₁' g₂' αw) :
+    standardCenterDistance g₁' g₂' ≤ workingCenterDistance g₁' g₂' αw :=
+  standardCenterDistance_le_workingCenterDistance g₁' g₂' hw (by norm_num [g₁', g₂'])"
+        ok := true
+        detail := s!"a₀ = {cd} → a_w = {fmt6 p.workingCenterDistance} mm", fix := "" },
+      { label := "頂隙（角度転位）", statement := "頂隙 = 0.25 m"
+        src := s!"theorem verified_radialGap_shifted {kBinders} :
+    radialGap (g₁'.withAddendumShortening _ k₁) (g₂'.withAddendumShortening _ k₂)
+        (workingCenterDistance (g₁'.withAddendumShortening _ k₁)
+          (g₂'.withAddendumShortening _ k₂) αw) = 0.25 * ({m} : ℝ) := by
+  have hpair := shiftedPair_withAddendumShortening g₁' g₂' rfl rfl hw k₁ k₂
+  rw [radialGap_shifted _ _ αw hpair rfl rfl]
+  norm_num [g₁', g₁]"
+        ok := true
+        detail := s!"Δy = {fmt6 p.addendumShorteningFactor}（歯末のたけ減少）", fix := "" },
+      { label := "かみ合い（角度転位）", statement := "Meshes g₁ g₂ a_w"
+        src := s!"theorem verified_meshes_shifted {kBinders} :
+    Meshes (g₁'.withAddendumShortening _ k₁) (g₂'.withAddendumShortening _ k₂)
+      (workingCenterDistance (g₁'.withAddendumShortening _ k₁)
+        (g₂'.withAddendumShortening _ k₂) αw) :=
+  meshes_shifted _ _ αw
+    (shiftedPair_withAddendumShortening g₁' g₂' rfl rfl hw k₁ k₂) rfl rfl rfl rfl"
+        ok := true
+        detail := s!"頂隙 {fmt6 p.radialGap} / {fmt6 p.radialGap'} mm", fix := "" }]
   { prelude := prelude.map withOpens
     goals := (fun (gs : Array Goal) => gs.map (fun g => { g with src := withOpens g.src })) <|
       sameDesign ++ #[teethGoal v.z1 "₁", teethGoal v.z2 "₂"] ++ shiftNote ++ meshGoals ++ cosGoal ++

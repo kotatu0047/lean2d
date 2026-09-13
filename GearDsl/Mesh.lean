@@ -67,6 +67,12 @@ def runPlan (pl : VerifyPlan) : CommandElabM (Array GoalResult) :=
           out := out.push { goal := g, leanOk := some err.isNone, err := err }
     return out
 
+/-- 角度転位なら作用圧力角と標準中心距離を添える。 -/
+private def centerNote (v : VerifySpec) (p : PairSpec) : String :=
+  if v.x1 + v.x2 == 0.0 then ""
+  else s!"（標準 {fmt6 p.standardCenterDistance}, α_w = \
+{fmt6 (p.workingPressureAngle * 180.0 / GearCad.pi)}°, Δy = {fmt6 p.addendumShorteningFactor}）"
+
 private def pad (s : String) (n : Nat) : String :=
   if s.length ≥ n then s ++ " " else s ++ "".pushn ' ' (n - s.length)
 
@@ -79,7 +85,7 @@ def report (v : VerifySpec) (extra : Array GoalResult) (rs : Array GoalResult) :
   let head :=
 s!"m = {fmt6 v.module}, z₁ = {v.z1}, z₂ = {v.z2}, α = {fmt6 v.degrees}°, \
 x₁ = {fmt6 v.x1}, x₂ = {fmt6 v.x2}
-中心距離 a₀ = {fmt6 p.standardCenterDistance} mm, かみあい率 ε = {fmt6 p.contactRatio}, \
+中心距離 a = {fmt6 p.a} mm{centerNote v p}, かみあい率 ε = {fmt6 p.contactRatio}, \
 L_max = {fmt6 p.lMax} mm
 "
   let body := all.foldl (init := "") fun acc r =>
@@ -162,7 +168,7 @@ def reportHtml (v : VerifySpec) (extra : Array GoalResult) (rs : Array GoalResul
       s!"m = {fmt6 v.module}, z₁ = {v.z1}, z₂ = {v.z2}, α = {fmt6 v.degrees}°, \
 x₁ = {fmt6 v.x1}, x₂ = {fmt6 v.x2}"],
     .element "div" #[("style", headStyle)] #[.text
-      s!"中心距離 a₀ = {fmt6 p.standardCenterDistance} mm, \
+      s!"中心距離 a = {fmt6 p.a} mm{centerNote v p}, \
 かみあい率 ε = {fmt6 p.contactRatio}, L_max = {fmt6 p.lMax} mm"],
     .element "table" #[("style", sty [("borderCollapse", "collapse"), ("margin", "6px 0")])]
       #[.element "tbody" #[] rows],

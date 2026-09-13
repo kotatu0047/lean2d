@@ -90,7 +90,7 @@ def elabDrawCmd : CommandElab := fun stx => do
     else
       let b : TSyntax `ident := ⟨stx[2][0]⟩
       let s2 ← getGear b
-      pure (pairHtml { gear1 := s1, gear2 := s2 } .trochoid)
+      pure (pairHtml (PairSpec.shortened { gear1 := s1, gear2 := s2 }) .trochoid)
   logInfo (← liftCoreM (Lean.MessageData.ofHtml html "gear drawing"))
 
 end GearDsl

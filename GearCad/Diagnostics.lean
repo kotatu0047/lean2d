@@ -45,7 +45,7 @@ def gearReport (g : GearSpec) : String :=
     , s!"  root radius   r_d  = {fmt6 g.dedendumRadius}"
     , s!"  form radius        = {fmt6 (formRadius g)}"
     , s!"  base pitch    p_b  = {fmt6 g.basePitch}"
-    , s!"  tooth thickness    = {fmt6 (nominalToothThickness g)} (at pitch circle)"
+    , s!"  tooth thickness    = {fmt6 g.pitchToothThickness} (at pitch circle)"
     , s!"  t_max              = {fmt6 g.involuteTMax}"
     , s!"  tip half angle ψ_a = {fmt6 g.tipHalfAngle} rad"
     , s!"  tip thickness      = {fmt6 (tipThickness g)}  [{yesNo (g.tipHalfAngle > 0.0)}: 歯先が尖らない]"
@@ -66,6 +66,8 @@ def pairReport (p : PairSpec) : String :=
     , s!"  length of action   = {fmt6 p.lengthOfAction}"
     , s!"  contact ratio ε    = {fmt6 p.contactRatio}  [{yesNo (p.contactRatio ≥ 1.0)}: 接触が途切れない]"
     , s!"  fillet interference: gear1 {yesNo noFillet1}, gear2 {yesNo noFillet2}"
-    , s!"  transmission ratio = {fmt6 (p.gear2.z / p.gear1.z)} : 1" ]
+    , s!"  transmission ratio = {fmt6 (p.gear2.z / p.gear1.z)} : 1"
+    , s!"  working α_w        = {fmt6 (p.workingPressureAngle * 180.0 / pi)}° \
+(a_w = {fmt6 p.workingCenterDistance}, Δy = {fmt6 p.addendumShorteningFactor})" ]
 
 end GearCad

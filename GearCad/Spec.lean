@@ -87,8 +87,19 @@ def invFn (θ : Float) : Float := θ.tan - θ
 /-- involute の極角 `φ(t) = t - arctan t`（`involuteAngleShift`）。 -/
 def phi (t : Float) : Float := t - t.atan
 
-/-- 基円上の半歯角 `ψ = π/(2z) + inv α`（`toothHalfAngle`）。 -/
-def toothHalfAngle (g : GearSpec) : Float := pi / (2.0 * g.z) + invFn g.alpha
+/-- 転位による半歯角の増分 `2x tanα/z`（`profileShiftAngle`）。 -/
+def profileShiftAngle (g : GearSpec) : Float :=
+  2.0 * g.profileShift * g.alpha.tan / g.z
+
+/-- ピッチ円上の半歯角 `π/(2z) + 2x tanα/z`（`pitchHalfAngle`）。 -/
+def pitchHalfAngle (g : GearSpec) : Float := pi / (2.0 * g.z) + g.profileShiftAngle
+
+/-- 基円上の半歯角 `ψ = π/(2z) + 2x tanα/z + inv α`（`toothHalfAngle`）。 -/
+def toothHalfAngle (g : GearSpec) : Float := g.pitchHalfAngle + invFn g.alpha
+
+/-- ピッチ円上の歯厚 `s = m(π/2 + 2x tan α)`（`pitchToothThickness`）。 -/
+def pitchToothThickness (g : GearSpec) : Float :=
+  g.module * (pi / 2.0 + 2.0 * g.profileShift * g.alpha.tan)
 
 /-- 歯先の半歯角 `ψ_a = ψ - φ(t_max)`（`tipHalfAngle`）。正なら歯先が尖らない。 -/
 def tipHalfAngle (g : GearSpec) : Float := g.toothHalfAngle - phi g.involuteTMax
@@ -167,9 +178,57 @@ def radialGap' (p : PairSpec) : Float :=
 /-- 臨界公差 `L_max`（`L_max`）。 -/
 def lMax (p : PairSpec) : Float := max 0.0 (min p.radialGap p.radialGap')
 
-/-- かみあい長さ `L_a`（`lengthOfAction`、作用圧力角は圧力角に等しいとする）。 -/
+/-! ### 角度転位（転位量の和が 0 でない場合）
+
+`inv α_w = inv α + 2(x₁+x₂) tan α/(z₁+z₂)` を二分法で解き、作用中心距離
+`a_w = a₀ cos α / cos α_w` と歯末のたけ減少 `Δy = (x₁+x₂) - (a_w-a₀)/m` を出す
+（`Theorems/AngleShiftMesh.lean` の `IsWorkingPressureAngle` と同じ式）。 -/
+
+/-- 転位量の和 `x₁ + x₂`。 -/
+def shiftSum (p : PairSpec) : Float := p.gear1.profileShift + p.gear2.profileShift
+
+/-- `inv α_w` の目標値。 -/
+def workingInv (p : PairSpec) : Float :=
+  GearSpec.invFn p.gear1.alpha +
+    2.0 * p.shiftSum * p.gear1.alpha.tan / (p.gear1.z + p.gear2.z)
+
+private def bisectInv (target : Float) : Nat → Float → Float → Float
+  | 0, lo, hi => (lo + hi) / 2.0
+  | n + 1, lo, hi =>
+    let mid := (lo + hi) / 2.0
+    if GearSpec.invFn mid < target then bisectInv target n mid hi else bisectInv target n lo mid
+
+/-- 作用圧力角 `α_w`（`inv` の逆解、二分法 60 回）。 -/
+def workingPressureAngle (p : PairSpec) : Float :=
+  if p.shiftSum == 0.0 then p.gear1.alpha
+  else bisectInv p.workingInv 60 0.0 (1.5)
+
+/-- 作用中心距離 `a_w = a₀ cos α / cos α_w`。 -/
+def workingCenterDistance (p : PairSpec) : Float :=
+  p.standardCenterDistance * p.gear1.alpha.cos / p.workingPressureAngle.cos
+
+/-- 中心距離増加係数 `y = (a_w - a₀)/m`。 -/
+def centerDistanceIncrement (p : PairSpec) : Float :=
+  (p.workingCenterDistance - p.standardCenterDistance) / p.gear1.module
+
+/-- 歯末のたけ減少係数 `Δy = (x₁+x₂) - y`。 -/
+def addendumShorteningFactor (p : PairSpec) : Float :=
+  p.shiftSum - p.centerDistanceIncrement
+
+/-- `Δy` を両歯車に施したペア（角度転位の実形状）。中心距離も `a_w` にする。 -/
+def shortened (p : PairSpec) : PairSpec :=
+  if p.shiftSum == 0.0 then p
+  else
+    let dy := p.addendumShorteningFactor
+    { p with
+      gear1 := { p.gear1 with addendumShortening := dy },
+      gear2 := { p.gear2 with addendumShortening := dy },
+      centerDistance := some (p.centerDistance.getD p.workingCenterDistance) }
+
+/-- かみあい長さ `L_a = √(r_a1²-r_b1²) + √(r_a2²-r_b2²) - a sin α_w`（`lengthOfAction`）。 -/
 def lengthOfAction (p : PairSpec) : Float :=
-  p.gear1.approachLength + p.gear2.approachLength - p.a * p.gear1.alpha.sin
+  p.gear1.approachLength + p.gear2.approachLength -
+    p.a * p.workingPressureAngle.sin
 
 /-- かみあい率 `ε = L_a / p_b`（`contactRatio`）。 -/
 def contactRatio (p : PairSpec) : Float := p.lengthOfAction / p.gear1.basePitch
