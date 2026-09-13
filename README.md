@@ -205,6 +205,7 @@ lake env lean Verified.lean     # コンパイルが通れば、それが証明
 | `Main.lean` | CLI と常駐サーバ（`gearcad serve`） |
 | `GearDsl/` | 歯車 DSL（`gear` 宣言、`#mesh`、`#draw`、`#gearinfo`） |
 | `web/gearboard.html` | ブラウザで動く対話ビューア（同じ式を JS で再実装） |
+| `web/gearcad-server.mjs` / `web/gearpad.html` | `gearcad serve` を使う独自エディタのプロトタイプ |
 
 ### 常駐サーバ（`gearcad serve`）— 独自 UI 向け
 
@@ -239,6 +240,25 @@ lake env gearcad serve
 
 手元での実測は、起動（Mathlib 込みの olean 読み込み）が約 1.6 秒、1 回の `check` が
 約 1.5 秒、同じパラメータの再検証は 0 秒。
+
+### 独自エディタのプロトタイプ（`gearpad`）
+
+`gearcad serve` を使って、理想形（左にコードを書く / 右に証明状態と図が出る）を
+そのまま作ったもの。依存パッケージはなく、Node の標準ライブラリだけで動く。
+
+```bash
+node web/gearcad-server.mjs        # 既定で http://localhost:8787/
+```
+
+| ファイル | 役割 |
+|---|---|
+| `web/gearcad-server.mjs` | `lake env gearcad serve` を常駐させ、`POST /check` で仲介する |
+| `web/gearpad.html` | 左に DSL のエディタ、右に証明状態（色つき）と SVG |
+
+打鍵が止まって 0.4 秒後に検証し、`✔` / `·` / `✘` / `⚠` と「あと何が足りないか」を
+右側に並べる。構文エラーは行番号つきで下に出て、クリックするとその行に飛ぶ。
+図は `gearcad` が返した SVG をそのまま貼っているので、ブラウザ側に歯車の式は要らない
+（`web/gearboard.html` は逆に、通信なしで動かすために式を JS で再実装している）。
 
 ### ブラウザビューア
 

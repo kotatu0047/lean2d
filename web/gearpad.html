@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gearpad</title>
+<style>
+  :root {
+    --bg: #14161a;
+    --panel: #1b1e24;
+    --panel-2: #21252c;
+    --line: #2c313a;
+    --fg: #e6e8ec;
+    --dim: #9aa3af;
+    --accent: #7cc4ff;
+    --ok: #57c98a;
+    --warn: #e0a244;
+    --bad: #ef6f6f;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+            "Noto Sans Mono CJK JP", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font: 13px/1.6 var(--mono);
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: baseline; gap: 14px;
+    padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel);
+  }
+  header h1 { font-size: 13px; margin: 0; letter-spacing: .08em; text-transform: uppercase; }
+  header .sub { color: var(--dim); font-size: 12px; }
+  header .status { margin-left: auto; font-size: 12px; color: var(--dim); }
+  header .status.busy { color: var(--accent); }
+  header .status.ok { color: var(--ok); }
+  header .status.bad { color: var(--bad); }
+
+  main { flex: 1; display: flex; min-height: 0; }
+  .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .left { width: 44%; border-right: 1px solid var(--line); }
+  .right { flex: 1; }
+
+  .editor-wrap { flex: 1; display: flex; min-height: 0; background: var(--panel); }
+  .gutter {
+    padding: 10px 8px 10px 12px; text-align: right; color: #545b66;
+    background: var(--panel); user-select: none; white-space: pre; font: inherit;
+    border-right: 1px solid var(--line);
+  }
+  .gutter .bad { color: var(--bad); font-weight: 700; }
+  textarea {
+    flex: 1; resize: none; border: 0; outline: none; padding: 10px 12px;
+    background: var(--panel); color: var(--fg); font: inherit; tab-size: 2;
+    white-space: pre; overflow-wrap: normal; overflow-x: auto;
+  }
+  .diags { border-top: 1px solid var(--line); max-height: 30%; overflow: auto; background: var(--panel-2); }
+  .diags:empty { display: none; }
+  .diag {
+    display: flex; gap: 10px; padding: 5px 12px; border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .diag:hover { background: #262b33; }
+  .diag .ln { color: var(--dim); min-width: 3.2em; text-align: right; }
+  .diag .msg { color: var(--bad); }
+
+  .view { flex: 1; overflow: auto; padding: 14px 16px; min-height: 0; }
+  .card { border: 1px solid var(--line); border-radius: 6px; margin-bottom: 14px; background: var(--panel); }
+  .card > h2 {
+    margin: 0; padding: 8px 12px; font-size: 12px; font-weight: 600;
+    letter-spacing: .05em; border-bottom: 1px solid var(--line); color: var(--dim);
+    display: flex; gap: 10px; align-items: baseline;
+  }
+  .card > h2 .tag { color: var(--accent); }
+  .card > h2 .verdict { margin-left: auto; }
+  .card .body { padding: 10px 12px; }
+  .drawing { background: #f7f8fa; border-radius: 0 0 5px 5px; text-align: center; padding: 8px; }
+  .drawing svg { max-width: 100%; height: auto; }
+
+  table.goals { border-collapse: collapse; width: 100%; }
+  table.goals td { padding: 2px 10px 2px 0; vertical-align: top; }
+  table.goals td.mark { width: 1.4em; font-weight: 700; }
+  table.goals td.label { white-space: nowrap; }
+  table.goals td.stmt { white-space: nowrap; opacity: .85; }
+  table.goals td.detail { opacity: .72; }
+  table.goals tr.fix td { padding-bottom: 6px; color: var(--accent); }
+  .m-ok { color: var(--ok); } .m-bad { color: var(--bad); }
+  .m-warn { color: var(--warn); } .m-num { color: var(--dim); }
+  .summary { margin-top: 8px; color: var(--dim); }
+  .summary b.good { color: var(--ok); } .summary b.bad { color: var(--bad); }
+  pre.metrics { margin: 0; white-space: pre-wrap; color: var(--dim); font: inherit; }
+  .empty { color: var(--dim); padding: 20px 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>gearpad</h1>
+  <span class="sub">左に書く → 右で Lean が証明する</span>
+  <span class="status" id="status">—</span>
+</header>
+<main>
+  <section class="pane left">
+    <div class="editor-wrap">
+      <div class="gutter" id="gutter">1</div>
+      <textarea id="src" spellcheck="false"></textarea>
+    </div>
+    <div class="diags" id="diags"></div>
+  </section>
+  <section class="pane right">
+    <div class="view" id="view"><div class="empty">…</div></div>
+  </section>
+</main>
+<script>
+const SAMPLE = `-- 歯車を宣言して、かみ合うかどうかを Lean に確かめさせる
+gear pinion (m = 2, z = 20, α = 20)
+gear ring   (m = 2, z = 40, α = 20)
+
+mesh pinion ring
+draw pinion ring
+
+-- 歯数を 14 に下げると切下げが起きる（✘ と直し方が出る）
+-- 転位 x = 0.3 / -0.3 を入れると ✔ に戻る
+gear small (m = 2, z = 14, α = 20)
+
+mesh small ring
+`;
+
+const $src = document.getElementById("src");
+const $gutter = document.getElementById("gutter");
+const $diags = document.getElementById("diags");
+const $view = document.getElementById("view");
+const $status = document.getElementById("status");
+
+$src.value = localStorage.getItem("gearpad.src") ?? SAMPLE;
+
+const MARK_CLASS = { "✔": "m-ok", "✘": "m-bad", "⚠": "m-warn", "·": "m-num" };
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+function setStatus(text, kind) {
+  $status.textContent = text;
+  $status.className = "status" + (kind ? " " + kind : "");
+}
+
+function renderGutter(badLines) {
+  const n = $src.value.split("\n").length;
+  let out = "";
+  for (let i = 0; i < n; i++) {
+    out += badLines.has(i) ? `<span class="bad">${i + 1}</span>\n` : `${i + 1}\n`;
+  }
+  $gutter.innerHTML = out;
+}
+
+function renderDiags(diags) {
+  $diags.innerHTML = diags
+    .map((d) => `<div class="diag" data-line="${d.line}">
+        <span class="ln">${d.line + 1}</span><span class="msg">${esc(d.message)}</span></div>`)
+    .join("");
+  for (const el of $diags.querySelectorAll(".diag")) {
+    el.addEventListener("click", () => gotoLine(Number(el.dataset.line)));
+  }
+}
+
+function gotoLine(line) {
+  const lines = $src.value.split("\n");
+  let pos = 0;
+  for (let i = 0; i < line && i < lines.length; i++) pos += lines[i].length + 1;
+  $src.focus();
+  $src.setSelectionRange(pos, pos + (lines[line]?.length ?? 0));
+}
+
+function goalsTable(report) {
+  const rows = report.goals
+    .map((r) => {
+      const g = r.goal;
+      const cls = MARK_CLASS[r.mark] ?? "m-num";
+      let html = `<tr>
+        <td class="mark ${cls}">${r.mark}</td>
+        <td class="label">${esc(g.label)}</td>
+        <td class="stmt">${esc(g.statement)}</td>
+        <td class="detail">${esc(g.detail)}</td></tr>`;
+      if (g.fix) {
+        html += `<tr class="fix"><td></td><td colspan="3">→ ${esc(g.fix)}</td></tr>`;
+      }
+      if (r.leanOk === false && r.error) {
+        html += `<tr class="fix"><td></td><td colspan="3" class="m-warn">⚠ Lean 側で失敗: ${esc(
+          r.error.split("\n")[0]
+        )}</td></tr>`;
+      }
+      return html;
+    })
+    .join("");
+  const s = report.summary;
+  const verdict = s.meshes
+    ? `<b class="good">かみ合う（未達なし）</b>`
+    : `<b class="bad">未達 ${s.failed} 件</b>`;
+  return `<table class="goals">${rows}</table>
+    <div class="summary">${verdict} — Lean で証明 ${s.proved} 件 / 数値のみ ${s.numeric} 件 /
+      未達 ${s.failed} 件${s.stuck ? " / 要確認 " + s.stuck + " 件" : ""}</div>`;
+}
+
+function renderViews(views) {
+  if (!views.length) {
+    $view.innerHTML = `<div class="empty">左に <code>mesh 歯車1 歯車2</code> や
+      <code>draw 歯車</code> と書くと、ここに証明状態と図が出ます。</div>`;
+    return;
+  }
+  $view.innerHTML = views
+    .map((v) => {
+      const names = v.gears.join(" × ");
+      if (v.kind === "mesh") {
+        const s = v.report.summary;
+        const tag = s.meshes ? `<span class="m-ok">✔</span>` : `<span class="m-bad">✘</span>`;
+        return `<div class="card">
+          <h2><span class="tag">mesh</span> ${esc(names)}
+            <span class="verdict">${tag} ${s.proved}/${s.total} 証明済み</span></h2>
+          <div class="body">${goalsTable(v.report)}</div>
+          <div class="drawing">${v.svg}</div></div>`;
+      }
+      if (v.kind === "info") {
+        return `<div class="card"><h2><span class="tag">info</span> ${esc(names)}</h2>
+          <div class="body"><pre class="metrics">${esc(v.text)}</pre></div></div>`;
+      }
+      return `<div class="card">
+        <h2><span class="tag">draw</span> ${esc(names)}</h2>
+        <div class="drawing">${v.svg}</div></div>`;
+    })
+    .join("");
+}
+
+let timer = null;
+let inflight = false;
+let pending = false;
+
+async function check() {
+  if (inflight) {
+    pending = true;
+    return;
+  }
+  inflight = true;
+  setStatus("検証中…", "busy");
+  const source = $src.value;
+  localStorage.setItem("gearpad.src", source);
+  try {
+    const res = await fetch("/check", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ source }),
+    });
+    const data = await res.json();
+    const diags = data.diagnostics ?? [];
+    renderGutter(new Set(diags.map((d) => d.line)));
+    renderDiags(diags);
+    renderViews(data.views ?? []);
+    const meshes = (data.views ?? []).filter((v) => v.kind === "mesh");
+    const proved = meshes.reduce((a, v) => a + v.report.summary.proved, 0);
+    const failed = meshes.reduce((a, v) => a + v.report.summary.failed, 0);
+    if (diags.length) setStatus(`${diags.length} 件のエラー`, "bad");
+    else if (failed) setStatus(`未達 ${failed} 件`, "bad");
+    else setStatus(`Lean で証明 ${proved} 件`, "ok");
+  } catch (e) {
+    setStatus("サーバに繋がりません", "bad");
+    $view.innerHTML = `<div class="empty">${esc(e)}<br>
+      <code>node web/gearcad-server.mjs</code> が動いているか確認してください。</div>`;
+  } finally {
+    inflight = false;
+    if (pending) {
+      pending = false;
+      check();
+    }
+  }
+}
+
+$src.addEventListener("input", () => {
+  renderGutter(new Set());
+  clearTimeout(timer);
+  timer = setTimeout(check, 400);
+});
+$src.addEventListener("keydown", (e) => {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const s = $src.selectionStart;
+    $src.setRangeText("  ", s, $src.selectionEnd, "end");
+    $src.dispatchEvent(new Event("input"));
+  }
+});
+
+renderGutter(new Set());
+check();
+</script>
+</body>
+</html>
