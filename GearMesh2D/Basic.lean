@@ -37,6 +37,7 @@ import GearMesh2D.Meshing.Kinematics
 import GearMesh2D.Meshing.LineOfAction
 import GearMesh2D.Meshing.ContactInterval
 import GearMesh2D.Meshing.FilletInterference
+import GearMesh2D.Meshing.RackMesh
 import GearMesh2D.Extrusion.Point3D
 import GearMesh2D.Extrusion.Solid
 import GearMesh2D.Extrusion.Helical
@@ -51,6 +52,7 @@ import GearMesh2D.Theorems.ContactRatioMesh
 import GearMesh2D.Theorems.ToothTipMesh
 import GearMesh2D.Theorems.ContactIntervalMesh
 import GearMesh2D.Theorems.UndercutMesh
+import GearMesh2D.Theorems.RackPinionMesh
 import GearMesh2D.Theorems.ExtrusionMesh
 import GearMesh2D.Theorems.Summary
 import GearMesh2D.Theorems.StandardGearMesh

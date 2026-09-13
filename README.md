@@ -23,6 +23,7 @@
 | 拡張 5 | **任意歯数の一般定理** — 具体例からパラメータ化へ |
 | 残課題の解消 | 接触区間の端点＝歯先円と作用線の交点、実測歯厚の公差定理、歯先が尖らない条件 |
 | ラック創成 | **創成定理（削られる歯面は involute）**、切下げ限界 `z ≥ 2(1−x)/sin²α`、トロコイド歯元曲線、トロコイド干渉 |
+| ラックとピニオン | ラック相手の頂隙・かみあい長さ・かみあい率 |
 | 3D 化（第一歩） | 押し出し立体、平歯車の 3D 非干渉＝2D 非干渉、**はすば歯車の非干渉と重なりかみあい率** |
 
 設計仕様・ロードマップの詳細は [gear_mesh_2d_prototype.md](gear_mesh_2d_prototype.md) を参照。
@@ -37,7 +38,7 @@ GearMesh2D/
 ├── Tolerance/      -- within_tolerance、Hausdorff 公差、実測歯厚、バックラッシュ、
 │                      クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、歯元干渉、
-│                      伝達比、運動学
+│                      ラックとのかみ合い、伝達比、運動学
 ├── Extrusion/      -- 3D 押し出し、平歯車の立体、はすば歯車、重なりかみあい率、
 │                      押し出し曲面の Hausdorff 公差
 └── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理
@@ -199,6 +200,18 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `fullGearOutline_image_subset_tipEnvelope` | 同上 | 全歯外郭は歯頂包絡に含まれる |
 | `fullGearOutline_disjoint_rootCore` | 同上 | **一方の外郭が他方の芯と点集合として交わらない** |
 | `noTipInterference_of_radialGap` | `Meshing/Interference.lean` | 旧・和形式の条件が各方向の条件から従う |
+
+### ラックとピニオン
+
+ラック創成の幾何は、そのままラックとのかみ合いの幾何でもある。
+
+| 定理 | ファイル | 内容 |
+|------|---------|------|
+| `rackRadialGap_standard` / `_'_standard` | `Meshing/RackMesh.lean` | ラック相手でも頂隙は `0.25 m`（両方向） |
+| `rackMeshes_standard` | 同上 | **標準歯車はラックとかみ合う** |
+| `rackLengthOfAction` | 同上 | かみあい長さ `= √(r_a²−r_b²) − formPos` |
+| `exists_rack_contact_at_angle` | 同上 | かみあい率 `≥ 1` ならどの回転角でも接触が途切れない |
+| `one_le_rackContactRatio_gear20` | `Theorems/RackPinionMesh.lean` | 具体例のかみあい率（実際は `≈ 1.77`） |
 
 ### 3D への押し出しとはすば歯車
 
