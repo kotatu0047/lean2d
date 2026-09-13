@@ -186,6 +186,70 @@ theorem involuteAngleShift_le_chord {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
   unfold involuteAngleShift
   linarith [mul_pi_div_four_le_arctan h0 h1]
 
+/-- **加法定理による分解**: `arctan T = π/4 + arctan((T-1)/(T+1))`（`T > -1`）。
+
+`w = (T-1)/(T+1)` は `T ≈ 1` で 0 に近いので、`arctan w` を 1 次で打ち切っても
+誤差は `|w|³/3` しかない。`t_max ≈ 1` の歯車ではこれが桁違いに鋭い。 -/
+theorem arctan_eq_pi_div_four_add {T : ℝ} (hT : -1 < T) :
+    Real.arctan T = Real.pi / 4 + Real.arctan ((T - 1) / (T + 1)) := by
+  have hT1 : T + 1 ≠ 0 := by linarith
+  set w : ℝ := (T - 1) / (T + 1) with hw
+  have hlt : (1 : ℝ) * w < 1 := by
+    rw [one_mul, hw, div_lt_one (by linarith)]
+    linarith
+  have h := Real.arctan_add (x := 1) (y := w) hlt
+  have hval : ((1 : ℝ) + w) / (1 - 1 * w) = T := by
+    rw [one_mul, hw]
+    field_simp
+    ring
+  rw [hval, Real.arctan_one] at h
+  linarith
+
+/-- **`φ(T) ≤ T - π/4 - w + w³/3`**（`w = (T-1)/(T+1) ≥ 0`、つまり `T ≥ 1`）。 -/
+theorem involuteAngleShift_le_shift_pos {T : ℝ} (hT : 1 ≤ T) :
+    involuteAngleShift T ≤
+      T - Real.pi / 4 - (T - 1) / (T + 1) + ((T - 1) / (T + 1)) ^ 3 / 3 := by
+  have hT0 : (-1 : ℝ) < T := by linarith
+  have hw0 : 0 ≤ (T - 1) / (T + 1) := div_nonneg (by linarith) (by linarith)
+  have h := sub_cube_div_three_le_arctan hw0
+  rw [involuteAngleShift, arctan_eq_pi_div_four_add hT0]
+  linarith
+
+/-- **`φ(T) ≤ T - π/4 - w`**（`w = (T-1)/(T+1) ≤ 0`、つまり `0 < T ≤ 1`）。 -/
+theorem involuteAngleShift_le_shift_neg {T : ℝ} (hT0 : 0 < T) (hT : T ≤ 1) :
+    involuteAngleShift T ≤ T - Real.pi / 4 - (T - 1) / (T + 1) := by
+  have hTm : (-1 : ℝ) < T := by linarith
+  have hw0 : (T - 1) / (T + 1) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
+  have h : Real.arctan ((T - 1) / (T + 1)) ≥ (T - 1) / (T + 1) := by
+    have := arctan_le_self (t := -((T - 1) / (T + 1))) (by linarith)
+    rw [Real.arctan_neg] at this
+    linarith
+  rw [involuteAngleShift, arctan_eq_pi_div_four_add hTm]
+  linarith
+
+/-- **`φ(T) ≥ T - π/4 - w`**（`w = (T-1)/(T+1) ≥ 0`、つまり `T ≥ 1`）。 -/
+theorem shift_le_involuteAngleShift_pos {T : ℝ} (hT : 1 ≤ T) :
+    T - Real.pi / 4 - (T - 1) / (T + 1) ≤ involuteAngleShift T := by
+  have hTm : (-1 : ℝ) < T := by linarith
+  have hw0 : 0 ≤ (T - 1) / (T + 1) := div_nonneg (by linarith) (by linarith)
+  have h := arctan_le_self hw0
+  rw [involuteAngleShift, arctan_eq_pi_div_four_add hTm]
+  linarith
+
+/-- **`φ(T) ≥ T - π/4 - w + w³/3`**（`w = (T-1)/(T+1) ≤ 0`、つまり `0 < T ≤ 1`）。 -/
+theorem shift_le_involuteAngleShift_neg {T : ℝ} (hT0 : 0 < T) (hT : T ≤ 1) :
+    T - Real.pi / 4 - (T - 1) / (T + 1) + ((T - 1) / (T + 1)) ^ 3 / 3 ≤
+      involuteAngleShift T := by
+  have hTm : (-1 : ℝ) < T := by linarith
+  have hw0 : (T - 1) / (T + 1) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
+  have h : Real.arctan ((T - 1) / (T + 1)) ≤
+      (T - 1) / (T + 1) - ((T - 1) / (T + 1)) ^ 3 / 3 := by
+    have := sub_cube_div_three_le_arctan (t := -((T - 1) / (T + 1))) (by linarith)
+    rw [Real.arctan_neg] at this
+    nlinarith [this]
+  rw [involuteAngleShift, arctan_eq_pi_div_four_add hTm]
+  linarith
+
 /-- **`arctan U ≥ π/4 + (1 - 1/U)/2`**（`U > 0`）。
 
 `arctan U = π/2 - arctan(1/U)` と、`1/U` での接線評価

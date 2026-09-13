@@ -64,15 +64,19 @@ structure AngleBounds where
   cubeHi : Float
   fourLo : Float
   fourHi : Float
+  fiveLo : Float
   fiveHi : Float
+  sixLo : Float
   sixHi : Float
-  /-- `sin θ ≥ θ - θ³/6`。 -/
+  sevenHi : Float
+  eightHi : Float
+  /-- `sin θ ≥ θ - θ³/6 + θ⁵/120 - θ⁷/5040`（`sin_ge_septic`）。 -/
   sinLo : Float
   /-- `sin θ ≤ θ - θ³/6 + θ⁵/120`（`sin_le_quintic`）。 -/
   sinHi : Float
   /-- `cos θ ≥ 1 - θ²/2 + θ⁴/24 - θ⁶/720`（`cos_ge_sextic`）。 -/
   cosLo : Float
-  /-- `cos θ ≤ 1 - θ²/2 + θ⁴/24`（`cos_le_quartic`）。 -/
+  /-- `cos θ ≤ 1 - θ²/2 + θ⁴/24 - θ⁶/720 + θ⁸/40320`（`cos_le_octic`）。 -/
   cosHi : Float
   tanLo : Float
   tanHi : Float
@@ -92,16 +96,20 @@ def angleBounds (deg : Float) : AngleBounds :=
   let cubeHi := ceilTo 6 (sqHi * hi)
   let fourLo := floorTo 6 (sqLo * sqLo)
   let fourHi := ceilTo 6 (sqHi * sqHi)
+  let fiveLo := floorTo 6 (fourLo * lo)
   let fiveHi := ceilTo 6 (fourHi * hi)
+  let sixLo := floorTo 6 (fourLo * sqLo)
   let sixHi := ceilTo 6 (fourHi * sqHi)
-  let sinLo := floorTo 6 (lo - cubeHi / 6.0)
+  let sevenHi := ceilTo 6 (sixHi * hi)
+  let eightHi := ceilTo 6 (fourHi * fourHi)
+  let sinLo := floorTo 6 (lo - cubeHi / 6.0 + fiveLo / 120.0 - sevenHi / 5040.0)
   let sinHi := ceilTo 6 (hi - cubeLo / 6.0 + fiveHi / 120.0)
   let cosLo := floorTo 6 (1.0 - sqHi / 2.0 + fourLo / 24.0 - sixHi / 720.0)
-  let cosHi := ceilTo 6 (1.0 - sqLo / 2.0 + fourHi / 24.0)
+  let cosHi := ceilTo 6 (1.0 - sqLo / 2.0 + fourHi / 24.0 - sixLo / 720.0 + eightHi / 40320.0)
   let tanLo := floorTo 6 (sinLo / cosHi)
   let tanHi := ceilTo 6 (sinHi / cosLo)
-  { deg, lo, hi, sqLo, sqHi, cubeLo, cubeHi, fourLo, fourHi, fiveHi, sixHi,
-    sinLo, sinHi, cosLo, cosHi, tanLo, tanHi,
+  { deg, lo, hi, sqLo, sqHi, cubeLo, cubeHi, fourLo, fourHi, fiveLo, fiveHi, sixLo, sixHi,
+    sevenHi, eightHi, sinLo, sinHi, cosLo, cosHi, tanLo, tanHi,
     invLo := floorTo 6 (tanLo - hi), invHi := ceilTo 6 (tanHi - lo) }
 
 /-- 圧力角 `α` の上下界。 -/
@@ -148,11 +156,11 @@ private def searchBeta : Nat → Float → Float → Option Float
   | n + 1, deg, target =>
     if deg ≥ 57.0 then none
     else if (angleBounds deg).invLo ≥ target then some deg
-    else searchBeta n (deg + 0.01) target
+    else searchBeta n (deg + 0.002) target
 
 /-- 探索上限 `β`（度）。`inv β ≥ inv α_w` となる、`α_w` のすぐ上の角度。 -/
 def betaDeg (v : VerifySpec) : Option Float :=
-  if v.angleShift then searchBeta 900 (ceilTo 2 (v.workingAlphaDeg + 0.005)) v.workingInvHi
+  if v.angleShift then searchBeta 2000 (ceilTo 3 (v.workingAlphaDeg + 0.001)) v.workingInvHi
   else none
 
 /-- 転位による半歯角の増分 `2x tanα/z` の下界。`x` の符号で使う `tan` の界が変わる。 -/
@@ -172,7 +180,7 @@ def baseHi (v : VerifySpec) (z : Nat) : Float := v.module * z.toFloat / 2.0 * v.
 /-- involute パラメータ上限 `t_max` の上界（大きい側に丸める）。 -/
 def tMaxHi (v : VerifySpec) (z : Nat) (x : Float) : Float :=
   let r := v.tipRad z x / v.baseLo z
-  ceilTo 4 (Float.sqrt (r * r - 1.0))
+  ceilTo 6 (Float.sqrt (r * r - 1.0))
 
 /-- 7 次評価 `T³/3 - T⁵/5 + T⁷/7` の方が立方評価より鋭いか（`T ≲ 1.18`）。 -/
 def tipUsesSeptic (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
@@ -191,8 +199,14 @@ def phiHiOf (t : Float) : Float × String :=
       if chord < b0.1 then (chord, "chord") else b0
     else b0
   if t > 0.0 then
+    let w := (t - 1.0) / (t + 1.0)
+    let shift :=
+      if t ≥ 1.0 then t - 3.1415 / 4.0 - w + w * w * w / 3.0
+      else t - 3.1415 / 4.0 - w
+    let sname := if t ≥ 1.0 then "shift" else "shift'"
+    let b2 := if shift < b1.1 then (shift, sname) else b1
     let invt := t - 3.1415 / 4.0 - (1.0 - 1.0 / t) / 2.0
-    if invt < b1.1 then (invt, "invtan") else b1
+    if invt < b2.1 then (invt, "invtan") else b2
   else b1
 
 /-- 転位項 `2x tanα/z` の上界。 -/
@@ -203,7 +217,7 @@ def shiftAngleHi (v : VerifySpec) (z : Nat) (x : Float) : Float :=
 def tMaxLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
   let r := v.tipRad z x / v.baseHi z
   let q := r * r - 1.0
-  if q ≤ 0.0 then 0.0 else floorTo 4 (Float.sqrt q)
+  if q ≤ 0.0 then 0.0 else floorTo 6 (Float.sqrt q)
 
 /-- 半歯角 `ψ` の上界。 -/
 def halfAngleHi (v : VerifySpec) (z : Nat) (x : Float) : Float :=
@@ -215,12 +229,26 @@ def tipUsesTangent (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
   let t3 := t * t * t
   (t + 1.0) / 2.0 - 3.1416 / 4.0 > t3 / 3.0 - t3 * t * t / 5.0
 
-/-- `φ(t_max)` の下界（交代級数と接線評価の大きい方）。 -/
-def tipShiftLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
-  let t := v.tMaxLo z x
+/-- `φ(T)` の下界の候補: 交代級数・接線・加法定理の分解。一番大きいものを選ぶ。 -/
+def phiLoOf (t : Float) : Float × String :=
   let t3 := t * t * t
-  if v.tipUsesTangent z x then (t + 1.0) / 2.0 - 3.1416 / 4.0
-  else t3 / 3.0 - t3 * t * t / 5.0
+  let quint := t3 / 3.0 - t3 * t * t / 5.0
+  let tang := (t + 1.0) / 2.0 - 3.1416 / 4.0
+  let b0 := if tang > quint then (tang, "tangent") else (quint, "quintic")
+  if t > 0.0 then
+    let w := (t - 1.0) / (t + 1.0)
+    let sh := if t ≥ 1.0 then t - 3.1416 / 4.0 - w else t - 3.1416 / 4.0 - w + w * w * w / 3.0
+    let nm := if t ≥ 1.0 then "shift" else "shift'"
+    if sh > b0.1 then (sh, nm) else b0
+  else b0
+
+/-- `φ(t_max)` の下界。 -/
+def tipShiftLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
+  (phiLoOf (v.tMaxLo z x)).1
+
+/-- どの評価を使うか。 -/
+def tipPhiLoKind (v : VerifySpec) (z : Nat) (x : Float) : String :=
+  (phiLoOf (v.tMaxLo z x)).2
 
 /-- `φ(t_max)` の上界（立方評価と 7 次評価の小さい方）。 -/
 def tipShiftHi (v : VerifySpec) (z : Nat) (x : Float) : Float :=
@@ -236,7 +264,7 @@ def halfAngleLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
 
 /-- かみあい長さの片側 `√(r_a² - r_b²)` の下界。 -/
 def approachLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
-  floorTo 4 (Float.sqrt (v.tipRad z x * v.tipRad z x - v.baseHi z * v.baseHi z))
+  floorTo 6 (Float.sqrt (v.tipRad z x * v.tipRad z x - v.baseHi z * v.baseHi z))
 
 /-- 基礎円ピッチ `p_b = π m cos α` の上界。 -/
 def basePitchHi (v : VerifySpec) : Float := ceilTo 6 (3.1416 * v.module * v.cosHi)
@@ -249,22 +277,22 @@ private def searchGamma : Nat → Float → Float → Float
   | n + 1, deg, target =>
     if deg ≤ 0.1 then 0.1
     else if (angleBounds deg).invHi ≤ target then deg
-    else searchGamma n (deg - 0.01) target
+    else searchGamma n (deg - 0.002) target
 
 /-- 探索下限 `γ`（度）。`inv γ ≤ inv α_w` となる、`α_w` のすぐ下の角度。 -/
 def gammaDeg (v : VerifySpec) : Float :=
-  if v.angleShift then searchGamma 900 (floorTo 2 (v.workingAlphaDeg - 0.005)) v.workingInvLo
+  if v.angleShift then searchGamma 2000 (floorTo 3 (v.workingAlphaDeg - 0.001)) v.workingInvLo
   else 0.1
 
 /-- 作用中心距離 `a_w = a₀ cos α / cos α_w` の下界（`cos α_w ≤ cos γ`）。 -/
 def workingCdLo (v : VerifySpec) : Float :=
-  floorTo 4 (v.centerDist * v.cosLo / (angleBounds v.gammaDeg).cosHi)
+  floorTo 6 (v.centerDist * v.cosLo / (angleBounds v.gammaDeg).cosHi)
 
 /-- 作用中心距離の上界（`cos α_w ≥ cos β`）。 -/
 def workingCdHi (v : VerifySpec) : Float :=
   match v.betaDeg with
   | none => v.centerDist
-  | some bd => ceilTo 4 (v.centerDist * v.cosHi / (angleBounds bd).cosLo)
+  | some bd => ceilTo 6 (v.centerDist * v.cosHi / (angleBounds bd).cosLo)
 
 /-- 角度転位で `Δy` を施した歯先円半径 `r_p + m(1+x) - m Σx + (a_w - a₀)` の下界。 -/
 def shortTipRadLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
@@ -287,13 +315,13 @@ def shiftAngleDyHi (v : VerifySpec) : Float :=
 /-- 角度転位歯車の `t_max` の上界。 -/
 def shortTMaxHi (v : VerifySpec) (z : Nat) (x : Float) : Float :=
   let r := v.shortTipRadHi z x / v.baseLo z
-  ceilTo 4 (Float.sqrt (r * r - 1.0))
+  ceilTo 6 (Float.sqrt (r * r - 1.0))
 
 /-- 角度転位歯車の `√(r_a² - r_b²)` の下界。 -/
 def shortApproachLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
   let ra := v.shortTipRadLo z x
   let q := ra * ra - v.baseHi z * v.baseHi z
-  if q ≤ 0.0 then 0.0 else floorTo 4 (Float.sqrt q)
+  if q ≤ 0.0 then 0.0 else floorTo 6 (Float.sqrt q)
 
 /-- 角度転位歯車の `φ(t_max)` の上界。 -/
 def shortTipShiftHi (v : VerifySpec) (z : Nat) (x : Float) : Float :=
@@ -307,15 +335,15 @@ def shortTipPhiKind (v : VerifySpec) (z : Nat) (x : Float) : String :=
 def shortTMaxLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
   let r := v.shortTipRadLo z x / v.baseHi z
   let q := r * r - 1.0
-  if q ≤ 0.0 then 0.0 else floorTo 4 (Float.sqrt q)
+  if q ≤ 0.0 then 0.0 else floorTo 6 (Float.sqrt q)
 
 /-- 角度転位歯車の `φ(t_max)` の下界（交代級数と接線評価の大きい方）。 -/
 def shortTipShiftLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
-  let t := v.shortTMaxLo z x
-  let t3 := t * t * t
-  let quint := t3 / 3.0 - t3 * t * t / 5.0
-  let tang := (t + 1.0) / 2.0 - 3.1416 / 4.0
-  if tang > quint then tang else quint
+  (phiLoOf (v.shortTMaxLo z x)).1
+
+/-- どの評価を使うか。 -/
+def shortTipPhiLoKind (v : VerifySpec) (z : Nat) (x : Float) : String :=
+  (phiLoOf (v.shortTMaxLo z x)).2
 
 /-- 角度転位歯車で接線評価の方が鋭いか。 -/
 def shortTipUsesTangent (v : VerifySpec) (z : Nat) (x : Float) : Bool :=
@@ -430,6 +458,12 @@ def tipRefine (kind gname T B : String) : String :=
   | "chord" =>
     s!"toothTipNotPointed_of_bounds_chord {gname} (T := {T}) (B := {B}) (Q := 3.1415)
     (by norm_num) (by norm_num) ?_ ?_ (by linarith [Real.pi_gt_d4]) (by norm_num)"
+  | "shift" =>
+    s!"toothTipNotPointed_of_bounds_shift {gname} (T := {T}) (B := {B}) (Q := 3.1415)
+    (by norm_num) ?_ ?_ (by linarith [Real.pi_gt_d4]) (by norm_num)"
+  | "shift'" =>
+    s!"toothTipNotPointed_of_bounds_shift' {gname} (T := {T}) (B := {B}) (Q := 3.1415)
+    (by norm_num) (by norm_num) ?_ ?_ (by linarith [Real.pi_gt_d4]) (by norm_num)"
   | "invtan" =>
     s!"toothTipNotPointed_of_bounds_invtan {gname} (T := {T}) (B := {B}) (Q := 3.1415)
     (by norm_num) ?_ ?_ (by linarith [Real.pi_gt_d4]) (by norm_num)"
@@ -438,6 +472,22 @@ def tipRefine (kind gname T B : String) : String :=
     (by norm_num) ?_ ?_ (by norm_num)"
   | _ =>
     s!"toothTipNotPointed_of_bounds {gname} (T := {T}) (B := {B})
+    (by norm_num) ?_ ?_ (by norm_num)"
+
+/-- 歯先が尖ることの `refine` 行。 -/
+def tipPointedRefine (kind gname T B : String) : String :=
+  match kind with
+  | "shift" =>
+    s!"not_toothTipNotPointed_of_bounds_shift {gname} (T := {T}) (B := {B}) (Q := 3.1416)
+    (by norm_num) ?_ ?_ (by linarith [Real.pi_lt_d4]) (by norm_num)"
+  | "shift'" =>
+    s!"not_toothTipNotPointed_of_bounds_shift' {gname} (T := {T}) (B := {B}) (Q := 3.1416)
+    (by norm_num) (by norm_num) ?_ ?_ (by linarith [Real.pi_lt_d4]) (by norm_num)"
+  | "tangent" =>
+    s!"not_toothTipNotPointed_of_bounds_tangent {gname} (T := {T}) (B := {B}) (Q := 3.1416)
+    (by norm_num) ?_ ?_ (by linarith [Real.pi_lt_d4]) (by norm_num)"
+  | _ =>
+    s!"not_toothTipNotPointed_of_bounds {gname} (T := {T}) (B := {B})
     (by norm_num) ?_ ?_ (by norm_num)"
 
 /-- 生成した各コマンドに付ける `open`（単体でエラボレートできるようにする）。 -/
@@ -472,14 +522,24 @@ s!"theorem h{sym}_five_hi : {sym} ^ 5 ≤ ({fmt6 b.fiveHi} : ℝ) := by
   nlinarith [h{sym}_four_hi, h{sym}_hi, h{sym}_pos.le, h{sym}_four_lo]",
 s!"theorem h{sym}_six_hi : {sym} ^ 6 ≤ ({fmt6 b.sixHi} : ℝ) := by
   nlinarith [h{sym}_four_hi, h{sym}_sq_hi, h{sym}_four_lo, sq_nonneg {sym}]",
+s!"theorem h{sym}_five_lo : ({fmt6 b.fiveLo} : ℝ) ≤ {sym} ^ 5 := by
+  nlinarith [h{sym}_four_lo, h{sym}_lo, h{sym}_pos.le, h{sym}_four_hi]",
+s!"theorem h{sym}_six_lo : ({fmt6 b.sixLo} : ℝ) ≤ {sym} ^ 6 := by
+  nlinarith [h{sym}_four_lo, h{sym}_sq_lo, h{sym}_four_hi, sq_nonneg {sym}]",
+s!"theorem h{sym}_seven_hi : {sym} ^ 7 ≤ ({fmt6 b.sevenHi} : ℝ) := by
+  nlinarith [h{sym}_six_hi, h{sym}_hi, h{sym}_pos.le, h{sym}_six_lo]",
+s!"theorem h{sym}_eight_hi : {sym} ^ 8 ≤ ({fmt6 b.eightHi} : ℝ) := by
+  nlinarith [h{sym}_four_hi, h{sym}_four_lo, sq_nonneg ({sym} ^ 4)]",
 s!"theorem h{sym}_sin_lo : ({fmt6 b.sinLo} : ℝ) ≤ Real.sin {sym} := by
-  linarith [Real.sin_ge_sub_cube h{sym}_pos.le, h{sym}_lo, h{sym}_cube_hi]",
+  linarith [sin_ge_septic h{sym}_pos.le, h{sym}_lo, h{sym}_cube_hi, h{sym}_five_lo,
+    h{sym}_seven_hi]",
 s!"theorem h{sym}_sin_hi : Real.sin {sym} ≤ ({fmt6 b.sinHi} : ℝ) := by
   linarith [sin_le_quintic h{sym}_pos.le, h{sym}_hi, h{sym}_cube_lo, h{sym}_five_hi]",
 s!"theorem h{sym}_cos_lo : ({fmt6 b.cosLo} : ℝ) ≤ Real.cos {sym} := by
   linarith [cos_ge_sextic h{sym}_pos.le, h{sym}_sq_hi, h{sym}_four_lo, h{sym}_six_hi]",
 s!"theorem h{sym}_cos_hi : Real.cos {sym} ≤ ({fmt6 b.cosHi} : ℝ) := by
-  linarith [cos_le_quartic h{sym}_pos.le, h{sym}_sq_lo, h{sym}_four_hi]",
+  linarith [cos_le_octic h{sym}_pos.le, h{sym}_sq_lo, h{sym}_four_hi, h{sym}_six_lo,
+    h{sym}_eight_hi]",
 s!"theorem h{sym}_tan_lo : ({fmt6 b.tanLo} : ℝ) ≤ Real.tan {sym} :=
   le_trans (by norm_num) (le_tan_of_angle_bounds (S := {fmt6 b.sinLo}) (C := {fmt6 b.cosHi})
     h{sym}_pos.le h{sym}_lt (by norm_num) h{sym}_sin_lo (by norm_num) h{sym}_cos_hi)",
@@ -860,12 +920,7 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
       (by norm_num [{unfolds n}]))"
       { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
         src := s!"theorem verified_tipPointed{n} : ¬ ToothTipNotPointed G{n} := by
-  refine {if v.shortTipUsesTangent z x then
-      s!"not_toothTipNotPointed_of_bounds_tangent G{n} (T := {stlo}) (B := {bhi2}) (Q := 3.1416)
-    (by norm_num) ?_ ?_ (by linarith [Real.pi_lt_d4]) (by norm_num)"
-    else
-      s!"not_toothTipNotPointed_of_bounds G{n} (T := {stlo}) (B := {bhi2})
-    (by norm_num) ?_ ?_ (by norm_num)"}
+  refine {tipPointedRefine (v.shortTipPhiLoKind z x) s!"G{n}" stlo bhi2}
   · refine le_involuteTMax_of_le_sq G{n} (by norm_num) ?_ ?_
     · rw [hRb{n}]; nlinarith [hα_cos_lo]
     · have hsq : ({fmt6 (v.shortTipRadLo z x)} : ℝ) ^ 2 ≤ addendumRadius G{n} ^ 2 := by
@@ -895,12 +950,7 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
       (by norm_num [{gn n}]))"
       { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
         src := s!"theorem verified_tipPointed{n} : ¬ ToothTipNotPointed {gn n} := by
-  refine {if v.tipUsesTangent z x then
-      s!"not_toothTipNotPointed_of_bounds_tangent {gn n} (T := {tlo2}) (B := {bhi}) (Q := 3.1416)
-    (by norm_num) ?_ ?_ (by linarith [Real.pi_lt_d4]) (by norm_num)"
-    else
-      s!"not_toothTipNotPointed_of_bounds {gn n} (T := {tlo2}) (B := {bhi})
-    (by norm_num) ?_ ?_ (by norm_num)"}
+  refine {tipPointedRefine (v.tipPhiLoKind z x) (gn n) tlo2 bhi}
   · refine le_involuteTMax_of_le_sq {gn n} (by norm_num) ?_ ?_
     · rw [hrb{n}]; nlinarith [hα_cos_lo]
     · rw [hrb{n}, hra{n}]; nlinarith [hα_cos_hi, hα_cos_lo]

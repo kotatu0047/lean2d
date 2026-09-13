@@ -144,6 +144,85 @@ theorem cos_ge_sextic {x : ℝ} (hx : 0 ≤ x) :
       linarith [sin_le_quintic hy]
   linarith [key x hx]
 
+/-! ## `sin` の 7 次下界・`cos` の 8 次上界 -/
+
+/-- **`sin x ≥ x - x³/6 + x⁵/120 - x⁷/5040`**（`x ≥ 0`）。
+導関数は `cos x - (1 - x²/2 + x⁴/24 - x⁶/720) ≥ 0`。 -/
+theorem sin_ge_septic {x : ℝ} (hx : 0 ≤ x) :
+    x - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040 ≤ Real.sin x := by
+  have key : ∀ y : ℝ, 0 ≤ y →
+      0 ≤ Real.sin y - (y - y ^ 3 / 6 + y ^ 5 / 120 - y ^ 7 / 5040) := by
+    intro w hw
+    refine nonneg_of_deriv_nonneg
+      (f := fun y => Real.sin y - (y - y ^ 3 / 6 + y ^ 5 / 120 - y ^ 7 / 5040))
+      (f' := fun y => Real.cos y - (1 - y ^ 2 / 2 + y ^ 4 / 24 - y ^ 6 / 720)) ?_ (by simp) ?_ hw
+    · intro y
+      have h3 : HasDerivAt (fun t : ℝ => t ^ 3 / 6) (y ^ 2 / 2) y := by
+        have h := (hasDerivAt_pow 3 y).div_const (6 : ℝ)
+        norm_num at h
+        have e : (3 : ℝ) * y ^ 2 / 6 = y ^ 2 / 2 := by ring
+        rwa [e] at h
+      have h5 : HasDerivAt (fun t : ℝ => t ^ 5 / 120) (y ^ 4 / 24) y := by
+        have h := (hasDerivAt_pow 5 y).div_const (120 : ℝ)
+        norm_num at h
+        have e : (5 : ℝ) * y ^ 4 / 120 = y ^ 4 / 24 := by ring
+        rwa [e] at h
+      have h7 : HasDerivAt (fun t : ℝ => t ^ 7 / 5040) (y ^ 6 / 720) y := by
+        have h := (hasDerivAt_pow 7 y).div_const (5040 : ℝ)
+        norm_num at h
+        have e : (7 : ℝ) * y ^ 6 / 5040 = y ^ 6 / 720 := by ring
+        rwa [e] at h
+      have hs : HasDerivAt Real.sin (Real.cos y) y := Real.hasDerivAt_sin y
+      have hpoly : HasDerivAt (fun t : ℝ => t - t ^ 3 / 6 + t ^ 5 / 120 - t ^ 7 / 5040)
+          (1 - y ^ 2 / 2 + y ^ 4 / 24 - y ^ 6 / 720) y :=
+        (((hasDerivAt_id' (𝕜 := ℝ) y).sub h3).add h5).sub h7
+      exact hs.sub hpoly
+    · intro y hy
+      linarith [cos_ge_sextic hy]
+  linarith [key x hx]
+
+/-- **`cos x ≤ 1 - x²/2 + x⁴/24 - x⁶/720 + x⁸/40320`**（`x ≥ 0`）。 -/
+theorem cos_le_octic {x : ℝ} (hx : 0 ≤ x) :
+    Real.cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 + x ^ 8 / 40320 := by
+  have key : ∀ y : ℝ, 0 ≤ y →
+      0 ≤ (1 - y ^ 2 / 2 + y ^ 4 / 24 - y ^ 6 / 720 + y ^ 8 / 40320) - Real.cos y := by
+    intro w hw
+    refine nonneg_of_deriv_nonneg
+      (f := fun y => (1 - y ^ 2 / 2 + y ^ 4 / 24 - y ^ 6 / 720 + y ^ 8 / 40320) - Real.cos y)
+      (f' := fun y => Real.sin y - (y - y ^ 3 / 6 + y ^ 5 / 120 - y ^ 7 / 5040)) ?_ (by simp) ?_ hw
+    · intro y
+      have h2 : HasDerivAt (fun t : ℝ => t ^ 2 / 2) y y := by
+        have h := (hasDerivAt_pow 2 y).div_const (2 : ℝ)
+        norm_num at h
+        exact h
+      have h4 : HasDerivAt (fun t : ℝ => t ^ 4 / 24) (y ^ 3 / 6) y := by
+        have h := (hasDerivAt_pow 4 y).div_const (24 : ℝ)
+        norm_num at h
+        have e : (4 : ℝ) * y ^ 3 / 24 = y ^ 3 / 6 := by ring
+        rwa [e] at h
+      have h6 : HasDerivAt (fun t : ℝ => t ^ 6 / 720) (y ^ 5 / 120) y := by
+        have h := (hasDerivAt_pow 6 y).div_const (720 : ℝ)
+        norm_num at h
+        have e : (6 : ℝ) * y ^ 5 / 720 = y ^ 5 / 120 := by ring
+        rwa [e] at h
+      have h8 : HasDerivAt (fun t : ℝ => t ^ 8 / 40320) (y ^ 7 / 5040) y := by
+        have h := (hasDerivAt_pow 8 y).div_const (40320 : ℝ)
+        norm_num at h
+        have e : (8 : ℝ) * y ^ 7 / 40320 = y ^ 7 / 5040 := by ring
+        rwa [e] at h
+      have hc : HasDerivAt Real.cos (-Real.sin y) y := Real.hasDerivAt_cos y
+      have hpoly : HasDerivAt
+          (fun t : ℝ => 1 - t ^ 2 / 2 + t ^ 4 / 24 - t ^ 6 / 720 + t ^ 8 / 40320)
+          (0 - y + y ^ 3 / 6 - y ^ 5 / 120 + y ^ 7 / 5040) y :=
+        ((((hasDerivAt_const y (1 : ℝ)).sub h2).add h4).sub h6).add h8
+      have hfin := hpoly.sub hc
+      rw [show (0 - y + y ^ 3 / 6 - y ^ 5 / 120 + y ^ 7 / 5040) - -Real.sin y
+        = Real.sin y - (y - y ^ 3 / 6 + y ^ 5 / 120 - y ^ 7 / 5040) from by ring] at hfin
+      exact hfin
+    · intro y hy
+      linarith [sin_ge_septic hy]
+  linarith [key x hx]
+
 /-! ## `arctan` の接線評価 -/
 
 /-- **`arctan t ≤ π/4 + (t-1)/2`**（`t ≥ 0`）。

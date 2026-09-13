@@ -190,6 +190,33 @@ theorem toothTipNotPointed_of_bounds_invtan (g : GearProfile) {T B Q : ℝ}
   unfold ToothTipNotPointed tipHalfAngle
   linarith
 
+/-- **加法定理による分解で「歯先が尖らない」を出す（`T ≥ 1`）。**
+
+`w = (T-1)/(T+1)` として `φ(T) ≤ T - π/4 - w + w³/3 ≤ T - Q/4 - w + w³/3`。 -/
+theorem toothTipNotPointed_of_bounds_shift (g : GearProfile) {T B Q : ℝ}
+    (hT1 : 1 ≤ T) (hT : involuteTMax g ≤ T)
+    (hB : B ≤ toothHalfAngle g) (hQ : Q ≤ Real.pi)
+    (hnum : T - Q / 4 - (T - 1) / (T + 1) + ((T - 1) / (T + 1)) ^ 3 / 3 < B) :
+    ToothTipNotPointed g := by
+  have hT0 : (0 : ℝ) ≤ T := by linarith
+  have h0 := involuteTMax_nonneg g
+  have hmono := involuteAngleShift_monotoneOn (Set.mem_Ici.mpr h0) (Set.mem_Ici.mpr hT0) hT
+  have hle := involuteAngleShift_le_shift_pos hT1
+  unfold ToothTipNotPointed tipHalfAngle
+  linarith
+
+/-- **加法定理による分解で「歯先が尖らない」を出す（`0 < T ≤ 1`）。** -/
+theorem toothTipNotPointed_of_bounds_shift' (g : GearProfile) {T B Q : ℝ}
+    (hT0 : 0 < T) (hT1 : T ≤ 1) (hT : involuteTMax g ≤ T)
+    (hB : B ≤ toothHalfAngle g) (hQ : Q ≤ Real.pi)
+    (hnum : T - Q / 4 - (T - 1) / (T + 1) < B) :
+    ToothTipNotPointed g := by
+  have h0 := involuteTMax_nonneg g
+  have hmono := involuteAngleShift_monotoneOn (Set.mem_Ici.mpr h0) (Set.mem_Ici.mpr hT0.le) hT
+  have hle := involuteAngleShift_le_shift_neg hT0 hT1
+  unfold ToothTipNotPointed tipHalfAngle
+  linarith
+
 /-! ## 歯先が尖ることの数値判定 -/
 
 /-- **`ψ ≤ B` の数値判定。** `π ≤ Q`, `tan α ≤ TU`, `A ≤ α`、転位項の上界から。 -/
@@ -252,6 +279,35 @@ theorem not_toothTipNotPointed_of_bounds_tangent (g : GearProfile) {T B Q : ℝ}
   have h0 := involuteTMax_nonneg g
   have hmono := involuteAngleShift_monotoneOn (Set.mem_Ici.mpr hT0) (Set.mem_Ici.mpr h0) hT
   have hlo := involuteAngleShift_ge_tangent hT0
+  unfold ToothTipNotPointed tipHalfAngle
+  intro h
+  linarith
+
+/-- **加法定理による分解で「歯先が尖る」を出す（`T ≥ 1`）。** -/
+theorem not_toothTipNotPointed_of_bounds_shift (g : GearProfile) {T B Q : ℝ}
+    (hT1 : 1 ≤ T) (hT : T ≤ involuteTMax g)
+    (hB : toothHalfAngle g ≤ B) (hQ : Real.pi ≤ Q)
+    (hnum : B ≤ T - Q / 4 - (T - 1) / (T + 1)) :
+    ¬ ToothTipNotPointed g := by
+  have hT0 : (0 : ℝ) ≤ T := by linarith
+  have h0 := involuteTMax_nonneg g
+  have hmono := involuteAngleShift_monotoneOn (Set.mem_Ici.mpr hT0) (Set.mem_Ici.mpr h0) hT
+  have hlo := shift_le_involuteAngleShift_pos hT1
+  have hQ' : T - Q / 4 - (T - 1) / (T + 1) ≤ T - Real.pi / 4 - (T - 1) / (T + 1) := by
+    linarith
+  unfold ToothTipNotPointed tipHalfAngle
+  intro h
+  linarith
+
+/-- **加法定理による分解で「歯先が尖る」を出す（`0 < T ≤ 1`）。** -/
+theorem not_toothTipNotPointed_of_bounds_shift' (g : GearProfile) {T B Q : ℝ}
+    (hT0 : 0 < T) (hT1 : T ≤ 1) (hT : T ≤ involuteTMax g)
+    (hB : toothHalfAngle g ≤ B) (hQ : Real.pi ≤ Q)
+    (hnum : B ≤ T - Q / 4 - (T - 1) / (T + 1) + ((T - 1) / (T + 1)) ^ 3 / 3) :
+    ¬ ToothTipNotPointed g := by
+  have h0 := involuteTMax_nonneg g
+  have hmono := involuteAngleShift_monotoneOn (Set.mem_Ici.mpr hT0.le) (Set.mem_Ici.mpr h0) hT
+  have hlo := shift_le_involuteAngleShift_neg hT0 hT1
   unfold ToothTipNotPointed tipHalfAngle
   intro h
   linarith
