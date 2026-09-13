@@ -458,7 +458,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 1. [x] **干渉判定の強化** — 領域（点集合）の分離へ（`Region.lean`, `OutlineBounds.lean`）
 2. [x] **公差モデルの拡張** — Hausdorff 距離（`Hausdorff.lean`）。ピッチ円上の実測歯厚は下記の残課題
 3. [x] **剛体運動の統合** — `SE(2)` 回転の微分から角速度比を導出（`Kinematics.lean`）
-4. [x] **歯切り量** — 高さ転位（和 0）と角度転位（和 > 0）の両方に対応（`profileShift`, `ProfileShiftMesh.lean`, `AngleShiftMesh.lean`）。半歯角も転位項 `2x tanα/z` 込み
+4. [x] **歯切り量** — 高さ転位（和 0）と角度転位（和 > 0）の両方に対応（`profileShift`, `ProfileShiftMesh.lean`, `AngleShiftMesh.lean`）。半歯角も転位項 `2x tanα/z` 込み。角度転位では `inv` の単調性で作用圧力角 `α_w` を上下から挟み、`a_w`・`Δy`・歯先円半径まで数値で押さえて、歯末のたけ減少を施した実形状そのものについて証明する
 5. [x] **任意歯数の一般定理** — `mkStandard` セクション（`StandardGearMesh.lean`）
 6. [x] **閉曲線歯廓の連続性** — `ClosedToothHypotheses.of_standard` により一般の標準歯で導出
 

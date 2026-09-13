@@ -141,9 +141,14 @@ Lean に証明させる**。そのうえで作用中心距離 `a₀ ≤ a_w`、�
 ✔ かみ合い（角度転位）   Meshes g₁ g₂ a_w     頂隙 0.500000 / 0.500000 mm
 ```
 
-歯先の尖りとかみあい率は、歯末のたけ減少 `Δy` が `α_w` に依存するため、
-角度転位では作図と数値のみ（`·`）にしている。転位量の和が負のときは
-`a_w < a₀` となり中間値の定理による構成が使えないので、その旨を助言する。
+`α_w` を挟む 2 つの角度 `γ ≤ α_w ≤ β` を 0.05° 刻みで自動的に選ぶので、
+`cos α_w` → 作用中心距離 `a_w` → 歯末のたけ減少 `Δy` → 歯先円半径まで数値で
+挟める。そこまで来れば `Δy` を施した実形状 `G₁` / `G₂` を Lean の項として作れるので、
+閉曲線歯廓・切下げ・歯先の尖り・かみあい率も標準歯とまったく同じ形で証明できる
+（`x₁ = x₂ = 0.3` の 20×40 で **16 件すべて `✔`**）。
+
+転位量の和が負のときは `a_w < a₀` となり中間値の定理による構成が使えないので、
+その旨を助言する。
 
 `GearDsl/Demo.lean` が動く例で、`lake build` にも含まれている。
 
@@ -664,6 +669,10 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `le_tan_of_angle_bounds` / `le_tan_of_bounds` / `tan_le_of_bounds` | `sin`・`cos` の上下界から `tan θ` の上下界 |
 | `le_profileShiftAngle_of_nonneg` / `_of_nonpos` | 転位項 `2x tanα/z` の下界（`x` の符号で使う `tan` の界が変わる） |
 | `noUndercut_of_bounds` | `2(1 − x) ≤ z S²` から **切下げなし**（転位込み） |
+| `le_of_involuteFunction_le` / `le_workingPressureAngle` | `inv` の単調性で作用圧力角を下から挟む |
+| `workingCenterDistance_le_of_bounds` / `le_workingCenterDistance_of_bounds` | `cos α_w` の上下界から作用中心距離 `a_w` の上下界 |
+| `addendumRadius_withAddendumShortening` | `Δy` を施した歯車の歯先円半径 `r_p + m(1+x) − mΣx + (a_w − a₀)` |
+| `one_le_contactRatio_of_bounds'` | 中心距離が閉じた式で書けないとき用のかみあい率判定 |
 | `le_approachLength_of_le_sq` | `A² ≤ r_a² − r_b²` から `A ≤ √(r_a²−r_b²)` |
 | `basePitch_le_of_bounds` | `π ≤ Q`, `cos α ≤ C` から `p_b ≤ Q m C` |
 | `one_le_contactRatio_of_bounds` | 上の 3 つを合わせて **かみあい率 `ε ≥ 1`** |

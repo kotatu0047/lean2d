@@ -2,6 +2,7 @@ import GearMesh2D.Theorems.StandardGearMesh
 import GearMesh2D.Geometry.ToothTip
 import GearMesh2D.Meshing.ContactRatio
 import GearMesh2D.Geometry.RackGeneration
+import GearMesh2D.Theorems.AngleShiftMesh
 
 /-!
 # 数値評価から定理へつなぐ橋
@@ -241,6 +242,100 @@ theorem noUndercut_of_bounds (g : GearProfile) {S Z : ℝ}
   have h1 : S ^ 2 ≤ Real.sin g.pressureAngle ^ 2 := by nlinarith [hS, hS']
   nlinarith [hnum, h1, _hZ0]
 
+/-! ## 角度転位: 作用圧力角の挟み撃ちと歯先円半径 -/
+
+/-- **`inv` の単調性から角度を挟む。** `inv B ≤ inv α_w` なら `B ≤ α_w`。 -/
+theorem le_of_involuteFunction_le {a b : ℝ}
+    (ha : a ∈ Set.Ico 0 (Real.pi / 2)) (hb : b ∈ Set.Ico 0 (Real.pi / 2))
+    (h : involuteFunction a ≤ involuteFunction b) : a ≤ b := by
+  rcases le_or_gt a b with h' | h'
+  · exact h'
+  · exact absurd (strictMonoOn_involuteFunction hb ha h') (not_lt.mpr h)
+
+/-- **作用圧力角の下界。** 目標値 `inv α_w` が `inv B` 以上なら `B ≤ α_w`。 -/
+theorem le_workingPressureAngle (g₁ g₂ : GearProfile) {αw B : ℝ}
+    (hw : IsWorkingPressureAngle g₁ g₂ αw)
+    (hB : B ∈ Set.Ico 0 (Real.pi / 2))
+    (h : involuteFunction B ≤ involuteFunction g₁.pressureAngle +
+      2 * (g₁.profileShift + g₂.profileShift) * Real.tan g₁.pressureAngle /
+        ((g₁.teeth : ℝ) + (g₂.teeth : ℝ))) :
+    B ≤ αw :=
+  le_of_involuteFunction_le hB hw.1 (by rw [hw.2]; exact h)
+
+/-- **作用中心距離の上界。** `a_w = a₀ cos α / cos α_w`。 -/
+theorem workingCenterDistance_le_of_bounds (g₁ g₂ : GearProfile) {αw C CH AH : ℝ}
+    (ha0 : 0 ≤ standardCenterDistance g₁ g₂)
+    (hCH : Real.cos g₁.pressureAngle ≤ CH) (hC0 : 0 < C) (hC : C ≤ Real.cos αw)
+    (hnum : standardCenterDistance g₁ g₂ * CH / C ≤ AH) :
+    workingCenterDistance g₁ g₂ αw ≤ AH := by
+  have hcosw : 0 < Real.cos αw := lt_of_lt_of_le hC0 hC
+  have hcos0 : 0 < Real.cos g₁.pressureAngle :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [g₁.pressureAngle_pos, Real.pi_pos],
+      g₁.pressureAngle_lt_pi_div_two⟩
+  have hCH0 : 0 ≤ CH := le_trans hcos0.le hCH
+  unfold workingCenterDistance
+  refine le_trans ?_ hnum
+  rw [div_le_div_iff₀ hcosw hC0]
+  have h1 : standardCenterDistance g₁ g₂ * Real.cos g₁.pressureAngle * C
+      ≤ standardCenterDistance g₁ g₂ * CH * C :=
+    by nlinarith [mul_nonneg ha0 hC0.le, hCH]
+  have h2 : standardCenterDistance g₁ g₂ * CH * C
+      ≤ standardCenterDistance g₁ g₂ * CH * Real.cos αw :=
+    by nlinarith [mul_nonneg ha0 hCH0, hC]
+  linarith
+
+/-- **作用中心距離の下界。** -/
+theorem le_workingCenterDistance_of_bounds (g₁ g₂ : GearProfile) {αw C CL AL : ℝ}
+    (hw : IsWorkingPressureAngle g₁ g₂ αw)
+    (ha0 : 0 ≤ standardCenterDistance g₁ g₂)
+    (hCL0 : 0 ≤ CL) (hCL : CL ≤ Real.cos g₁.pressureAngle)
+    (hC0 : 0 < C) (hC : Real.cos αw ≤ C)
+    (hnum : AL ≤ standardCenterDistance g₁ g₂ * CL / C) :
+    AL ≤ workingCenterDistance g₁ g₂ αw := by
+  have hcosw : 0 < Real.cos αw :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [hw.1.1, Real.pi_pos], hw.1.2⟩
+  unfold workingCenterDistance
+  refine le_trans hnum ?_
+  rw [div_le_div_iff₀ hC0 hcosw]
+  have h1 : standardCenterDistance g₁ g₂ * CL * Real.cos αw
+      ≤ standardCenterDistance g₁ g₂ * CL * C :=
+    by nlinarith [mul_nonneg ha0 hCL0, hC]
+  have h2 : standardCenterDistance g₁ g₂ * CL * C
+      ≤ standardCenterDistance g₁ g₂ * Real.cos g₁.pressureAngle * C :=
+    by nlinarith [mul_nonneg ha0 hC0.le, hCL]
+  linarith
+
+/-- **歯末のたけ減少を施した歯車の歯先円半径。**
+
+`Δy = Σx - (a_w - a₀)/m` なので `r_a = r_p + m(1 + x) - m Σx + (a_w - a₀)`。 -/
+theorem addendumRadius_withAddendumShortening (g₁ g₂ g : GearProfile) (αw : ℝ)
+    (k : g.dedendumOffset - g.addendumOffset <
+      g.module * (2.25 - addendumShorteningFactor g₁ g₂ αw))
+    (ha : g.addendumOffset = 0) (hm : g.module = g₁.module) :
+    addendumRadius (g.withAddendumShortening (addendumShorteningFactor g₁ g₂ αw) k) =
+      pitchRadius g + g.module * (1 + g.profileShift)
+        - g.module * (g₁.profileShift + g₂.profileShift)
+        + (workingCenterDistance g₁ g₂ αw - standardCenterDistance g₁ g₂) := by
+  have hmul := module_mul_centerDistanceIncrement g₁ g₂ αw
+  have hp : pitchRadius (g.withAddendumShortening (addendumShorteningFactor g₁ g₂ αw) k) =
+      pitchRadius g := rfl
+  unfold addendumRadius
+  simp only [hp, withAddendumShortening_module, withAddendumShortening_profileShift,
+    withAddendumShortening_addendumShortening, withAddendumShortening_addendumOffset, ha]
+  unfold addendumShorteningFactor
+  rw [hm]
+  nlinarith [hmul]
+
+/-- 歯末のたけ減少を施しても基円半径は変わらない。 -/
+theorem baseRadius_withAddendumShortening (g : GearProfile) (Δy : ℝ)
+    (k : g.dedendumOffset - g.addendumOffset < g.module * (2.25 - Δy)) :
+    baseRadius (g.withAddendumShortening Δy k) = baseRadius g := rfl
+
+/-- 歯末のたけ減少を施しても半歯角は変わらない。 -/
+theorem toothHalfAngle_withAddendumShortening (g : GearProfile) (Δy : ℝ)
+    (k : g.dedendumOffset - g.addendumOffset < g.module * (2.25 - Δy)) :
+    toothHalfAngle (g.withAddendumShortening Δy k) = toothHalfAngle g := rfl
+
 /-! ## かみあい率の数値判定 -/
 
 /-- **`A ≤ √(r_a² - r_b²)` の数値判定。** -/
@@ -269,6 +364,18 @@ theorem basePitch_le_of_bounds (g : GearProfile) {P Q C : ℝ}
     nlinarith [hC, hqm]
   unfold basePitch
   linarith
+
+/-- **中心距離も上界で与える版。** 角度転位のように `a` が閉じた式で書けないとき用。 -/
+theorem one_le_contactRatio_of_bounds' (g₁ g₂ : GearProfile) (a αw : ℝ) {A₁ A₂ P S AH : ℝ}
+    (h₁ : A₁ ≤ approachLength g₁) (h₂ : A₂ ≤ approachLength g₂)
+    (hs : Real.sin αw ≤ S) (hS0 : 0 ≤ S) (ha : 0 ≤ a) (hah : a ≤ AH)
+    (hp : basePitch g₁ ≤ P)
+    (hnum : P ≤ A₁ + A₂ - AH * S) :
+    1 ≤ contactRatio g₁ g₂ a αw := by
+  have hkey : a * Real.sin αw ≤ AH * S := by nlinarith [hs, hS0, ha, hah]
+  rw [one_le_contactRatio_iff]
+  unfold lengthOfAction
+  linarith [h₁, h₂, hp, hnum, hkey]
 
 /-- **数値の上下界から「かみあい率 ≥ 1」を出す。** -/
 theorem one_le_contactRatio_of_bounds (g₁ g₂ : GearProfile) (a αw : ℝ) {A₁ A₂ P S : ℝ}
