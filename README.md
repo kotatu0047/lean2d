@@ -38,7 +38,8 @@ GearMesh2D/
 │                      クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、歯元干渉、
 │                      伝達比、運動学
-├── Extrusion/      -- 3D 押し出し、平歯車の立体、はすば歯車、重なりかみあい率
+├── Extrusion/      -- 3D 押し出し、平歯車の立体、はすば歯車、重なりかみあい率、
+│                      押し出し曲面の Hausdorff 公差
 └── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理
 
 GearMesh2DTest/     -- sorry 不在のビルド時検査
@@ -206,6 +207,9 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `helicalNoCoreOverlap_standard` | 同上 | **はすばにしても（ねじれ角によらず）領域レベルで非干渉** |
 | `overlapRatio` / `overlapRatio_of_helixAngle` | `Extrusion/HelicalContact.lean` | 重なりかみあい率 `ε_β = r_b k b / p_b = b tan β / (π m)` |
 | `exists_contact_of_one_le_totalContactRatio` | 同上 | **総かみあい率 `ε_γ = ε_α + ε_β ≥ 1` なら歯幅のどこかで必ず接触** |
+| `helicalOutlineSolid_disjoint_helicalRootCoreSolid` | `Extrusion/Helical.lean` | はすばの外郭立体も相手の芯と交わらない |
+| `hausdorffDist_surface_le` | `Extrusion/Hausdorff3D.lean` | **押し出し曲面の Hausdorff 距離は 2D の公差以下** |
+| `within_tolerance_hausdorffDist_surface_le` | 同上 | 公差 `L` の歯車は歯面（3D 曲面）としても `L` 以内 |
 | `exists_contact_gear20_helical` | `Theorems/ExtrusionMesh.lean` | 具体例（`ε_α ≈ 1.56`, `ε_β ≈ 1.27`） |
 
 ### 弧長

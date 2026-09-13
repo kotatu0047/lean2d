@@ -125,6 +125,36 @@ theorem helicalNoCoreOverlap_of_noCoreOverlap (g₁ g₂ : GearProfile) (c₁ c�
     helicalSolid_disjoint (rootCore_rotateAbout_invariant g₁ c₁)
       (tipEnvelope_rotateAbout_invariant g₂ c₂) h.2⟩
 
+/-- 回転不変な領域に含まれていれば、ねじっても押し出し立体に収まる。 -/
+theorem helicalSolid_subset_extrudeSet_of_subset {c : Point2D} {k : ℝ} {A B : Set Point2D}
+    {b : ℝ} (hAB : A ⊆ B) (hB : ∀ θ : ℝ, ∀ p ∈ B, rotateAbout c θ p ∈ B) :
+    helicalSolid c k A b ⊆ extrudeSet B b := by
+  rintro q ⟨p, hp, z, hz, rfl⟩
+  exact ⟨rotateAbout c (k * z) p, hB (k * z) p (hAB hp), z, hz, rfl⟩
+
+/-- はすば歯車の外郭立体（実際の歯廓をねじって押し出したもの）。 -/
+noncomputable def helicalOutlineSolid (g : GearProfile) (c : Point2D) (k b : ℝ) : Set Point3D :=
+  helicalSolid c k (fullGearOutlineCurve g).image b
+
+/-- はすば歯車の外郭立体は歯頂包絡の押し出しに収まる。 -/
+theorem helicalOutlineSolid_subset (g : GearProfile) (k b : ℝ)
+    (h : ClosedToothHypotheses g) (hd0 : 0 ≤ dedendumRadius g) :
+    helicalOutlineSolid g origin k b ⊆ extrudeSet (tipEnvelope g origin) b :=
+  helicalSolid_subset_extrudeSet_of_subset
+    (fullGearOutline_image_subset_tipEnvelope g h hd0)
+    (tipEnvelope_rotateAbout_invariant g origin)
+
+/-- **はすば歯車の外郭立体も相手の芯と交わらない。**
+
+歯廓そのものをねじって押し出した立体についての非干渉。ねじれ角は任意。 -/
+theorem helicalOutlineSolid_disjoint_helicalRootCoreSolid (g₁ g₂ : GearProfile) (c₂ : Point2D)
+    (k₁ k₂ b : ℝ) (h₁ : ClosedToothHypotheses g₁) (hd₁ : 0 ≤ dedendumRadius g₁)
+    (hdisj : Disjoint (tipEnvelope g₁ origin) (rootCore g₂ c₂)) :
+    Disjoint (helicalOutlineSolid g₁ origin k₁ b) (helicalRootCoreSolid g₂ c₂ k₂ b) :=
+  Set.disjoint_of_subset (helicalOutlineSolid_subset g₁ k₁ b h₁ hd₁)
+    (helicalSolid_subset_extrudeSet (rootCore_rotateAbout_invariant g₂ c₂))
+    (extrudeSet_disjoint hdisj b)
+
 /-- **標準歯のはすばペアは 3D で非干渉。**
 
 ねじれ角によらず頂隙 `0.25 m` が保たれる。 -/

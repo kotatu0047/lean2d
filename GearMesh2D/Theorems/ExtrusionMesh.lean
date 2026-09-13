@@ -1,6 +1,8 @@
 import GearMesh2D.Extrusion.HelicalContact
+import GearMesh2D.Extrusion.Hausdorff3D
 import GearMesh2D.Theorems.RegionMesh
 import GearMesh2D.Theorems.ContactRatioMesh
+import GearMesh2D.Theorems.ToleranceMesh
 
 /-!
 # 3D 立体・はすば歯車の具体例
@@ -43,6 +45,14 @@ theorem helicalNoCoreOverlap_gear20_gear40 (c₁ c₂ : Point2D) (k₁ k₂ b : 
     (by norm_num [gear20, gear40]) rfl rfl
     gear20_addendumOffset gear20_dedendumOffset gear40_addendumOffset gear40_dedendumOffset
     hdist
+
+/-! ## 3D 曲面の公差 -/
+
+/-- **具体例: 公差 0.1 mm の `gear20` は、押し出した歯面としても 0.1 mm 以内。** -/
+theorem hausdorffDist_surface_gear20 (b : ℝ) :
+    Metric.hausdorffDist (gear20_actual.toothCurve.surface b)
+      (gear20.toothCurve.surface b) ≤ 0.1 :=
+  within_tolerance_hausdorffDist_surface_le (by norm_num) rfl rfl within_tolerance_gear20
 
 /-! ## 重なりかみあい率 -/
 

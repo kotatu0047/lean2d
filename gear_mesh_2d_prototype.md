@@ -190,7 +190,8 @@ lean2d/
 │   │   ├── Point3D.lean           -- 3D 点・押し出し・押し出し曲面の公差
 │   │   ├── Solid.lean             -- 押し出し立体、3D 非干渉 ⟺ 2D 非干渉
 │   │   ├── Helical.lean           -- はすば立体、ねじっても非干渉
-│   │   └── HelicalContact.lean    -- 重なりかみあい率、総かみあい率
+│   │   ├── HelicalContact.lean    -- 重なりかみあい率、総かみあい率
+│   │   └── Hausdorff3D.lean       -- 押し出し曲面の Hausdorff 公差
 │   ├── Meshing/
 │   │   ├── CenterDistance.lean
 │   │   ├── Interference.lean      -- radialGap、L_max、旧 noTipInterference
@@ -451,7 +452,7 @@ theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
 | 歯面どうしの接触判定 | `ContactInterval.lean` で決着。作用線上の点と両中心の距離を三平方の定理で閉じた式にし、フランクが覆う区間が「作用線のうち歯先円の内側の部分」そのものであること（`flankRange₁_eq_setOf` / `flankRange_inter_eq_setOf`）、区間の上端が歯廓の歯先 `u = 1`、下端が基円端 `u = 1/5` に対応すること（`contactPoint_tip` / `contactPoint_base`）を証明した。区間モデル `contactInterval` も幾何の区間の平行移動として導出済み（`contactInterval_eq_image`）。残るのは歯面どうしの **干渉**（歯元での切下げ・トロコイド干渉）の判定 |
 | 実測歯厚 | 決着。`MeasuredToothThickness.lean` で、円周上の点を基準角から `π` 以内の極形式で表せることを示し、ノミナル歯廓のピッチ円交点から距離 `L` 以内にある実交点について `\|実測歯厚 - 公称歯厚\| ≤ π L`、設計歯厚との差が `(2 + π) L` 以内であることを証明した（`measuredToothThickness_within_tolerance` / `_within_totalBudget`） |
 | 歯先の尖り | 決着。`ToothTip.lean` で歯先の半歯角 `ψ_a` を定義し、判定式 `inv α_a - inv α < π/(2z)` と十分条件 `t_max³/3 < ψ` を与え、具体例で確認した。`φ` の増分の平均値評価による鋭い十分条件 `(t_max - tan α)·t_max²/(1+t_max²) < π/(2z)` も用意した（`toothTipNotPointed_of_increment_lt`）。残るのは、これを使って `z ≥ 17`・実用圧力角の範囲すべてをカバーする一般定理にすること（`t_max` を歯数でパラメータ的に下から抑える必要がある） |
-| 3D 化 | 第一歩として `Extrusion/` を追加。押し出し立体の非干渉が断面の非干渉と同値であること、はすば歯車でもねじれ角によらず非干渉であること、重なりかみあい率で接触が途切れないことを証明した。残るのは、歯面そのものを 3D 曲面として扱う公差論（Hausdorff 距離）と、はすば歯車の接触線の解析 |
+| 3D 化 | 第一歩として `Extrusion/` を追加。押し出し立体の非干渉が断面の非干渉と同値であること、はすば歯車でもねじれ角によらず非干渉であること、重なりかみあい率で接触が途切れないことを証明した。押し出し曲面の Hausdorff 公差（`Hausdorff3D.lean`）も 2D から持ち上げた。残るのは、はすば歯車の接触線（作用平面上の斜めの線）の解析と、歯面を曲面として直接扱う定式化 |
 
 ## 次のアクション（完了済み）
 
