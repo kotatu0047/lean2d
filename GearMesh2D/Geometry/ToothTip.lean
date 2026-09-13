@@ -184,6 +184,73 @@ theorem toothTipNotPointed_of_cube_lt' (g : GearProfile)
     ToothTipNotPointed g :=
   toothTipNotPointed_of_cube_lt g h
 
+/-! ## より鋭い評価
+
+`t_max³/3` による評価は歯数が大きいと甘くなる。`φ` の増分を導関数
+`φ'(t) = t²/(1+t²)` の最大値で抑えると、`z → ∞` でも使える評価が得られる。 -/
+
+/-- **`φ` の増分の上界**: `φ(b) - φ(a) ≤ (b - a) · b²/(1+b²)`（`0 ≤ a ≤ b`）。
+
+`φ'(t) = t²/(1+t²)` が単調増加であることによる（平均値の定理の形）。 -/
+theorem involuteAngleShift_sub_le {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
+    involuteAngleShift b - involuteAngleShift a ≤ (b - a) * (b ^ 2 / (1 + b ^ 2)) := by
+  have hb0 : 0 ≤ b := le_trans ha hab
+  set c : ℝ := b ^ 2 / (1 + b ^ 2) with hc
+  set h : ℝ → ℝ := fun t => c * t - involuteAngleShift t with hh
+  have hderiv : ∀ t : ℝ, HasDerivAt h (c - t ^ 2 / (1 + t ^ 2)) t := by
+    intro t
+    have ht : (0 : ℝ) < 1 + t ^ 2 := by positivity
+    have h1 : HasDerivAt (fun x : ℝ => c * x) c t := by
+      simpa using (hasDerivAt_id' (𝕜 := ℝ) t).const_mul c
+    have h2 : HasDerivAt involuteAngleShift (1 - 1 / (1 + t ^ 2)) t := by
+      unfold involuteAngleShift
+      exact (hasDerivAt_id' (𝕜 := ℝ) t).sub (Real.hasDerivAt_arctan t)
+    have heq : c - t ^ 2 / (1 + t ^ 2) = c - (1 - 1 / (1 + t ^ 2)) := by
+      congr 1
+      field_simp
+      ring
+    rw [hh, heq]
+    exact h1.sub h2
+  have hcont : ContinuousOn h (Set.Icc 0 b) := fun x _ =>
+    ((hderiv x).continuousAt).continuousWithinAt
+  have hdiff : DifferentiableOn ℝ h (interior (Set.Icc 0 b)) := fun x _ =>
+    ((hderiv x).differentiableAt).differentiableWithinAt
+  have hnn : ∀ x ∈ interior (Set.Icc 0 b), 0 ≤ deriv h x := by
+    intro x hx
+    rw [interior_Icc] at hx
+    rw [(hderiv x).deriv, sub_nonneg, hc,
+      div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [hx.1.le, hx.2.le]
+  have hmono := monotoneOn_of_deriv_nonneg (convex_Icc 0 b) hcont hdiff hnn
+  have hle := hmono (Set.mem_Icc.mpr ⟨le_rfl, hb0⟩) (Set.mem_Icc.mpr ⟨hb0, le_rfl⟩) hb0
+  have hle' := hmono (Set.mem_Icc.mpr ⟨ha, hab⟩) (Set.mem_Icc.mpr ⟨hb0, le_rfl⟩) hab
+  simp only [hh] at hle'
+  linarith
+
+/-- **より鋭い十分条件。**
+
+歯先での極角の増分 `φ(t_max) - inv α` を `(t_max - tan α) · t_max²/(1+t_max²)` で
+抑える。`t_max³/3` による評価と違って歯数が大きい側でも有効。 -/
+theorem toothTipNotPointed_of_increment_lt (g : GearProfile) (hb : 0 < baseRadius g)
+    (hpa : pitchRadius g ≤ addendumRadius g)
+    (h : (involuteTMax g - Real.tan g.pressureAngle) *
+        (involuteTMax g ^ 2 / (1 + involuteTMax g ^ 2)) <
+      Real.pi / (2 * (g.teeth : ℝ))) :
+    ToothTipNotPointed g := by
+  have htan0 : 0 ≤ Real.tan g.pressureAngle :=
+    (Real.tan_pos_of_pos_of_lt_pi_div_two g.pressureAngle_pos
+      g.pressureAngle_lt_pi_div_two).le
+  have htan : Real.tan g.pressureAngle ≤ involuteTMax g :=
+    tan_pressureAngle_le_involuteTMax g hb hpa
+  have hkey := involuteAngleShift_sub_le htan0 htan
+  have hphi : involuteAngleShift (Real.tan g.pressureAngle) = involuteFunction g.pressureAngle := by
+    rw [involuteAngleShift_eq_involuteFunction,
+      Real.arctan_tan (by linarith [g.pressureAngle_pos, Real.pi_pos])
+        g.pressureAngle_lt_pi_div_two]
+  rw [hphi] at hkey
+  unfold ToothTipNotPointed tipHalfAngle toothHalfAngle
+  linarith
+
 /-- 歯先が尖らなければ、歯頂アークは潰れず両端が異なる極角に張られる。 -/
 theorem addendumArc_endpoints (g : GearProfile) (hb : 0 < baseRadius g)
     (hlt : baseRadius g < addendumRadius g) :

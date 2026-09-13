@@ -140,6 +140,8 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `toothTipNotPointed_iff` | 同上 | **尖らない条件は古典的な `inv α_a − inv α < π/(2z)`** |
 | `sub_cube_div_three_le_arctan` | 同上 | `arctan t ≥ t − t³/3`（導関数 `t⁴/(1+t²) ≥ 0` から） |
 | `toothTipNotPointed_of_cube_lt` | 同上 | 十分条件 `t_max³/3 < ψ` |
+| `involuteAngleShift_sub_le` | 同上 | `φ(b) − φ(a) ≤ (b−a)·b²/(1+b²)`（平均値の定理の形） |
+| `toothTipNotPointed_of_increment_lt` | 同上 | より鋭い十分条件（歯数が大きい側でも有効） |
 | `toothTipNotPointed_gear20` / `_gear40` | `Theorems/ToothTipMesh.lean` | **具体例の歯先は尖らない** |
 
 ### 領域レベルの非干渉
