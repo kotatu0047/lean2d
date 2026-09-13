@@ -32,7 +32,8 @@ GearMesh2D/
 ├── Basic/          -- ℝ² 距離、パラメータ曲線、弧長
 ├── Geometry/       -- involute、歯車プロファイル、円弧、閉曲線歯廓、
 │                      歯廓の半径範囲、歯先の尖り、involute 関数、SE(2)
-├── Tolerance/      -- within_tolerance、Hausdorff 公差、実測歯厚、クリアランス
+├── Tolerance/      -- within_tolerance、Hausdorff 公差、実測歯厚、バックラッシュ、
+│                      クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、伝達比、運動学
 └── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理
 
@@ -176,6 +177,9 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `exists_circularArcPoint_near` | `Tolerance/MeasuredToothThickness.lean` | 円周上の点は基準角から `π` 以内の極形式で表せる |
 | `measuredToothThickness_within_tolerance` | 同上 | **実測歯厚は公称歯厚から `π L` 以内** |
 | `measuredToothThickness_within_totalBudget` | 同上 | **実測歯厚は設計歯厚から `(2 + π) L` 以内**（歯厚予算が実測量の定理になる） |
+| `circumferentialBacklash` | `Tolerance/Backlash.lean` | ピッチ円上のバックラッシュ `j = π m − s₁ − s₂` |
+| `circumferentialBacklash_nominal` | 同上 | ノミナル歯厚どうしならバックラッシュは 0 |
+| `abs_circumferentialBacklash_le_of_pitchCrossings` | 同上 | **公差 `L` のペアのバックラッシュは `2 π L` 以内** |
 | `curveWithinTolerance_hausdorff` | `Tolerance/Hausdorff.lean` | パラメータごとの公差 ⇒ Hausdorff 公差 |
 | `hausdorffDist_image_le` | 同上 | `Metric.hausdorffDist` による上界 |
 | `curveHausdorffWithinTolerance_congr_image` | 同上 | 再パラメータ化に対する不変性 |

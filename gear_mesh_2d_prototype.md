@@ -183,6 +183,7 @@ lean2d/
 │   │   ├── Hausdorff.lean         -- Hausdorff 距離による公差
 │   │   ├── ToothThickness.lean    -- ピッチ円上の実測歯厚の偏差
 │   │   ├── MeasuredToothThickness.lean -- 実測歯厚の公差定理（極形式の存在）
+│   │   ├── Backlash.lean          -- ピッチ円上のバックラッシュと公差からの上界
 │   │   └── Clearance.lean         -- クリアランス保存 ↔ h_couple
 │   ├── Meshing/
 │   │   ├── CenterDistance.lean
