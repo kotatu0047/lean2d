@@ -18,6 +18,7 @@ import GearMesh2D.Geometry.CircularArc
 import GearMesh2D.Geometry.ClosedTooth
 import GearMesh2D.Geometry.OutlineBounds
 import GearMesh2D.Geometry.PitchCrossing
+import GearMesh2D.Geometry.ToothTip
 import GearMesh2D.Tolerance.Deviation
 import GearMesh2D.Tolerance.Clearance
 import GearMesh2D.Tolerance.Hausdorff
@@ -38,6 +39,7 @@ import GearMesh2D.Theorems.ToleranceMesh
 import GearMesh2D.Theorems.TransmissionMesh
 import GearMesh2D.Theorems.ClosedToothMesh
 import GearMesh2D.Theorems.ContactRatioMesh
+import GearMesh2D.Theorems.ToothTipMesh
 import GearMesh2D.Theorems.StandardGearMesh
 import GearMesh2D.Theorems.ProfileShiftMesh
 import GearMesh2D.Theorems.AngleShiftMesh

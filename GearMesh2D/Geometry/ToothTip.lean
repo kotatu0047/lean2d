@@ -1,0 +1,194 @@
+import GearMesh2D.Geometry.PitchCrossing
+
+/-!
+# 歯先が尖らない条件
+
+歯廓の構成では基円上の半歯角を `ψ = π/(2z) + inv α` に取り、フランクを極角
+`ψ - φ(t)`（`φ(t) = t - arctan t`）に置いた。歯は歯先へ向かって細くなるので、
+歯先（`t = t_max`）での半歯角
+
+`ψ_a = ψ - φ(t_max)`
+
+が正でなければ歯先が尖ってしまう。`gear_mesh_2d_prototype.md` で「具体例では
+成り立つが未証明」としていた条件 `ψ > φ(t_max)` を、ここで定理として与える。
+
+## 内容
+
+* 歯先の半歯角 `tipHalfAngle` と、歯廓の歯先点が極角 `±ψ_a` にあること
+* 歯先円上の歯厚は `2 r_a ψ_a`。尖らない条件は `ψ_a > 0`
+* `φ(t) = inv (arctan t)` なので、判定式は歯車設計の古典的な形
+  `inv α_a - inv α < π/(2z)`（`α_a = arctan t_max` は歯先円での圧力角）
+* 十分条件として `arctan t ≥ t - t³/3` から `φ(t_max) ≤ t_max³/3` を導き、
+  `t_max³/3 < ψ` で判定できるようにする
+
+なお `t_max³/3` による評価は歯数が大きいと甘くなる（`z → ∞` では
+`φ(t_max) → inv α` に収束するのに対し、上界は `tan³α/3 > inv α` に留まる）。
+具体例（`Theorems/ToothTipMesh.lean`）はこの評価で足りる。
+-/
+
+namespace GearMesh2D
+
+open GearProfile RigidTransform
+
+/-! ## involute の極角 -/
+
+/-- involute の極角 `φ(t) = t - arctan t`。 -/
+noncomputable def involuteAngleShift (t : ℝ) : ℝ := t - Real.arctan t
+
+/-- **`φ(t) = inv (arctan t)`。** 極角は「その点での圧力角」の involute 関数値。 -/
+theorem involuteAngleShift_eq_involuteFunction (t : ℝ) :
+    involuteAngleShift t = involuteFunction (Real.arctan t) := by
+  unfold involuteAngleShift involuteFunction
+  rw [Real.tan_arctan]
+
+theorem arctan_le_self {t : ℝ} (ht : 0 ≤ t) : Real.arctan t ≤ t := by
+  rcases ht.eq_or_lt with h | h
+  · simp [← h]
+  · have h1 : 0 < Real.arctan t := by
+      rw [show (0 : ℝ) = Real.arctan 0 by simp]
+      exact Real.arctan_lt_arctan_iff.mpr h
+    have h2 := Real.lt_tan h1 (Real.arctan_lt_pi_div_two t)
+    rw [Real.tan_arctan] at h2
+    exact h2.le
+
+theorem involuteAngleShift_nonneg {t : ℝ} (ht : 0 ≤ t) : 0 ≤ involuteAngleShift t := by
+  unfold involuteAngleShift
+  linarith [arctan_le_self ht]
+
+/-- **`arctan t ≥ t - t³/3`**（`t ≥ 0`）。導関数 `t⁴/(1+t²) ≥ 0` による。 -/
+theorem sub_cube_div_three_le_arctan {t : ℝ} (ht : 0 ≤ t) :
+    t - t ^ 3 / 3 ≤ Real.arctan t := by
+  set f : ℝ → ℝ := fun x => Real.arctan x - (x - x ^ 3 / 3) with hf
+  have hderiv : ∀ x : ℝ, HasDerivAt f (x ^ 4 / (1 + x ^ 2)) x := by
+    intro x
+    have hx : (0 : ℝ) < 1 + x ^ 2 := by positivity
+    have h1 : HasDerivAt Real.arctan (1 / (1 + x ^ 2)) x := Real.hasDerivAt_arctan x
+    have hx' : (1 : ℝ) + x ^ 2 ≠ 0 := ne_of_gt hx
+    have h3 : HasDerivAt (fun y : ℝ => y ^ 3 / 3) (x ^ 2) x := by
+      have h4 := (hasDerivAt_pow 3 x).div_const 3
+      norm_num at h4
+      exact h4
+    have h2 : HasDerivAt (fun y : ℝ => y - y ^ 3 / 3) (1 - x ^ 2) x :=
+      (hasDerivAt_id' (𝕜 := ℝ) x).sub h3
+    have heq : x ^ 4 / (1 + x ^ 2) = 1 / (1 + x ^ 2) - (1 - x ^ 2) := by
+      field_simp
+      ring
+    rw [hf, heq]
+    exact h1.sub h2
+  have hcont : ContinuousOn f (Set.Ici 0) := fun x _ =>
+    ((hderiv x).continuousAt).continuousWithinAt
+  have hpos : ∀ x ∈ interior (Set.Ici (0 : ℝ)), 0 < deriv f x := by
+    intro x hx
+    rw [interior_Ici] at hx
+    rw [(hderiv x).deriv]
+    have hx' : 0 < x := hx
+    positivity
+  have hmono := strictMonoOn_of_deriv_pos (convex_Ici 0) hcont hpos
+  rcases ht.eq_or_lt with h | h
+  · simp [← h]
+  · have hlt := hmono (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr ht) h
+    simp only [hf] at hlt
+    norm_num [Real.arctan_zero] at hlt
+    linarith
+
+/-- **`φ(t) ≤ t³/3`。** -/
+theorem involuteAngleShift_le_cube {t : ℝ} (ht : 0 ≤ t) : involuteAngleShift t ≤ t ^ 3 / 3 := by
+  unfold involuteAngleShift
+  linarith [sub_cube_div_three_le_arctan ht]
+
+/-! ## 歯先の半歯角 -/
+
+/-- 歯先での半歯角 `ψ_a = ψ - φ(t_max)`。 -/
+noncomputable def tipHalfAngle (g : GearProfile) : ℝ :=
+  toothHalfAngle g - involuteAngleShift (involuteTMax g)
+
+/-- 基円半径と歯先円半径の関係（`t = t_max` の involute 点は歯先円上）。 -/
+theorem baseRadius_mul_sqrt_tMax (g : GearProfile) (hb : 0 < baseRadius g)
+    (hlt : baseRadius g < addendumRadius g) :
+    baseRadius g * Real.sqrt (1 + involuteTMax g ^ 2) = addendumRadius g := by
+  rw [← involutePoint_dist_origin (baseRadius g) (involuteTMax g) hb]
+  exact involutePoint_tMax_dist g hb hlt
+
+/-- **歯廓の歯先（右フランクの端 `u = 1`）は極角 `ψ_a` にある。** -/
+theorem rightFlank_tipPoint (g : GearProfile) (hb : 0 < baseRadius g)
+    (hlt : baseRadius g < addendumRadius g) :
+    g.rightFlankγ 1 = circularArcPoint (addendumRadius g) (tipHalfAngle g) := by
+  have hnot : ¬(1 : ℝ) ≤ 1 / 5 := by norm_num
+  have hparam : ((1 : ℝ) - 1 / 5) / (4 / 5) * involuteTMax g = involuteTMax g := by
+    norm_num
+  simp only [rightFlankγ]
+  rw [ite_eq_right hnot, hparam, mirrorInvolutePoint_eq_circularArcPoint_polar,
+    baseRadius_mul_sqrt_tMax g hb hlt, rotatePoint_circularArc]
+  congr 1
+  unfold tipHalfAngle involuteAngleShift
+  ring
+
+/-- **歯廓の歯先（左フランクの端 `u = 0`）は極角 `-ψ_a` にある。** -/
+theorem leftFlank_tipPoint (g : GearProfile) (hb : 0 < baseRadius g)
+    (hlt : baseRadius g < addendumRadius g) :
+    g.leftFlankγ 0 = circularArcPoint (addendumRadius g) (-tipHalfAngle g) := by
+  have hle : (0 : ℝ) ≤ 4 / 5 := by norm_num
+  have hparam : (1 - (0 : ℝ) / (4 / 5)) * involuteTMax g = involuteTMax g := by
+    norm_num
+  simp only [leftFlankγ]
+  rw [ite_eq_left hle, hparam, involutePoint_eq_circularArcPoint_polar,
+    baseRadius_mul_sqrt_tMax g hb hlt, rotatePoint_circularArc]
+  congr 1
+  unfold tipHalfAngle involuteAngleShift
+  ring
+
+/-- 歯先円上で測った歯厚は `2 r_a ψ_a`。 -/
+theorem measuredToothThickness_at_tip (g : GearProfile) :
+    measuredToothThickness (addendumRadius g) (tipHalfAngle g) (-tipHalfAngle g) =
+      2 * addendumRadius g * tipHalfAngle g := by
+  unfold measuredToothThickness
+  ring
+
+/-! ## 尖らない条件 -/
+
+/-- 歯先が尖っていない（歯先円上の歯厚が正）。 -/
+def ToothTipNotPointed (g : GearProfile) : Prop := 0 < tipHalfAngle g
+
+/-- 尖らない条件は歯先円上の歯厚が正であることと同値。 -/
+theorem toothTipNotPointed_iff_thickness_pos (g : GearProfile) (hra : 0 < addendumRadius g) :
+    ToothTipNotPointed g ↔
+      0 < measuredToothThickness (addendumRadius g) (tipHalfAngle g) (-tipHalfAngle g) := by
+  rw [measuredToothThickness_at_tip]
+  unfold ToothTipNotPointed
+  constructor <;> intro h
+  · positivity
+  · nlinarith
+
+/-- **古典的な判定式 `inv α_a - inv α < π/(2z)`。**
+
+`α_a = arctan t_max` は歯先円での圧力角。歯先が尖らないことは、歯先での
+involute 関数の増分が基円上の半歯角の余裕 `π/(2z)` に収まることと同値。 -/
+theorem toothTipNotPointed_iff (g : GearProfile) :
+    ToothTipNotPointed g ↔
+      involuteFunction (Real.arctan (involuteTMax g)) - involuteFunction g.pressureAngle <
+        Real.pi / (2 * (g.teeth : ℝ)) := by
+  unfold ToothTipNotPointed tipHalfAngle toothHalfAngle
+  rw [involuteAngleShift_eq_involuteFunction]
+  constructor <;> intro h <;> linarith
+
+/-- **十分条件: `t_max³/3 < ψ` なら歯先は尖らない。** -/
+theorem toothTipNotPointed_of_cube_lt (g : GearProfile)
+    (h : involuteTMax g ^ 3 / 3 < toothHalfAngle g) : ToothTipNotPointed g := by
+  unfold ToothTipNotPointed tipHalfAngle
+  linarith [involuteAngleShift_le_cube (involuteTMax_nonneg g)]
+
+/-- 設計パラメータの言葉で書いた十分条件。 -/
+theorem toothTipNotPointed_of_cube_lt' (g : GearProfile)
+    (h : involuteTMax g ^ 3 / 3 <
+      Real.pi / (2 * (g.teeth : ℝ)) + involuteFunction g.pressureAngle) :
+    ToothTipNotPointed g :=
+  toothTipNotPointed_of_cube_lt g h
+
+/-- 歯先が尖らなければ、歯頂アークは潰れず両端が異なる極角に張られる。 -/
+theorem addendumArc_endpoints (g : GearProfile) (hb : 0 < baseRadius g)
+    (hlt : baseRadius g < addendumRadius g) :
+    g.rightFlankγ 1 = circularArcPoint (addendumRadius g) (tipHalfAngle g) ∧
+      g.leftFlankγ 0 = circularArcPoint (addendumRadius g) (-tipHalfAngle g) :=
+  ⟨rightFlank_tipPoint g hb hlt, leftFlank_tipPoint g hb hlt⟩
+
+end GearMesh2D
