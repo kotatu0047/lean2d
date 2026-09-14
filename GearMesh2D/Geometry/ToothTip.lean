@@ -205,25 +205,34 @@ theorem arctan_eq_pi_div_four_add {T : ℝ} (hT : -1 < T) :
   rw [hval, Real.arctan_one] at h
   linarith
 
-/-- **`φ(T) ≤ T - π/4 - w + w³/3`**（`w = (T-1)/(T+1) ≥ 0`、つまり `T ≥ 1`）。 -/
+/-- **`φ(T) ≤ T - π/4 - w + w³/3 - w⁵/5 + w⁷/7`**（`w = (T-1)/(T+1) ≥ 0`、`T ≥ 1`）。
+
+`arctan w ≥ w - w³/3 + w⁵/5 - w⁷/7`（`septic_le_arctan`）による。`w` は `T ≈ 1` で
+0 に近いので、この評価の誤差は `w⁹/9` しかない。 -/
 theorem involuteAngleShift_le_shift_pos {T : ℝ} (hT : 1 ≤ T) :
     involuteAngleShift T ≤
-      T - Real.pi / 4 - (T - 1) / (T + 1) + ((T - 1) / (T + 1)) ^ 3 / 3 := by
+      T - Real.pi / 4 - (T - 1) / (T + 1) + ((T - 1) / (T + 1)) ^ 3 / 3
+        - ((T - 1) / (T + 1)) ^ 5 / 5 + ((T - 1) / (T + 1)) ^ 7 / 7 := by
   have hT0 : (-1 : ℝ) < T := by linarith
   have hw0 : 0 ≤ (T - 1) / (T + 1) := div_nonneg (by linarith) (by linarith)
-  have h := sub_cube_div_three_le_arctan hw0
+  have h := septic_le_arctan hw0
   rw [involuteAngleShift, arctan_eq_pi_div_four_add hT0]
   linarith
 
-/-- **`φ(T) ≤ T - π/4 - w`**（`w = (T-1)/(T+1) ≤ 0`、つまり `0 < T ≤ 1`）。 -/
+/-- **`φ(T) ≤ T - π/4 - w + w³/3 - w⁵/5`**（`w = (T-1)/(T+1) ≤ 0`、`0 < T ≤ 1`）。
+
+`w ≤ 0` では `arctan` の奇関数性と `arctan_le_quintic` から
+`arctan w ≥ w - w³/3 + w⁵/5`。 -/
 theorem involuteAngleShift_le_shift_neg {T : ℝ} (hT0 : 0 < T) (hT : T ≤ 1) :
-    involuteAngleShift T ≤ T - Real.pi / 4 - (T - 1) / (T + 1) := by
+    involuteAngleShift T ≤ T - Real.pi / 4 - (T - 1) / (T + 1)
+      + ((T - 1) / (T + 1)) ^ 3 / 3 - ((T - 1) / (T + 1)) ^ 5 / 5 := by
   have hTm : (-1 : ℝ) < T := by linarith
   have hw0 : (T - 1) / (T + 1) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
-  have h : Real.arctan ((T - 1) / (T + 1)) ≥ (T - 1) / (T + 1) := by
-    have := arctan_le_self (t := -((T - 1) / (T + 1))) (by linarith)
-    rw [Real.arctan_neg] at this
-    linarith
+  have h : (T - 1) / (T + 1) - ((T - 1) / (T + 1)) ^ 3 / 3 + ((T - 1) / (T + 1)) ^ 5 / 5
+      ≤ Real.arctan ((T - 1) / (T + 1)) := by
+    have hq := arctan_le_quintic (t := -((T - 1) / (T + 1))) (by linarith)
+    rw [Real.arctan_neg] at hq
+    nlinarith [hq]
   rw [involuteAngleShift, arctan_eq_pi_div_four_add hTm]
   linarith
 

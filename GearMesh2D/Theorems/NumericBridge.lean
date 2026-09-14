@@ -192,11 +192,12 @@ theorem toothTipNotPointed_of_bounds_invtan (g : GearProfile) {T B Q : ℝ}
 
 /-- **加法定理による分解で「歯先が尖らない」を出す（`T ≥ 1`）。**
 
-`w = (T-1)/(T+1)` として `φ(T) ≤ T - π/4 - w + w³/3 ≤ T - Q/4 - w + w³/3`。 -/
+`w = (T-1)/(T+1)` として `φ(T) ≤ T - π/4 - w + w³/3 - w⁵/5 + w⁷/7`。 -/
 theorem toothTipNotPointed_of_bounds_shift (g : GearProfile) {T B Q : ℝ}
     (hT1 : 1 ≤ T) (hT : involuteTMax g ≤ T)
     (hB : B ≤ toothHalfAngle g) (hQ : Q ≤ Real.pi)
-    (hnum : T - Q / 4 - (T - 1) / (T + 1) + ((T - 1) / (T + 1)) ^ 3 / 3 < B) :
+    (hnum : T - Q / 4 - (T - 1) / (T + 1) + ((T - 1) / (T + 1)) ^ 3 / 3
+      - ((T - 1) / (T + 1)) ^ 5 / 5 + ((T - 1) / (T + 1)) ^ 7 / 7 < B) :
     ToothTipNotPointed g := by
   have hT0 : (0 : ℝ) ≤ T := by linarith
   have h0 := involuteTMax_nonneg g
@@ -209,7 +210,8 @@ theorem toothTipNotPointed_of_bounds_shift (g : GearProfile) {T B Q : ℝ}
 theorem toothTipNotPointed_of_bounds_shift' (g : GearProfile) {T B Q : ℝ}
     (hT0 : 0 < T) (hT1 : T ≤ 1) (hT : involuteTMax g ≤ T)
     (hB : B ≤ toothHalfAngle g) (hQ : Q ≤ Real.pi)
-    (hnum : T - Q / 4 - (T - 1) / (T + 1) < B) :
+    (hnum : T - Q / 4 - (T - 1) / (T + 1) + ((T - 1) / (T + 1)) ^ 3 / 3
+      - ((T - 1) / (T + 1)) ^ 5 / 5 < B) :
     ToothTipNotPointed g := by
   have h0 := involuteTMax_nonneg g
   have hmono := involuteAngleShift_monotoneOn (Set.mem_Ici.mpr h0) (Set.mem_Ici.mpr hT0.le) hT
@@ -469,6 +471,41 @@ theorem one_le_contactRatio_of_bounds' (g₁ g₂ : GearProfile) (a αw : ℝ) {
     1 ≤ contactRatio g₁ g₂ a αw := by
   have hkey : a * Real.sin αw ≤ AH * S := by nlinarith [hs, hS0, ha, hah]
   rw [one_le_contactRatio_iff]
+  unfold lengthOfAction
+  linarith [h₁, h₂, hp, hnum, hkey]
+
+/-- **`√(r_a² - r_b²) ≤ A` の数値判定。** -/
+theorem approachLength_le_of_sq_le (g : GearProfile) {A : ℝ} (hA : 0 ≤ A)
+    (h : addendumRadius g ^ 2 - baseRadius g ^ 2 ≤ A ^ 2) :
+    approachLength g ≤ A := by
+  unfold approachLength
+  rw [show A = Real.sqrt (A ^ 2) from (Real.sqrt_sq hA).symm]
+  exact Real.sqrt_le_sqrt h
+
+/-- **`P ≤ p_b` の数値判定。** -/
+theorem le_basePitch_of_bounds (g : GearProfile) {P Q C : ℝ}
+    (hQ : Q ≤ Real.pi) (_hQ0 : 0 ≤ Q) (hC : C ≤ Real.cos g.pressureAngle) (hC0 : 0 ≤ C)
+    (hm : 0 < g.module) (hnum : P ≤ Q * g.module * C) :
+    P ≤ basePitch g := by
+  have h1 : Q * g.module * C ≤ Real.pi * g.module * C := by
+    have hmc : 0 ≤ g.module * C := by positivity
+    nlinarith [hQ, hmc]
+  have h2 : Real.pi * g.module * C ≤ Real.pi * g.module * Real.cos g.pressureAngle := by
+    have hpm : 0 ≤ Real.pi * g.module := by positivity
+    nlinarith [hC, hpm]
+  unfold basePitch
+  linarith
+
+/-- **数値の上下界から「かみあい率 < 1」を出す。** 接触が途切れることの証明。 -/
+theorem contactRatio_lt_one_of_bounds (g₁ g₂ : GearProfile) (a αw : ℝ) {A₁ A₂ P S AL : ℝ}
+    (h₁ : approachLength g₁ ≤ A₁) (h₂ : approachLength g₂ ≤ A₂)
+    (hs : S ≤ Real.sin αw) (hS0 : 0 ≤ S) (hAL : AL ≤ a) (hAL0 : 0 ≤ AL)
+    (hp : P ≤ basePitch g₁)
+    (hnum : A₁ + A₂ - AL * S < P) :
+    contactRatio g₁ g₂ a αw < 1 := by
+  have hkey : AL * S ≤ a * Real.sin αw := by nlinarith [hs, hS0, hAL, hAL0]
+  unfold contactRatio
+  rw [div_lt_one (basePitch_pos g₁)]
   unfold lengthOfAction
   linarith [h₁, h₂, hp, hnum, hkey]
 

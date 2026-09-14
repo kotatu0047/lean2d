@@ -53,7 +53,8 @@ GearMesh2D/
 └── Theorems/       -- ノミナル/公差/伝達/閉曲線/一般化/転位/角度転位/領域の各定理、
                        数値評価から定理へつなぐ橋（NumericBridge）
 
-GearMesh2DTest/     -- sorry 不在のビルド時検査
+GearMesh2DTest/     -- sorry 不在の検査、Float モデルと DSL パーサの回帰検査、
+                       gearcad verify の出力そのもの（生成経路の回帰検査）
 ```
 
 ## 歯車 DSL（`GearDsl`）— Lean のファイルの上で設計する
@@ -673,19 +674,24 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `workingCenterDistance_le_of_bounds` / `le_workingCenterDistance_of_bounds` | `cos α_w` の上下界から作用中心距離 `a_w` の上下界 |
 | `addendumRadius_withAddendumShortening` | `Δy` を施した歯車の歯先円半径 `r_p + m(1+x) − mΣx + (a_w − a₀)` |
 | `one_le_contactRatio_of_bounds'` | 中心距離が閉じた式で書けないとき用のかみあい率判定 |
+| `approachLength_le_of_sq_le` / `le_basePitch_of_bounds` / `contactRatio_lt_one_of_bounds` | 逆向き（**かみあい率 < 1 = 接触が途切れる**）の証明 |
 | `toothTipNotPointed_of_bounds_chord` / `_invtan` | `arctan` の弦・`1/T` の接線による鋭い判定（`t_max ≈ 1` で効く） |
 | `sin_le_sin_of_le_of_le_pi_div_two` | `sin` の単調性で `sin α_w ≤ sin β` |
 
 ### どこまで判定できるか（網羅テスト）
 
 `m ∈ {1, 2}`、`z₁ ∈ {10, 13, 17, 20, 25, 40, 80}`、`z₂ ∈ {17, 40, 100}`、
-`α ∈ {14.5°, 20°, 25°, 30°}`、`(x₁, x₂) ∈ {(0,0), (±0.3, ∓0.3), (0.3, 0.3),
-(0.6, 0), (−0.4, −0.2)}` の **1008 通り**を掃いて、各設計で出る証明義務のうち
-Lean につながっていないものを数えると **2 件**（初期実装では 1268 件）。
+`α ∈ {14.5°, 20°, 25°, 30°, 35°}`、`(x₁, x₂) ∈ {(0,0), (±0.3, ∓0.3), (0.3, 0.3),
+(0.6, 0), (−0.4, −0.2), (0.8, 0.8)}` の **2835 通り**を掃いて、各設計で出る
+証明義務のうち Lean につながっていないものを数えると **15 件**。
 
-残る 2 件は歯先半歯角が `0.00035 rad`（`m = 1` で歯厚 0.005 mm）しかない
-ナイフエッジ同然の設計で、そのときは判定できない旨と評価の余裕
-（`φ(t_max) ≤ …, ψ ≥ …`）を表示する。
+内訳はどちらも「数値では決まらない」境界:
+
+* 9 件は `z = 8`, `α = 30°`。切下げ限界が `2/sin²30° = 8` ちょうどで、
+  `z = 8` は**等号**。上下から挟む方法では原理的に決まらない。
+* 6 件は歯先歯厚が 0.0003〜0.0014 mm しかないナイフエッジ同然の設計。
+
+どちらも判定できない旨と評価の余裕（`φ(t_max) ≤ …, ψ ≥ …`）を表示する。
 | `le_approachLength_of_le_sq` | `A² ≤ r_a² − r_b²` から `A ≤ √(r_a²−r_b²)` |
 | `basePitch_le_of_bounds` | `π ≤ Q`, `cos α ≤ C` から `p_b ≤ Q m C` |
 | `one_le_contactRatio_of_bounds` | 上の 3 つを合わせて **かみあい率 `ε ≥ 1`** |
