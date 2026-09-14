@@ -235,6 +235,12 @@ theorem hteeth_sum : ((g₁'.teeth : ℕ) : ℝ) + ((g₂'.teeth : ℕ) : ℝ) =
     60 := by norm_num [g₁', g₂', g₁, g₂]
 
 open GearMesh2D GearMesh2D.GearProfile in
+noncomputable def T₁ : GearProfile := g₁.withToothThinning (0.000000 : ℝ)
+
+open GearMesh2D GearMesh2D.GearProfile in
+noncomputable def T₂ : GearProfile := g₂.withToothThinning (0.000000 : ℝ)
+
+open GearMesh2D GearMesh2D.GearProfile in
 theorem hrb₁ : baseRadius g₁' = 2.000000 * (20 : ℝ) / 2 * Real.cos α := by
   norm_num [baseRadius, pitchRadius, g₁', g₁]
 

@@ -42,6 +42,9 @@ def usage : String :=
   gearcad check   --m 2 --z1 20 --z2 40 --alpha 20 [--x1 0] [--x2 0] [--a CENTER]
                   [--format json]   -- UI 向けの JSON（諸元・証明義務・修正案）
   gearcad verify  --m 2 --z1 20 --z2 40 --alpha 20 [--x1 0] [--x2 0] [--out FILE.lean]
+                  [--ds 0.05]              -- 設計上の歯厚減少 Δs [mm]
+                  [--Lr 0.1] [--Lp 0.02]   -- 半径方向 / 歯形の公差 [mm]
+                  [--da -0.05] [--Fp 0.01] -- 中心距離の最悪側 / 累積ピッチ誤差 [mm]
   gearcad serve   [--root trochoid|radial]
                   -- 独自 UI 用の常駐サーバ（標準入出力で 1 行 1 JSON）
 
@@ -262,7 +265,16 @@ unsafe def main (args : List String) : IO UInt32 := do
           z2 := getNat opts "z2" 40
           degrees := getFloat opts "alpha" 20.0
           x1 := getFloat opts "x1" 0.0
-          x2 := getFloat opts "x2" 0.0 }
+          x2 := getFloat opts "x2" 0.0
+          thinning1 := getFloat opts "ds1" (getFloat opts "ds" 0.0)
+          thinning2 := getFloat opts "ds2" (getFloat opts "ds" 0.0)
+          process :=
+            { lRadial := getFloat opts "Lr" 0.0
+              lProfile1 := getFloat opts "Lp1" (getFloat opts "Lp" 0.0)
+              lProfile2 := getFloat opts "Lp2" (getFloat opts "Lp" 0.0)
+              deltaAMin := getFloat opts "da" 0.0
+              fp1 := getFloat opts "Fp1" (getFloat opts "Fp" 0.0)
+              fp2 := getFloat opts "Fp2" (getFloat opts "Fp" 0.0) } }
       emit opts (verifyFile v)
       return 0
     | _ => IO.println usage; return 1

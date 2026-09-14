@@ -9,6 +9,7 @@ import GearMesh2DTest.GearCadNumerics
 import GearMesh2DTest.DslParse
 import GearMesh2DTest.VerifiedStandard
 import GearMesh2DTest.VerifiedAngleShift
+import GearMesh2DTest.VerifiedProcess
 
 /-!
 # GearMesh2D のビルド時検査

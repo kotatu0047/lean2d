@@ -53,6 +53,8 @@ structure GearSpec where
   profileShift : Float := 0.0
   /-- 歯末のたけ減少係数 `Δy`。 -/
   addendumShortening : Float := 0.0
+  /-- 設計上の歯厚減少 `Δs` [mm]（バックラッシュを作るために歯を薄く切る量）。 -/
+  toothThinning : Float := 0.0
   deriving Repr, Inhabited
 
 namespace GearSpec
@@ -91,15 +93,19 @@ def phi (t : Float) : Float := t - t.atan
 def profileShiftAngle (g : GearSpec) : Float :=
   2.0 * g.profileShift * g.alpha.tan / g.z
 
-/-- ピッチ円上の半歯角 `π/(2z) + 2x tanα/z`（`pitchHalfAngle`）。 -/
-def pitchHalfAngle (g : GearSpec) : Float := pi / (2.0 * g.z) + g.profileShiftAngle
+/-- 歯厚減少を半歯角に直したもの `Δs/(2 r_p)`（`toothThinningAngle`）。 -/
+def toothThinningAngle (g : GearSpec) : Float := g.toothThinning / (2.0 * g.pitchRadius)
 
-/-- 基円上の半歯角 `ψ = π/(2z) + 2x tanα/z + inv α`（`toothHalfAngle`）。 -/
+/-- ピッチ円上の半歯角 `π/(2z) + 2x tanα/z - Δs/(2r_p)`（`pitchHalfAngle`）。 -/
+def pitchHalfAngle (g : GearSpec) : Float :=
+  pi / (2.0 * g.z) + g.profileShiftAngle - g.toothThinningAngle
+
+/-- 基円上の半歯角 `ψ = pitchHalfAngle + inv α`（`toothHalfAngle`）。 -/
 def toothHalfAngle (g : GearSpec) : Float := g.pitchHalfAngle + invFn g.alpha
 
-/-- ピッチ円上の歯厚 `s = m(π/2 + 2x tan α)`（`pitchToothThickness`）。 -/
+/-- ピッチ円上の歯厚 `s = m(π/2 + 2x tan α) - Δs`（`pitchToothThickness`）。 -/
 def pitchToothThickness (g : GearSpec) : Float :=
-  g.module * (pi / 2.0 + 2.0 * g.profileShift * g.alpha.tan)
+  g.module * (pi / 2.0 + 2.0 * g.profileShift * g.alpha.tan) - g.toothThinning
 
 /-- 歯先の半歯角 `ψ_a = ψ - φ(t_max)`（`tipHalfAngle`）。正なら歯先が尖らない。 -/
 def tipHalfAngle (g : GearSpec) : Float := g.toothHalfAngle - phi g.involuteTMax

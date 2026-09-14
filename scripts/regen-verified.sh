@@ -34,4 +34,7 @@ gen GearMesh2DTest/VerifiedStandard.lean GearCadVerifiedStandard '標準歯ペ�
   --m 2 --z1 20 --z2 40 --alpha 20
 gen GearMesh2DTest/VerifiedAngleShift.lean GearCadVerifiedAngleShift '角度転位ペア（`x₁ = x₂ = 0.3`）' \
   --m 2 --z1 20 --z2 40 --alpha 20 --x1 0.3 --x2 0.3
+gen GearMesh2DTest/VerifiedProcess.lean GearCadVerifiedProcess \
+  '歯厚減少と工程公差つき' \
+  --m 2 --z1 20 --z2 40 --alpha 20 --ds 0.05 --Lr 0.1 --Lp 0.01 --da -0.005 --Fp 0.002
 echo "regenerated"
