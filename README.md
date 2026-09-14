@@ -45,7 +45,8 @@ GearMesh2D/
 │                      歯先の尖り、ラック創成・切下げ、歯元トロコイド、
 │                      involute 関数、三角関数の多項式評価、SE(2)
 ├── Tolerance/      -- within_tolerance（半径方向/歯形の 2 チャンネル）、Hausdorff 公差、
-│                      実測歯厚、バックラッシュ、バックラッシュ保証、クリアランス
+│                      実測歯厚、ピッチ円交点の偏差、バックラッシュ、
+│                      バックラッシュ保証、クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、歯元干渉、
 │                      ラック・内歯車・遊星歯車、伝達比、運動学
 ├── Extrusion/      -- 3D 押し出し、平歯車の立体、はすば歯車、重なりかみあい率、
@@ -671,6 +672,10 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `profileToleranceBudgetTight` | 同上 | 同、締めた版（1.5 倍） |
 | `measuredToothThickness_within_tolerance_tight` | `Tolerance/MeasuredToothThickness.lean` | 実測歯厚は設計値から `(2π/3) L_profile` 以内（`L ≤ r_p` のとき） |
 | `abs_circumferentialBacklash_le_of_pitchCrossings` | 同上 | **歯形公差 `L₁` / `L₂` のペアのバックラッシュは `π(L₁+L₂)` 以内**（左右で公差が違ってよい） |
+| `dist2D_sq_circularArcPoint` | `Tolerance/PitchCrossingDeviation.lean` | 極形式での距離の分解 `dist² = (r₁−r₂)² + 4r₁r₂ sin²(Δθ/2)` |
+| `abs_radius_sub_le_dist2D` / `chord_le_dist2D` | 同上 | 半径方向・円周方向のそれぞれのチャンネル |
+| `rightFlank_pitchPoint_eq_of_within_tolerance` | 同上 | **公差内の実歯車のピッチ円交点はノミナルと一致する**（＝いまのモデルはピッチ円上の歯形誤差を表現できない） |
+| `transversalityFactor` | 同上 | 法線方向の偏差 → 円周方向のずれの倍率 `1/cos α`（**まだ仮定**） |
 | `curveWithinTolerance_hausdorff` | `Tolerance/Hausdorff.lean` | パラメータごとの公差 ⇒ Hausdorff 公差 |
 | `hausdorffDist_image_le` | 同上 | `Metric.hausdorffDist` による上界 |
 | `curveHausdorffWithinTolerance_congr_image` | 同上 | 再パラメータ化に対する不変性 |
