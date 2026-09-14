@@ -27,6 +27,7 @@ import GearMesh2D.Tolerance.Deviation
 import GearMesh2D.Tolerance.Clearance
 import GearMesh2D.Tolerance.Hausdorff
 import GearMesh2D.Tolerance.ToothThickness
+import GearMesh2D.Tolerance.Transversality
 import GearMesh2D.Tolerance.MeasuredToothThickness
 import GearMesh2D.Tolerance.PitchCrossingDeviation
 import GearMesh2D.Tolerance.Backlash

@@ -1,4 +1,5 @@
 import GearMesh2D.Tolerance.MeasuredToothThickness
+import GearMesh2D.Tolerance.Transversality
 
 /-!
 # ピッチ円交点の偏差 — 何が定理で、何がまだ仮定か
@@ -30,22 +31,31 @@ import GearMesh2D.Tolerance.MeasuredToothThickness
 **現在の `within_tolerance` はピッチ円上の歯形誤差を表現できない**ということ。
 `curve_le` が縛る `toothCurve` は、フランクの幾何に繋がっていない。
 
-## 埋めるべき隙間: 横断性 `1 / cos α`
+## 横断性 `1 / cos α` は定理になった
 
 本来ほしいのは「実歯車のフランクがノミナルから `L` 以内にあるとき、実フランクと
-ピッチ円の交点はノミナル交点から `L / cos α` 以内」という主張である。ピッチ点での
-歯形の法線（作用線）は円周方向と `α` をなすので、円周方向に `d` ずれると法線方向の
-ずれは `d cos α`。したがって法線方向の偏差 `L` は円周方向の `L / cos α` に化ける。
+ピッチ円の交点はノミナル交点から `L / cos α` 以内」という主張である。
 
-これを定理にするには
+この係数は `Tolerance/Transversality.lean` で **証明した**。鍵は「同じ基円の
+involute は互いに平行曲線であり、基準角を `β` ずらした involute 上の点は元の
+involute のどの点からも `r_b |β|` 以上離れている」という等式的な事実で、
+線形近似も陰関数定理も使わない。ピッチ円上で角度 `Δ` ずれた点は `β = -Δ` の
+involute に乗るので、ノミナル歯形から `L` 以内なら `r_b |Δ| ≤ L`、すなわち
+`r_p |Δ| ≤ L / cos α`（`r_b = r_p cos α`）。
 
-1. `rightFlankγ` を `toothCurve` 経由で定義し直して、曲線の偏差がフランクに効くようにする
-2. 実フランクとピッチ円の交点の存在と一意性を示す
-3. 交点の移動量を法線方向の偏差で評価する（陰関数定理にあたる部分）
+このファイルの `dist_pitchCrossing_le_of_dist_flank_le` がその形で `hdR` を出す。
 
-が要る。1 だけで `Geometry/ClosedTooth.lean` 以下の広い書き換えになるので、ここでは
-**隙間を明示し、部品（極形式での距離の分解）を用意する**ところまでにする。
-`transversalityFactor` は 3 の結論を受け取る口として置いてある。
+## まだ残っている隙間
+
+残るのは**配管**であって係数ではない。
+
+1. `rightFlankγ` が `toothCurve` を経由していないので、`within_tolerance` の
+   `curve_le`（`toothCurve` の偏差）が「実フランクがノミナルから `L` 以内」に
+   繋がらない。これを直すと `Geometry/ClosedTooth.lean` 以下の広い書き換えになる。
+2. 実フランクとピッチ円の交点の存在と一意性（実曲線の連続性が要る）。
+
+つまり「`L` を入れたら `hdR` が出る」の `L` 側の定義が繋がっていないだけで、
+**変換の係数そのものはもう仮定ではない**。
 -/
 
 namespace GearMesh2D
@@ -151,12 +161,10 @@ theorem dist_rightFlank_pitchPoint_eq_zero_of_within_tolerance {g' g : GearProfi
       = 0 := by
   rw [rightFlank_pitchPoint_eq_of_within_tolerance h hb hpa htm hb' hpa' htm', dist2D, dist_self]
 
-/-! ## 横断性の口
+/-! ## 横断性
 
 歯形の法線方向の偏差 `L` は、ピッチ円上では `L / cos α` の円周方向のずれになる。
-ピッチ点での歯形の法線（作用線）が円周方向と `α` をなすため。この係数を名前で
-置いておき、交点の偏差を受け取る形の定理を用意する。**係数そのものはまだ
-仮定であり、ここでは導出していない**（上の module doc を参照）。 -/
+係数は `Tolerance/Transversality.lean` で証明済み。 -/
 
 /-- 歯形の法線方向の偏差を円周方向のずれに直す倍率 `1 / cos α`。 -/
 noncomputable def transversalityFactor (g : GearProfile) : ℝ := 1 / Real.cos g.pressureAngle
@@ -176,11 +184,45 @@ theorem one_le_transversalityFactor (g : GearProfile) : 1 ≤ transversalityFact
   rw [le_div_iff₀ hc]
   linarith [Real.cos_le_one g.pressureAngle]
 
+/-- **`hdR` を歯形の偏差から導く。**
+
+ピッチ円上の点 `p` が、ノミナル右フランクの involute 部分のある点から `L` 以内に
+あるなら、`p` は公称交点から `L / cos α` 以内にある。`hdR` がこの形で出る。
+
+`|Δ| ≤ tan α` は基円の尖点を避けるための仮定で、`α = 20°` なら
+`|Δ| ≤ 0.364 rad ≈ 20.9°` ——実際の公差に比べて桁違いに緩い。 -/
+theorem dist_pitchCrossing_le_of_dist_flank_le (g : GearProfile) (Δ t L : ℝ)
+    (hp : 0 ≤ pitchRadius g) (ht : 0 ≤ t)
+    (hΔ : |Δ| ≤ Real.tan g.pressureAngle)
+    (hab : Real.tan g.pressureAngle + |Δ| ≤ 2)
+    (hlo : -2 ≤ Real.tan g.pressureAngle - Δ - t)
+    (hb : 0 < baseRadius g) (hpa : pitchRadius g ≤ addendumRadius g)
+    (htm : 0 < involuteTMax g)
+    (hd : dist2D (circularArcPoint (pitchRadius g) (pitchHalfAngle g + Δ))
+      (rotatePoint (toothHalfAngle g) (mirrorInvolutePoint (baseRadius g) t)) ≤ L) :
+    dist2D (circularArcPoint (pitchRadius g) (pitchHalfAngle g + Δ))
+        (g.rightFlankγ (rightFlankPitchParam g)) ≤ L / Real.cos g.pressureAngle := by
+  have hshift := pitchCircle_shift_le_of_dist_le g Δ t L hp ht hΔ hab hlo hd
+  rw [rightFlank_pitchPoint g hb hpa htm]
+  -- 同じ円周上なので弦は弧より短い
+  have hchord : dist2D (circularArcPoint (pitchRadius g) (pitchHalfAngle g + Δ))
+      (circularArcPoint (pitchRadius g) (pitchHalfAngle g)) =
+      2 * pitchRadius g * |Real.sin (Δ / 2)| := by
+    have := dist2D_circularArcPoint (pitchRadius g) (pitchHalfAngle g + Δ) (pitchHalfAngle g) hp
+    rw [this]
+    congr 2
+    ring_nf
+  rw [hchord]
+  have hsin : |Real.sin (Δ / 2)| ≤ |Δ| / 2 := by
+    have := Real.abs_sin_le_abs (x := Δ / 2)
+    rwa [abs_div, abs_two] at this
+  nlinarith [hshift, hsin, hp, abs_nonneg (Real.sin (Δ / 2))]
+
 /-- **横断性を入れた歯厚の公差定理。**
 
 交点の移動量が `L / cos α` 以内であることを受け取ると、実測歯厚は設計値から
-`(2π/3)(L / cos α)` 以内に収まる。`L / cos α` の部分が未証明の仮定で、
-そこを埋めれば `within_tolerance` から歯厚予算までが繋がる。 -/
+`(2π/3)(L / cos α)` 以内に収まる。その前提は
+`dist_pitchCrossing_le_of_dist_flank_le` で歯形の偏差から出せる。 -/
 theorem measuredToothThickness_within_transversal_tolerance (g : GearProfile) (L : ℝ)
     (hr : 0 < pitchRadius g) (hLr : transversalityFactor g * L ≤ pitchRadius g)
     (hb : 0 < baseRadius g) (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g)
