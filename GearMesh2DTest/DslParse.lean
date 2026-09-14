@@ -38,6 +38,48 @@ private def doc2 : Doc :=
 #guard (doc2.gears[0]!.2.module - 1.5).abs < 1.0e-9
 #guard doc2.gears[1]!.2.pressureAngleDeg == 14.5
 
+/-! ## 工程の誤差 -/
+
+private def doc3 : Doc :=
+  parse ("gear a (m = 2, z = 20, α = 20, Δs = 0.05)\ngear b (m = 2, z = 40, α = 20, ds = 0.05)\n" ++
+    "process (L_radial = 0.1, L_profile = 0.01, Δa = -0.005, F_p = 0.002)\nmesh a b")
+
+#guard doc3.diags.isEmpty
+#guard (doc3.gears[0]!.2.toothThinning - 0.05).abs < 1.0e-9
+#guard (doc3.gears[1]!.2.toothThinning - 0.05).abs < 1.0e-9
+#guard (doc3.process.lRadial - 0.1).abs < 1.0e-9
+#guard (doc3.process.lProfile1 - 0.01).abs < 1.0e-9
+#guard (doc3.process.lProfile2 - 0.01).abs < 1.0e-9
+#guard (doc3.process.deltaAMin + 0.005).abs < 1.0e-9
+#guard (doc3.process.fp2 - 0.002).abs < 1.0e-9
+
+-- `process` は `mesh` に渡る（歯厚減少 0.1 mm が予算になる）
+private def v3 : VerifySpec :=
+  match doc3.views[0]! with
+  | .mesh _ _ _ v _ => v
+  | _ => {}
+
+#guard v3.hasProcess
+#guard v3.radialToleranceOk
+#guard v3.backlashOk
+#guard v3.centerDistanceOk
+-- 公差の欄は 3 本、すべて成立
+#guard v3.toleranceLines.size == 3
+#guard v3.toleranceLines.all (·.ok)
+
+-- 歯厚減少がなければ円周方向の予算は 0 なので、公差を入れた瞬間に落ちる
+private def v0 : VerifySpec :=
+  match (parse ("gear a (m = 2, z = 20, α = 20)\ngear b (m = 2, z = 40, α = 20)\n" ++
+    "process (L_profile = 0.01)\nmesh a b")).views[0]! with
+  | .mesh _ _ _ v _ => v
+  | _ => {}
+
+#guard !v0.backlashOk
+
+-- 工程の項目名が違えば診断になる
+#guard (parse "process (L = 0.1)").diags.size == 1
+#guard (parse "process (L_profile = -0.1)").diags.size == 1
+
 /-! ## 診断 -/
 
 private def bad : Doc :=

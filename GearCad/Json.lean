@@ -9,6 +9,7 @@ VS Code の infoview でも、将来の独自 UI でも、同じこの形を読�
 
 * `params` — 設計パラメータ
 * `metrics` — 諸元と診断値（Float の計算）
+* `tolerance` — 設計から決まる工程への要求（`L_radial` / `L_profile` / `Δa_min`）
 * `goals` — 証明義務ごとの成否・数値・修正案・Lean ソース
 * `summary` — 集計
 -/
@@ -52,6 +53,11 @@ instance : ToJson GoalResult where
       leanOk: $(match r.leanOk with | none => Json.null | some b => Json.bool b),
       error: $(match r.err with | none => Json.null | some e => Json.str e) }
 
+instance : ToJson ToleranceLine where
+  toJson t := json%
+    { label: $(t.label), rel: $(t.rel), limit: $(jnum t.limit),
+      value: $(jnum t.value), ok: $(t.ok), note: $(t.note) }
+
 /-- 1 個の歯車の諸元。 -/
 def gearJson (g : GearSpec) : Json := json%
   { module: $(jnum g.module), teeth: $(g.teeth), pressureAngleDeg: $(jnum g.pressureAngleDeg),
@@ -86,8 +92,10 @@ def reportJson (v : VerifySpec) : Json :=
   json%
   { params:
       { module: $(jnum v.module), z1: $(v.z1), z2: $(v.z2),
-        pressureAngleDeg: $(jnum v.degrees), x1: $(jnum v.x1), x2: $(jnum v.x2) },
+        pressureAngleDeg: $(jnum v.degrees), x1: $(jnum v.x1), x2: $(jnum v.x2),
+        thinning1: $(jnum v.thinning1), thinning2: $(jnum v.thinning2) },
     metrics: $(pairJson v.pair),
+    tolerance: $(toJson v.toleranceLines),
     goals: $(toJson goals),
     summary:
       { total: $(goals.size), ok: $(okCount), failed: $(goals.size - okCount),
@@ -102,8 +110,10 @@ def reportJsonOf (v : VerifySpec) (rs : Array GoalResult) : Json :=
   json%
   { params:
       { module: $(jnum v.module), z1: $(v.z1), z2: $(v.z2),
-        pressureAngleDeg: $(jnum v.degrees), x1: $(jnum v.x1), x2: $(jnum v.x2) },
+        pressureAngleDeg: $(jnum v.degrees), x1: $(jnum v.x1), x2: $(jnum v.x2),
+        thinning1: $(jnum v.thinning1), thinning2: $(jnum v.thinning2) },
     metrics: $(pairJson v.pair),
+    tolerance: $(toJson v.toleranceLines),
     goals: $(toJson rs),
     summary:
       { total: $(rs.size), proved: $(proved), numeric: $(numeric),

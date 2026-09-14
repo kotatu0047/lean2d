@@ -76,6 +76,28 @@ private def centerNote (v : VerifySpec) (p : PairSpec) : String :=
 private def pad (s : String) (n : Nat) : String :=
   if s.length ≥ n then s ++ " " else s ++ "".pushn ' ' (n - s.length)
 
+private def padL (s : String) (n : Nat) : String :=
+  if s.length ≥ n then s else "".pushn ' ' (n - s.length) ++ s
+
+/-- 長さ [mm] を小数 4 桁で書く。 -/
+private def fmtMm (x : Float) : String :=
+  let neg := x < 0.0
+  let n := (Float.abs x * 10000.0).round.toUInt64.toNat
+  let frac := toString (n % 10000)
+  let body := s!"{n / 10000}.{"".pushn '0' (4 - frac.length)}{frac}"
+  if neg then "-" ++ body else body
+
+/-- 設計から決まる「工程への要求」の欄。
+
+`Δs` を決めると円周方向の予算が決まり、`L_profile` と `Δa_min` が
+互いにトレードオフになる。指定がなければ要求だけを出す。 -/
+private def toleranceText (v : VerifySpec) : String :=
+  let lines := v.toleranceLines.foldl (init := "") fun acc t =>
+    let m := if !v.hasProcess then "·" else if t.ok then "✔" else "✘"
+    let got := if !v.hasProcess then "" else s!"  （指定 {fmtMm t.value}）"
+    acc ++ s!"  {pad t.label 10}{t.rel} {padL (fmtMm t.limit) 9} mm  {m}{got}\n"
+  s!"工程への要求（Δs₁ = {fmtMm v.thinning1}, Δs₂ = {fmtMm v.thinning2} から）\n" ++ lines
+
 private def mark (r : GoalResult) : String := r.mark
 
 /-- 検査結果を人が読む形にまとめる。 -/
@@ -85,9 +107,8 @@ def report (v : VerifySpec) (extra : Array GoalResult) (rs : Array GoalResult) :
   let head :=
 s!"m = {fmt6 v.module}, z₁ = {v.z1}, z₂ = {v.z2}, α = {fmt6 v.degrees}°, \
 x₁ = {fmt6 v.x1}, x₂ = {fmt6 v.x2}
-中心距離 a = {fmt6 p.a} mm{centerNote v p}, かみあい率 ε = {fmt6 p.contactRatio}, \
-L_max = {fmt6 p.lMax} mm
-"
+中心距離 a = {fmt6 p.a} mm{centerNote v p}, かみあい率 ε = {fmt6 p.contactRatio}
+" ++ toleranceText v
   let body := all.foldl (init := "") fun acc r =>
     let line := s!"{mark r} {pad r.goal.label 24}{pad r.goal.statement 22}{r.goal.detail}\n"
     let fix := if r.goal.fix.isEmpty then "" else s!"    → {r.goal.fix}\n"
@@ -150,6 +171,29 @@ private def goalRows (r : GoalResult) : Array Html :=
     | none => #[]
   #[main] ++ fixRow ++ errRow
 
+/-- 公差の欄（infoview 用）。 -/
+private def toleranceHtml (v : VerifySpec) : Html :=
+  let rows := v.toleranceLines.map fun t =>
+    let c :=
+      if !v.hasProcess then "var(--vscode-descriptionForeground, #6b7280)"
+      else if t.ok then "var(--vscode-charts-green, #2e7d32)"
+      else "var(--vscode-editorError-foreground, #c62828)"
+    Html.element "tr" #[] #[
+      cell t.label [("whiteSpace", "nowrap"), ("padding", "1px 6px 1px 12px")],
+      cell t.rel [("opacity", "0.85")],
+      .element "td" #[("style", sty [("padding", "1px 6px 1px 0"), ("textAlign", "right"),
+          ("fontVariantNumeric", "tabular-nums")])] #[.text (fmtMm t.limit)],
+      cell "mm" [("opacity", "0.7")],
+      cell (if !v.hasProcess then "·" else if t.ok then "✔" else "✘")
+        [("color", c), ("fontWeight", "600")],
+      cell (if !v.hasProcess then t.note else s!"指定 {fmtMm t.value}（{t.note}）")
+        [("opacity", "0.7")]]
+  .element "div" #[] #[
+    .element "div" #[("style", sty [("opacity", "0.8"), ("paddingTop", "4px")])]
+      #[.text s!"工程への要求（Δs₁ = {fmtMm v.thinning1}, Δs₂ = {fmtMm v.thinning2} から）"],
+    .element "table" #[("style", sty [("borderCollapse", "collapse")])]
+      #[.element "tbody" #[] rows]]
+
 /-- 検査結果を色付きの HTML にする（infoview 用）。 -/
 def reportHtml (v : VerifySpec) (extra : Array GoalResult) (rs : Array GoalResult) : Html :=
   let all := extra ++ rs
@@ -169,7 +213,8 @@ def reportHtml (v : VerifySpec) (extra : Array GoalResult) (rs : Array GoalResul
 x₁ = {fmt6 v.x1}, x₂ = {fmt6 v.x2}"],
     .element "div" #[("style", headStyle)] #[.text
       s!"中心距離 a = {fmt6 p.a} mm{centerNote v p}, \
-かみあい率 ε = {fmt6 p.contactRatio}, L_max = {fmt6 p.lMax} mm"],
+かみあい率 ε = {fmt6 p.contactRatio}"],
+    toleranceHtml v,
     .element "table" #[("style", sty [("borderCollapse", "collapse"), ("margin", "6px 0")])]
       #[.element "tbody" #[] rows],
     .element "div" #[("style", sty
@@ -201,9 +246,7 @@ def elabMeshCmd : CommandElab := fun stx => do
                 detail := s!"α₁ = {fmt6 s1.pressureAngleDeg}°, α₂ = {fmt6 s2.pressureAngleDeg}°"
                 fix := if sameA then "" else "両方の圧力角を揃える" }
       leanOk := none, err := none }]
-  let v : VerifySpec :=
-    { module := s1.module, z1 := s1.teeth, z2 := s2.teeth
-      degrees := s1.pressureAngleDeg, x1 := s1.profileShift, x2 := s2.profileShift }
+  let v : VerifySpec := VerifySpec.ofSpecs s1 s2 (← getProcess)
   let rs ← if sameM && sameA then runPlan (plan v) else pure #[]
   logInfo (← liftCoreM (Lean.MessageData.ofHtml (reportHtml v extra rs) (report v extra rs)))
 

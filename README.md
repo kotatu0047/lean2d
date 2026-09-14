@@ -78,7 +78,11 @@ gear ring   (m = 2, z = 40, α = 20)
 
 ```
 m = 2.000000, z₁ = 20, z₂ = 40, α = 20.000000°, x₁ = 0.000000, x₂ = 0.000000
-中心距離 a₀ = 60.000000 mm, かみあい率 ε = 1.635186, L_max = 0.500000 mm
+中心距離 a₀ = 60.000000 mm, かみあい率 ε = 1.635186
+工程への要求（Δs₁ = 0.0000, Δs₂ = 0.0000 から）
+  L_radial  ≤    0.5000 mm  ·  m/4
+  L_profile ≤    0.0000 mm  ·  (Δs + 2Δa tanα − F_p)/π
+  Δa_min    ≥    0.0000 mm  ·  (πL_profile + F_p − Δs)/(2 tanα)
 
 ✔ 同一モジュール                 m₁ = m₂                m = 2.000000 mm
 ✔ 切下げ限界の歯数（歯車 ₁）          17 ≤ z₁                z₁ = 20
@@ -151,6 +155,49 @@ Lean に証明させる**。そのうえで作用中心距離 `a₀ ≤ a_w`、�
 転位量の和が負のときは `a_w < a₀` となり中間値の定理による構成が使えないので、
 その旨を助言する。
 
+### 工程の誤差（`process`）
+
+`gear` が書くのは**設計**（`m`, `z`, `α`, `x`, 歯厚減少 `Δs`）で、作り方の誤差は
+別の文で書く。同じ設計でも CNC で削るか FDM で刷るかで値が変わるので、
+`GearSpec` にも `GearProfile` にも入れず `ProcessSpec` として分けてある。
+
+```lean
+gear drive (m = 2, z = 20, α = 20, Δs = 0.05)
+gear idler (m = 2, z = 40, α = 20, Δs = 0.05)
+
+process (L_radial = 0.1, L_profile = 0.01, Δa = -0.005, F_p = 0.002)
+
+#mesh drive idler
+```
+
+```
+工程への要求（Δs₁ = 0.0500, Δs₂ = 0.0500 から）
+  L_radial  ≤    0.5000 mm  ✔  （指定 0.1000）
+  L_profile ≤    0.0294 mm  ✔  （指定 0.0200）
+  Δa_min    ≥   -0.0456 mm  ✔  （指定 -0.0050）
+
+✔ 半径方向の公差   L_radial ≤ L_max                L_radial = 0.100000 ≤ 0.500000 mm（= m/4）
+✔ 円周方向の公差   π(L₁+L₂) + F_p ≤ Δs + 2Δa tanα  L_profile = 0.010000 + 0.010000 ≤ 0.029399 mm
+```
+
+公差には性質の違う 2 本のチャンネルがあり、**桁がひとつ以上違う**:
+
+| チャンネル | 効き方 | 上限 | `m = 2` での値 |
+|---|---|---|---|
+| `L_radial` | 歯先・歯底の半径 → 歯頂干渉 | `L_max = m/4` | 0.5 mm |
+| `L_profile` | 歯形曲線 → 歯厚 → バックラッシュ | `(Δs + 2Δa tanα − F_p)/π` | 0.03 mm |
+
+`Δs` を入れないと円周方向の予算は 0 なので、`L_profile` を少しでも入れた瞬間に
+`✘` になる。これは表示の都合ではなく、**バックラッシュが負になる（噛み込む）** と
+いう主張である。逆に `process` を書かないことは「誤差ゼロで作れる」と暗黙に
+主張していることになるので、`Δs` も `process` も省いた `#mesh` の `✔` は
+「理想形状なら噛み合う」までしか言っていない。
+
+`Δa_min` の行は同じ不等式を中心距離について解いたもので、`L_profile` と
+トレードオフになる（歯形を正確にすれば中心距離のずれを許せる、逆も同じ）。
+根拠は `Tolerance/BacklashGuarantee.lean` の `backlash_nonneg_of_profile_and_pitch_error`
+で、`F_p` と `2Δa tanα` の項は導出ではなく**明示した仮定**である。
+
 `GearDsl/Demo.lean` が動く例で、`lake build` にも含まれている。
 
 > 検証は `#mesh` の実行ごとに Lean の環境へ一時的に定理を作って確かめ、終わったら
@@ -172,8 +219,11 @@ lake exe gearcad check --m 2 --z1 14 --z2 40 --alpha 20 --format json
 ```
 
 ```json
-{ "params":  { "module": 2, "z1": 14, "z2": 40, "pressureAngleDeg": 20, "x1": 0, "x2": 0 },
+{ "params":  { "module": 2, "z1": 14, "z2": 40, "pressureAngleDeg": 20, "x1": 0, "x2": 0,
+               "thinning1": 0, "thinning2": 0 },
   "metrics": { "contactRatio": 1.588133, "lMax": 0.5, "gear1": { "undercutTeethLimit": 17.097264, … } },
+  "tolerance": [ { "label": "L_radial", "rel": "≤", "limit": 0.5, "value": 0, "ok": true,
+                   "note": "m/4" }, … ],
   "goals":   [ { "label": "切下げなし（歯車 ₁）", "statement": "2 ≤ z₁ sin²α", "ok": false,
                  "detail": "z₁ = 14 < 限界 17.097264（切下げが起きることを証明）",
                  "fix": "z₁ ≥ 18 にするか、転位 x₁ ≥ 0.181156",
@@ -206,6 +256,10 @@ lake exe gearcad check --m 2 --z1 20 --z2 40 --alpha 20
 # そのパラメータが本当にかみ合うかを検証する Lean ファイルを生成
 lake exe gearcad verify --m 2 --z1 20 --z2 40 --alpha 20 --out Verified.lean
 lake env lean Verified.lean     # コンパイルが通れば、それが証明
+
+# 工程の誤差まで入れて検証する（バックラッシュが正であることも証明対象になる）
+lake exe gearcad verify --m 2 --z1 20 --z2 40 --alpha 20 \
+  --ds 0.05 --Lr 0.1 --Lp 0.01 --da -0.005 --Fp 0.002 --out VerifiedProcess.lean
 ```
 
 `verify` が生成するファイルは、パラメータから `mkStandard` で `GearProfile` の
@@ -223,7 +277,7 @@ lake env lean Verified.lean     # コンパイルが通れば、それが証明
 | `GearCad/Curve.lean` | 歯形のサンプリング（involute・歯頂アーク・歯元トロコイド・全歯外郭） |
 | `GearCad/Svg.lean` / `Dxf.lean` | SVG / DXF 出力 |
 | `GearCad/Diagnostics.lean` | 諸元・判定の数値レポート |
-| `GearCad/Verify.lean` | 検証プラン（証明義務・修正案）と Lean ファイルの生成 |
+| `GearCad/Verify.lean` | 検証プラン（証明義務・修正案）・工程仕様 `ProcessSpec`・Lean ファイルの生成 |
 | `GearCad/Json.lean` | UI 向けの JSON 契約 |
 | `GearCad/Dsl.lean` | DSL のテキストパーサ（VS Code の外で使う版） |
 | `Main.lean` | CLI と常駐サーバ（`gearcad serve`） |

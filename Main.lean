@@ -40,7 +40,8 @@ def usage : String :=
   gearcad pair    --m 2 --z1 20 --z2 40 --alpha 20 [--x1 0] [--x2 0] [--theta 0]
                   [--a CENTER] [--root trochoid|radial] [--format svg|dxf] [--out FILE]
   gearcad check   --m 2 --z1 20 --z2 40 --alpha 20 [--x1 0] [--x2 0] [--a CENTER]
-                  [--format json]   -- UI 向けの JSON（諸元・証明義務・修正案）
+                  [--ds 0.05] [--Lr 0.1] [--Lp 0.02] [--da -0.05] [--Fp 0.01]
+                  [--format json]   -- UI 向けの JSON（諸元・証明義務・修正案・公差）
   gearcad verify  --m 2 --z1 20 --z2 40 --alpha 20 [--x1 0] [--x2 0] [--out FILE.lean]
                   [--ds 0.05]              -- 設計上の歯厚減少 Δs [mm]
                   [--Lr 0.1] [--Lp 0.02]   -- 半径方向 / 歯形の公差 [mm]
@@ -55,11 +56,22 @@ def usage : String :=
   serve        : DSL のソースを受け取り、診断・図・Lean の検証結果を JSON で返す
                  {\"id\":1,\"cmd\":\"check\",\"source\":\"gear a (m=2,z=20,α=20)\"}"
 
-def mkSpec (opts : List (String × String)) (zKey xKey : String) (zDflt : Nat) : GearSpec :=
+def mkSpec (opts : List (String × String)) (zKey xKey : String) (zDflt : Nat)
+    (dsKey : String := "ds") : GearSpec :=
   { module := getFloat opts "m" 2.0
     teeth := getNat opts zKey zDflt
     pressureAngleDeg := getFloat opts "alpha" 20.0
-    profileShift := getFloat opts xKey 0.0 }
+    profileShift := getFloat opts xKey 0.0
+    toothThinning := getFloat opts dsKey (getFloat opts "ds" 0.0) }
+
+/-- 工程の誤差をコマンドラインから読む（省略すればすべて 0）。 -/
+def procOf (opts : List (String × String)) : ProcessSpec :=
+  { lRadial := getFloat opts "Lr" 0.0
+    lProfile1 := getFloat opts "Lp1" (getFloat opts "Lp" 0.0)
+    lProfile2 := getFloat opts "Lp2" (getFloat opts "Lp" 0.0)
+    deltaAMin := getFloat opts "da" 0.0
+    fp1 := getFloat opts "Fp1" (getFloat opts "Fp" 0.0)
+    fp2 := getFloat opts "Fp2" (getFloat opts "Fp" 0.0) }
 
 def rootStyle (opts : List (String × String)) : RootStyle :=
   if getStr opts "root" "trochoid" == "radial" then .radial else .trochoid
@@ -245,15 +257,12 @@ unsafe def main (args : List String) : IO UInt32 := do
       emit opts (if fmtKind == "dxf" then dxfPair p style else svgPair p style)
       return 0
     | "check" =>
-      let g1 := mkSpec opts "z1" "x1" 20
-      let g2 := mkSpec opts "z2" "x2" 40
+      let g1 := mkSpec opts "z1" "x1" 20 "ds1"
+      let g2 := mkSpec opts "z2" "x2" 40 "ds2"
       let a := opts.find? (fun kv => kv.1 == "a") |>.bind (fun kv => parseFloat? kv.2)
       let p : PairSpec := PairSpec.shortened { gear1 := g1, gear2 := g2, centerDistance := a }
       if (opts.find? (fun kv => kv.1 == "json")).isSome || fmtKind == "json" then
-        let v : VerifySpec :=
-          { module := g1.module, z1 := g1.teeth, z2 := g2.teeth
-            degrees := g1.pressureAngleDeg, x1 := g1.profileShift, x2 := g2.profileShift }
-        emit opts (reportJson v).pretty
+        emit opts (reportJson (VerifySpec.ofSpecs g1 g2 (procOf opts))).pretty
       else
         IO.println (pairReport p)
       return 0
@@ -268,13 +277,7 @@ unsafe def main (args : List String) : IO UInt32 := do
           x2 := getFloat opts "x2" 0.0
           thinning1 := getFloat opts "ds1" (getFloat opts "ds" 0.0)
           thinning2 := getFloat opts "ds2" (getFloat opts "ds" 0.0)
-          process :=
-            { lRadial := getFloat opts "Lr" 0.0
-              lProfile1 := getFloat opts "Lp1" (getFloat opts "Lp" 0.0)
-              lProfile2 := getFloat opts "Lp2" (getFloat opts "Lp" 0.0)
-              deltaAMin := getFloat opts "da" 0.0
-              fp1 := getFloat opts "Fp1" (getFloat opts "Fp" 0.0)
-              fp2 := getFloat opts "Fp2" (getFloat opts "Fp" 0.0) } }
+          process := procOf opts }
       emit opts (verifyFile v)
       return 0
     | _ => IO.println usage; return 1

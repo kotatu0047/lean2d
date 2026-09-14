@@ -7,6 +7,9 @@ import Lean
 `gear pinion (m = 2, z = 20, α = 20)` のように歯車を宣言する。宣言した歯車は
 環境拡張に記録され、`#mesh` / `#draw` / `#gearinfo` から名前で参照できる。
 
+`process (L_radial = 0.1, …)` は設計とは別の**工程の誤差**を宣言する。
+こちらはファイルにひとつだけ持ち、後に書いたものが前を上書きする。
+
 OpenSCAD のように「パラメータを書く → 形と検証結果が出る」流れを、Lean の
 ファイルそのものの上で行うための最小の構文。
 -/
@@ -26,6 +29,21 @@ initialize gearExt :
 
 def addGear (n : Name) (s : GearCad.GearSpec) : CommandElabM Unit :=
   modifyEnv fun env => gearExt.addEntry env (n, s)
+
+/-- 宣言された工程の誤差（ファイルにひとつ。後勝ち）。 -/
+initialize processExt :
+    SimplePersistentEnvExtension GearCad.ProcessSpec (Option GearCad.ProcessSpec) ←
+  registerSimplePersistentEnvExtension {
+    addEntryFn := fun _ e => some e
+    addImportedFn := fun ass =>
+      ass.foldl (fun m as => as.foldl (fun _ e => some e) m) none
+  }
+
+def setProcess (p : GearCad.ProcessSpec) : CommandElabM Unit :=
+  modifyEnv fun env => processExt.addEntry env p
+
+def getProcess : CommandElabM GearCad.ProcessSpec :=
+  return (processExt.getState (← getEnv)).getD {}
 
 def findGear? (n : Name) : CommandElabM (Option GearCad.GearSpec) :=
   return (gearExt.getState (← getEnv)).find? n
@@ -75,13 +93,44 @@ def elabGearDecl : CommandElab := fun stx => do
     | "α" | "alpha" => spec := { spec with pressureAngleDeg := v }
     | "x" | "shift" => spec := { spec with profileShift := v }
     | "Δy" | "dy" => spec := { spec with addendumShortening := v }
-    | k => throwErrorAt f[0] "知らない項目 `{k}`（m, z, α, x, Δy のいずれか）"
+    | "Δs" | "ds" => spec := { spec with toothThinning := v }
+    | k => throwErrorAt f[0] "知らない項目 `{k}`（m, z, α, x, Δy, Δs のいずれか）"
   unless seenZ do throwErrorAt stx "歯数 `z` は必須です"
   if spec.module ≤ 0.0 then throwErrorAt stx "モジュール m は正の数にしてください"
   if spec.teeth == 0 then throwErrorAt stx "歯数 z は 1 以上にしてください"
   if spec.pressureAngleDeg ≤ 0.0 || spec.pressureAngleDeg ≥ 90.0 then
     throwErrorAt stx "圧力角 α は 0°〜90° の範囲にしてください"
   addGear name spec
+
+/-! ## 工程の誤差 -/
+
+/-- 工程の誤差を宣言する。 -/
+syntax (name := processDecl) "process " "(" gearField,* ")" : command
+
+@[command_elab processDecl]
+def elabProcessDecl : CommandElab := fun stx => do
+  let fields := stx[2].getSepArgs
+  let mut p : GearCad.ProcessSpec := {}
+  for f in fields do
+    let key := f[0].getId.toString
+    let some v := floatOfNum f[2]
+      | throwErrorAt f[2] "数値リテラルを書いてください"
+    match key with
+    | "L_radial" | "Lr" => p := { p with lRadial := v }
+    | "L_profile" | "Lp" => p := { p with lProfile1 := v, lProfile2 := v }
+    | "L_profile1" | "Lp1" => p := { p with lProfile1 := v }
+    | "L_profile2" | "Lp2" => p := { p with lProfile2 := v }
+    | "Δa" | "da" => p := { p with deltaAMin := v }
+    | "F_p" | "Fp" => p := { p with fp1 := v, fp2 := v }
+    | "F_p1" | "Fp1" => p := { p with fp1 := v }
+    | "F_p2" | "Fp2" => p := { p with fp2 := v }
+    | k => throwErrorAt f[0]
+        "知らない項目 `{k}`（L_radial, L_profile, Δa, F_p のいずれか）"
+  if p.lRadial < 0.0 || p.lProfile1 < 0.0 || p.lProfile2 < 0.0 then
+    throwErrorAt stx "公差 L は 0 以上にしてください"
+  if p.fp1 < 0.0 || p.fp2 < 0.0 then
+    throwErrorAt stx "累積ピッチ誤差 F_p は 0 以上にしてください"
+  setProcess p
 
 /-- 歯車の諸元を表示する。 -/
 syntax (name := gearInfoCmd) "#gearinfo " ident : command

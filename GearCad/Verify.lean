@@ -64,6 +64,26 @@ structure ProcessSpec where
   fp2 : Float := 0.0
   deriving Repr, Inhabited, BEq
 
+/-- `#mesh` に出す公差の欄 1 行分。
+
+「設計（`m`, `z`, `α`, `x`, `Δs`）を決めると工程に要求される限界が決まる」
+という向きの表示。`limit` が設計から決まる限界、`value` が `process` で
+指定した値。 -/
+structure ToleranceLine where
+  /-- `L_radial` などの記号。 -/
+  label : String
+  /-- 限界との向き（`≤` か `≥`）。 -/
+  rel : String
+  /-- 設計から決まる限界 [mm]。 -/
+  limit : Float
+  /-- 工程として指定された値 [mm]。 -/
+  value : Float
+  /-- 指定値が限界を満たしているか。 -/
+  ok : Bool
+  /-- 限界の出どころ。 -/
+  note : String
+  deriving Repr, Inhabited
+
 /-- 検証したいパラメータ。 -/
 structure VerifySpec where
   module : Float := 2.0
@@ -89,6 +109,16 @@ def spec1 (v : VerifySpec) : GearSpec :=
 def spec2 (v : VerifySpec) : GearSpec :=
   { module := v.module, teeth := v.z2, pressureAngleDeg := v.degrees, profileShift := v.x2,
     toothThinning := v.thinning2 }
+
+/-- 宣言された 2 枚の歯車と工程から検証仕様を作る。
+
+DSL 側（`GearDsl`）は `process` を構文のトークンにするので、フィールド名を
+直接書けない。ここで組み立てて渡す。 -/
+def ofSpecs (g₁ g₂ : GearSpec) (p : ProcessSpec) : VerifySpec :=
+  { module := g₁.module, z1 := g₁.teeth, z2 := g₂.teeth
+    degrees := g₁.pressureAngleDeg, x1 := g₁.profileShift, x2 := g₂.profileShift
+    thinning1 := g₁.toothThinning, thinning2 := g₂.toothThinning
+    process := p }
 
 def pair (v : VerifySpec) : PairSpec :=
   PairSpec.shortened { gear1 := v.spec1, gear2 := v.spec2 }
@@ -351,12 +381,41 @@ def backlashOk (v : VerifySpec) : Bool :=
   3.141593 * (p.lProfile1 + p.lProfile2) + p.fp1 + p.fp2 ≤
     v.thinning1 + v.thinning2 + 2.0 * p.deltaAMin * v.backlashTan
 
+/-- 許せる中心距離の最悪側 `Δa_min`。
+
+`2 Δa tanα ≥ π(L₁+L₂) + F_p₁ + F_p₂ - Δs₁ - Δs₂` を `Δa` について解いた値で、
+指定した `Δa_min` がこれ以上なら噛み込まない。右辺の符号で `tan α` の界を
+入れ替える（安全側に倒すため）。 -/
+def centerDistanceBudget (v : VerifySpec) : Float :=
+  let p := v.process
+  let need := 3.141593 * (p.lProfile1 + p.lProfile2) + p.fp1 + p.fp2 -
+    v.thinning1 - v.thinning2
+  need / (2.0 * (if need ≥ 0.0 then v.tanLo else v.tanHi))
+
+/-- 中心距離の指定が予算に収まっているか。 -/
+def centerDistanceOk (v : VerifySpec) : Bool :=
+  v.centerDistanceBudget ≤ v.process.deltaAMin
+
 /-- 工程の誤差がひとつでも指定されているか（全部 0 なら公差の欄を出さない）。 -/
 def hasProcess (v : VerifySpec) : Bool :=
   let p := v.process
   p.lRadial != 0.0 || p.lProfile1 != 0.0 || p.lProfile2 != 0.0 ||
     p.deltaAMin != 0.0 || p.fp1 != 0.0 || p.fp2 != 0.0 ||
     v.thinning1 != 0.0 || v.thinning2 != 0.0
+
+/-- 公差の欄（半径方向・歯形・中心距離の 3 本）。
+
+`L_profile` の行は 2 枚の歯車の和で見る（定理が `L₁ + L₂` で効くため）。 -/
+def toleranceLines (v : VerifySpec) : Array ToleranceLine :=
+  let p := v.process
+  #[{ label := "L_radial", rel := "≤", limit := v.radialToleranceMax
+      value := p.lRadial, ok := v.radialToleranceOk, note := "m/4" },
+    { label := "L_profile", rel := "≤", limit := v.profileToleranceBudget
+      value := p.lProfile1 + p.lProfile2, ok := v.backlashOk
+      note := "(Δs + 2Δa tanα − F_p)/π" },
+    { label := "Δa_min", rel := "≥", limit := v.centerDistanceBudget
+      value := p.deltaAMin, ok := v.centerDistanceOk
+      note := "(πL_profile + F_p − Δs)/(2 tanα)" }]
 
 /-- 標準中心距離 `a₀ = m(z₁+z₂)/2`。 -/
 def centerDist (v : VerifySpec) : Float := v.module * (v.z1 + v.z2).toFloat / 2.0
@@ -1125,9 +1184,9 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
   norm_num"
           else ""
         ok := v.radialToleranceOk
-        detail := s!"L_radial = {fmtR pr.lRadial} ≤ {fmtR v.radialToleranceMax} mm（= m/4）"
+        detail := s!"L_radial = {fmtD pr.lRadial} ≤ {fmtD v.radialToleranceMax} mm（= m/4）"
         fix := if v.radialToleranceOk then ""
-          else s!"L_radial を {fmtR v.radialToleranceMax} mm 以下にする" },
+          else s!"L_radial を {fmtD v.radialToleranceMax} mm 以下にする" },
       { label := "円周方向の公差", statement := "π(L₁+L₂) + F_p ≤ Δs + 2Δa tanα"
         src := if v.standard && v.backlashOk then
             s!"theorem verified_backlash_nonneg (a s₁ s₂ : ℝ)
@@ -1147,9 +1206,9 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
   linarith [Real.pi_lt_d6, {if pr.deltaAMin ≥ 0.0 then "hα_tan_lo" else "hα_tan_hi"}]"
           else ""
         ok := v.backlashOk
-        detail := s!"L_profile = {fmtR pr.lProfile1} + {fmtR pr.lProfile2} ≤ \
-{fmtR v.profileToleranceBudget} mm（Δs = {fmtR v.thinning1} + {fmtR v.thinning2}, \
-Δa_min = {fmtR pr.deltaAMin}, F_p = {fmtR pr.fp1} + {fmtR pr.fp2}）"
+        detail := s!"L_profile = {fmtD pr.lProfile1} + {fmtD pr.lProfile2} ≤ \
+{fmtD v.profileToleranceBudget} mm（Δs = {fmtD v.thinning1} + {fmtD v.thinning2}, \
+Δa_min = {fmtD pr.deltaAMin}, F_p = {fmtD pr.fp1} + {fmtD pr.fp2}）"
         fix := if v.backlashOk then ""
           else "歯厚減少 Δs を増やすか、歯形公差・中心距離誤差・F_p を減らす" }]
   let ratioGoal : Goal :=

@@ -84,6 +84,12 @@
   table.goals td.stmt { white-space: nowrap; opacity: .85; }
   table.goals td.detail { opacity: .72; }
   table.goals tr.fix td { padding-bottom: 6px; color: var(--accent); }
+  table.tol { border-collapse: collapse; margin: 2px 0 8px 0; }
+  table.tol td { padding: 1px 8px 1px 0; white-space: nowrap; }
+  table.tol td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.tol td.note { opacity: .6; white-space: normal; }
+  .tol-head { font-family: var(--cond); font-size: 12px; letter-spacing: .05em;
+    color: var(--ink-soft); padding-top: 4px; }
   table.goals td.label.has-src { cursor: pointer; text-decoration: underline dotted var(--line); }
   table.goals td.label.has-src:hover { color: var(--accent); }
   pre.src {
@@ -120,8 +126,11 @@
 </main>
 <script>
 const SAMPLE = `-- 歯車を宣言して、かみ合うかどうかを Lean に確かめさせる
-gear pinion (m = 2, z = 20, α = 20)
-gear ring   (m = 2, z = 40, α = 20)
+gear pinion (m = 2, z = 20, α = 20, Δs = 0.05)
+gear ring   (m = 2, z = 40, α = 20, Δs = 0.05)
+
+-- 設計とは別に、作り方の誤差を宣言する（省略すると誤差 0 の主張になる）
+process (L_radial = 0.1, L_profile = 0.01, Δa = -0.005)
 
 mesh pinion ring
 draw pinion ring
@@ -219,6 +228,29 @@ function goalsTable(report) {
       未達 ${s.failed} 件${s.stuck ? " / 要確認 " + s.stuck + " 件" : ""}</div>`;
 }
 
+const mm = (x) => (typeof x === "number" ? x.toFixed(4) : String(x));
+
+/** 設計から決まる「工程への要求」。指定がなければ限界だけを出す。 */
+function toleranceTable(report) {
+  const t = report.tolerance ?? [];
+  if (!t.length) return "";
+  const given = report.params.thinning1 || report.params.thinning2 ||
+    t.some((r) => r.value !== 0);
+  const rows = t
+    .map((r) => {
+      const mark = !given ? "·" : r.ok ? "✔" : "✘";
+      const cls = MARK_CLASS[mark];
+      const right = given ? `指定 ${mm(r.value)}（${esc(r.note)}）` : esc(r.note);
+      return `<tr><td>${esc(r.label)}</td><td>${esc(r.rel)}</td>
+        <td class="num">${mm(r.limit)}</td><td>mm</td>
+        <td class="mark ${cls}">${mark}</td><td class="note">${right}</td></tr>`;
+    })
+    .join("");
+  const ds = `Δs₁ = ${mm(report.params.thinning1)}, Δs₂ = ${mm(report.params.thinning2)}`;
+  return `<div class="tol-head">工程への要求（${ds} から）</div>
+    <table class="tol">${rows}</table>`;
+}
+
 function renderViews(views) {
   if (!views.length) {
     $view.innerHTML = `<div class="empty">左に <code>mesh 歯車1 歯車2</code> や
@@ -240,11 +272,12 @@ function renderViews(views) {
                 mt.workingPressureAngleDeg
               )}°, Δy = ${fmt(mt.addendumShorteningFactor)}）`
             : "") +
-          ` / かみあい率 ε = ${fmt(mt.contactRatio)} / L_max = ${fmt(mt.lMax)} mm`;
+          ` / かみあい率 ε = ${fmt(mt.contactRatio)}`;
         return `<div class="card">
           <h2><span class="tag">mesh</span> ${esc(names)}
             <span class="verdict">${tag} ${s.proved}/${s.total} 証明済み</span></h2>
           <div class="body"><div class="metrics-line">${esc(line)}</div>
+            ${toleranceTable(v.report)}
             ${goalsTable(v.report)}</div>
           <div class="drawing">${v.svg}</div></div>`;
       }

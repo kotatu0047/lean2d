@@ -9,8 +9,10 @@ import GearCad.Svg
 独自エディタ（`gearcad serve`）から使う。
 
 ```
-gear pinion (m = 2, z = 20, α = 20, x = 0)
-gear ring   (m = 2, z = 40, α = 20)
+gear pinion (m = 2, z = 20, α = 20, x = 0, Δs = 0.05)
+gear ring   (m = 2, z = 40, α = 20, Δs = 0.05)
+
+process (L_radial = 0.1, L_profile = 0.01, Δa = -0.005)
 
 mesh pinion ring    -- かみ合いの検証
 draw pinion ring    -- 図
@@ -18,6 +20,7 @@ info pinion         -- 諸元
 ```
 
 * 1 文 1 行。`--` から行末まではコメント。
+* `process` は設計とは別の工程の誤差。ファイルにひとつで、後に書いた行が勝つ。
 * `#mesh` / `#draw` / `#gearinfo` とも書ける（`GearDsl` と同じ綴り）。
 * 行・列は 0 始まりで返す（エディタの診断表示に合わせる）。
 -/
@@ -75,6 +78,8 @@ structure Doc where
   gears : Array (String × GearSpec) := #[]
   views : Array View := #[]
   diags : Array Diag := #[]
+  /-- 直前までに宣言された工程の誤差。 -/
+  process : ProcessSpec := {}
   deriving Inhabited
 
 instance : Inhabited View := ⟨.gear 0 "" {}⟩
@@ -102,7 +107,8 @@ private def applyField (spec : GearSpec) (k : String) (v : Float) :
   | "α" | "alpha" => .ok ({ spec with pressureAngleDeg := v }, false)
   | "x" | "shift" => .ok ({ spec with profileShift := v }, false)
   | "Δy" | "dy" => .ok ({ spec with addendumShortening := v }, false)
-  | k => .error s!"知らない項目 `{k}`（m, z, α, x, Δy のいずれか）"
+  | "Δs" | "ds" => .ok ({ spec with toothThinning := v }, false)
+  | k => .error s!"知らない項目 `{k}`（m, z, α, x, Δy, Δs のいずれか）"
 
 private def parseGear (ln : Nat) (s : String) : Except Diag (String × GearSpec) := do
   let err (m : String) : Diag := ⟨ln, 0, "error", m⟩
@@ -133,6 +139,47 @@ private def parseGear (ln : Nat) (s : String) : Except Diag (String × GearSpec)
     throw (err "圧力角 `α` は 0°〜90° の範囲にしてください")
   return (name, spec)
 
+/-! ## `process` 宣言 -/
+
+private def applyProcessField (p : ProcessSpec) (k : String) (v : Float) :
+    Except String ProcessSpec :=
+  match k with
+  | "L_radial" | "Lr" => .ok { p with lRadial := v }
+  | "L_profile" | "Lp" => .ok { p with lProfile1 := v, lProfile2 := v }
+  | "L_profile1" | "Lp1" => .ok { p with lProfile1 := v }
+  | "L_profile2" | "Lp2" => .ok { p with lProfile2 := v }
+  | "Δa" | "da" => .ok { p with deltaAMin := v }
+  | "F_p" | "Fp" => .ok { p with fp1 := v, fp2 := v }
+  | "F_p1" | "Fp1" => .ok { p with fp1 := v }
+  | "F_p2" | "Fp2" => .ok { p with fp2 := v }
+  | k => .error s!"知らない項目 `{k}`（L_radial, L_profile, Δa, F_p のいずれか）"
+
+private def parseProcess (ln : Nat) (s : String) : Except Diag ProcessSpec := do
+  let err (m : String) : Diag := ⟨ln, 0, "error", m⟩
+  let [head, rest] := s.splitOn "("
+    | throw (err "`process (L_radial = …, L_profile = …, Δa = …)` の形で書いてください")
+  let ["process"] := tokens head
+    | throw (err "`process` の後ろに余分な文字があります")
+  let [body, tail] := rest.splitOn ")"
+    | throw (err "括弧 `( … )` が閉じていません")
+  unless (tokens tail).isEmpty do
+    throw (err "`)` の後ろに余分な文字があります")
+  let mut p : ProcessSpec := {}
+  for f in body.splitOn "," do
+    if (tokens f).isEmpty then continue
+    let [k, vs] := f.splitOn "="
+      | throw (err "項目は `名前 = 値` の形で書いてください")
+    let some val := parseFloat? (squash vs)
+      | throw (err s!"`{squash vs}` を数値として読めません")
+    match applyProcessField p (squash k) val with
+    | .error m => throw (err m)
+    | .ok p' => p := p'
+  if p.lRadial < 0.0 || p.lProfile1 < 0.0 || p.lProfile2 < 0.0 then
+    throw (err "公差 `L` は 0 以上にしてください")
+  if p.fp1 < 0.0 || p.fp2 < 0.0 then
+    throw (err "累積ピッチ誤差 `F_p` は 0 以上にしてください")
+  return p
+
 /-! ## ソース全体 -/
 
 private def findGear (doc : Doc) (n : String) : Option GearSpec :=
@@ -157,6 +204,10 @@ def parse (src : String) : Doc := Id.run do
             doc := { doc with diags := doc.diags.push (err s!"歯車 `{n}` は既に宣言されています") }
           else
             doc := { doc with gears := doc.gears.push (n, spec) }
+      else if cmd == "process" || cmd == "#process" then
+        match parseProcess ln line with
+        | .error d => doc := { doc with diags := doc.diags.push d }
+        | .ok p => doc := { doc with process := p }
       else if cmd == "mesh" || cmd == "#mesh" then
         match args with
         | [a, b] =>
@@ -169,9 +220,7 @@ def parse (src : String) : Doc := Id.run do
               let d := err s!"圧力角が違います（{fmt6 g1.pressureAngleDeg}° と {fmt6 g2.pressureAngleDeg}°）"
               doc := { doc with diags := doc.diags.push d }
             else
-              let v : VerifySpec :=
-                { module := g1.module, z1 := g1.teeth, z2 := g2.teeth
-                  degrees := g1.pressureAngleDeg, x1 := g1.profileShift, x2 := g2.profileShift }
+              let v : VerifySpec := VerifySpec.ofSpecs g1 g2 doc.process
               let w : View := .mesh ln a b v (PairSpec.shortened { gear1 := g1, gear2 := g2 })
               doc := { doc with views := doc.views.push w }
           | none, _ => doc := { doc with diags := doc.diags.push (err s!"歯車 `{a}` は宣言されていません") }
@@ -199,7 +248,7 @@ def parse (src : String) : Doc := Id.run do
           | none => doc := { doc with diags := doc.diags.push (err s!"歯車 `{a}` は宣言されていません") }
         | _ => doc := { doc with diags := doc.diags.push (err "`info 歯車` と書いてください") }
       else
-        let d := err s!"知らない文 `{cmd}`（gear / mesh / draw / info のいずれか）"
+        let d := err s!"知らない文 `{cmd}`（gear / process / mesh / draw / info のいずれか）"
         doc := { doc with diags := doc.diags.push d }
     ln := ln + 1
   return doc
