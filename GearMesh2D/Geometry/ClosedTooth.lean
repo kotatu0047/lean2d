@@ -37,19 +37,24 @@ noncomputable def mirrorInvolutePoint (r_b t : ℝ) : Point2D :=
 noncomputable def profileShiftAngle (g : GearProfile) : ℝ :=
   2 * g.profileShift * Real.tan g.pressureAngle / (g.teeth : ℝ)
 
-/-- 基円上での半歯角 `ψ = π/(2z) + 2x tanα/z + inv α`。
+/-- 設計上の歯厚減少 `Δs` を半歯角に直したもの `Δs / (2 r_p)`。 -/
+noncomputable def toothThinningAngle (g : GearProfile) : ℝ :=
+  g.toothThinning / (2 * pitchRadius g)
+
+/-- 基円上での半歯角 `ψ = π/(2z) + 2x tanα/z - Δs/(2r_p) + inv α`。
 
 involute の極角は基円から歯先へ向かって `φ(t) = t - arctan t` だけ増える。
 フランクを `ψ - φ(t)` に置くと極角は外側ほど小さくなり（歯が細くなる）、
-ピッチ円（`t = tan α`、`φ = inv α`）での半歯角がちょうど `π/(2z) + 2x tanα/z`
-になる。このとき歯厚は `2 r_p (π/(2z) + 2x tanα/z) = m (π/2 + 2x tan α)` で、
-標準歯（`x = 0`）では `π m / 2`。 -/
+ピッチ円（`t = tan α`、`φ = inv α`）での半歯角がちょうど `pitchHalfAngle` に
+なる。このとき歯厚は `2 r_p · pitchHalfAngle = m(π/2 + 2x tan α) - Δs` で、
+標準歯（`x = 0`, `Δs = 0`）では `π m / 2`。 -/
 noncomputable def toothHalfAngle (g : GearProfile) : ℝ :=
-  Real.pi / (2 * (g.teeth : ℝ)) + profileShiftAngle g + involuteFunction g.pressureAngle
+  Real.pi / (2 * (g.teeth : ℝ)) + profileShiftAngle g - toothThinningAngle g
+    + involuteFunction g.pressureAngle
 
-/-- ピッチ円上での半歯角 `π/(2z) + 2x tanα/z`。歯厚 `s = 2 r_p ·` これ。 -/
+/-- ピッチ円上での半歯角 `π/(2z) + 2x tanα/z - Δs/(2r_p)`。歯厚 `s = 2 r_p ·` これ。 -/
 noncomputable def pitchHalfAngle (g : GearProfile) : ℝ :=
-  Real.pi / (2 * (g.teeth : ℝ)) + profileShiftAngle g
+  Real.pi / (2 * (g.teeth : ℝ)) + profileShiftAngle g - toothThinningAngle g
 
 theorem toothHalfAngle_eq_pitchHalfAngle_add (g : GearProfile) :
     toothHalfAngle g = pitchHalfAngle g + involuteFunction g.pressureAngle := rfl
@@ -58,16 +63,21 @@ theorem toothHalfAngle_eq_pitchHalfAngle_add (g : GearProfile) :
     profileShiftAngle g = 0 := by
   unfold profileShiftAngle; rw [h]; ring
 
-theorem pitchHalfAngle_of_profileShift_zero (g : GearProfile) (h : g.profileShift = 0) :
-    pitchHalfAngle g = Real.pi / (2 * (g.teeth : ℝ)) := by
-  unfold pitchHalfAngle
-  rw [profileShiftAngle_of_zero g h, add_zero]
+theorem toothThinningAngle_of_zero (g : GearProfile) (h : g.toothThinning = 0) :
+    toothThinningAngle g = 0 := by
+  unfold toothThinningAngle; rw [h]; simp
 
-/-- 標準歯（`x = 0`）の半歯角は `π/(2z) + inv α`。 -/
-theorem toothHalfAngle_of_profileShift_zero (g : GearProfile) (h : g.profileShift = 0) :
+theorem pitchHalfAngle_of_profileShift_zero (g : GearProfile) (h : g.profileShift = 0)
+    (hs : g.toothThinning = 0) : pitchHalfAngle g = Real.pi / (2 * (g.teeth : ℝ)) := by
+  unfold pitchHalfAngle
+  rw [profileShiftAngle_of_zero g h, toothThinningAngle_of_zero g hs, add_zero, sub_zero]
+
+/-- 標準歯（`x = 0`, `Δs = 0`）の半歯角は `π/(2z) + inv α`。 -/
+theorem toothHalfAngle_of_profileShift_zero (g : GearProfile) (h : g.profileShift = 0)
+    (hs : g.toothThinning = 0) :
     toothHalfAngle g = Real.pi / (2 * (g.teeth : ℝ)) + involuteFunction g.pressureAngle := by
   unfold toothHalfAngle
-  rw [profileShiftAngle_of_zero g h, add_zero]
+  rw [profileShiftAngle_of_zero g h, toothThinningAngle_of_zero g hs, add_zero, sub_zero]
 
 /-- 歯底円上の右根元点 `(r_d, ψ)`。 -/
 noncomputable def rightRootPoint (g : GearProfile) : Point2D :=

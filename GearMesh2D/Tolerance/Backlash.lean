@@ -68,6 +68,7 @@ theorem abs_circumferentialBacklash_le (g₁ g₂ : GearProfile) (s₁ s₂ B₁
 theorem abs_circumferentialBacklash_le_of_pitchCrossings (g₁ g₂ : GearProfile) (L₁ L₂ : ℝ)
     (hm : g₁.module = g₂.module)
     (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (hs₁ : g₁.toothThinning = 0) (hs₂ : g₂.toothThinning = 0)
     (hb₁ : 0 < baseRadius g₁) (hpa₁ : pitchRadius g₁ ≤ addendumRadius g₁)
     (htm₁ : 0 < involuteTMax g₁)
     (hb₂ : 0 < baseRadius g₂) (hpa₂ : pitchRadius g₂ ≤ addendumRadius g₂)
@@ -89,10 +90,10 @@ theorem abs_circumferentialBacklash_le_of_pitchCrossings (g₁ g₂ : GearProfil
           (measuredToothThickness (pitchRadius g₂) θR₂ θL₂)| ≤
         curveToothThicknessBudget L₁ + curveToothThicknessBudget L₂ := by
   obtain ⟨θR₁, θL₁, hR₁, hL₁, hbound₁⟩ :=
-    measuredToothThickness_within_tolerance_of_standard g₁ L₁ hx₁ hb₁ hpa₁ htm₁
+    measuredToothThickness_within_tolerance_of_standard g₁ L₁ hx₁ hs₁ hb₁ hpa₁ htm₁
       hpR₁ hpL₁ hdR₁ hdL₁
   obtain ⟨θR₂, θL₂, hR₂, hL₂, hbound₂⟩ :=
-    measuredToothThickness_within_tolerance_of_standard g₂ L₂ hx₂ hb₂ hpa₂ htm₂
+    measuredToothThickness_within_tolerance_of_standard g₂ L₂ hx₂ hs₂ hb₂ hpa₂ htm₂
       hpR₂ hpL₂ hdR₂ hdL₂
   refine ⟨θR₁, θL₁, θR₂, θL₂, hR₁, hL₁, hR₂, hL₂, ?_⟩
   have := abs_circumferentialBacklash_le g₁ g₂ _ _ _ _ hm hbound₁ hbound₂

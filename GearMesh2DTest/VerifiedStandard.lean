@@ -305,9 +305,9 @@ theorem verified_tipNotPointed₁ : ToothTipNotPointed g₁ := by
     · rw [hrb₁]; nlinarith [hα_cos_lo]
     · rw [hrb₁, hra₁]; nlinarith [hα_cos_lo, sq_nonneg (Real.cos α - (0.939692 : ℝ))]
   · refine le_toothHalfAngle_of_bounds g₁ (P := 3.141592) (S := 0.342019) (C := 0.939694)
-      (A := 0.349066) (Z := 20) (X := 0.000000) (by norm_num [g₁, g₁]) (by norm_num)
+      (A := 0.349066) (Z := 20) (X := 0.000000) (Y := 0) (by norm_num [g₁, g₁]) (by norm_num)
       (by linarith [Real.pi_gt_d6]) (by norm_num) hα_sin_lo (by norm_num) hα_cos_hi hα_hi
-      (by norm_num [profileShiftAngle, g₁, g₁]) (by norm_num)
+      (by norm_num [profileShiftAngle, g₁, g₁]) (by norm_num [toothThinningAngle, g₁, g₁]) (by norm_num)
 
 -- 歯先が尖らない（歯車 ₂）: `0 < ψ_a₂`
 open GearMesh2D GearMesh2D.GearProfile in
@@ -318,9 +318,9 @@ theorem verified_tipNotPointed₂ : ToothTipNotPointed g₂ := by
     · rw [hrb₂]; nlinarith [hα_cos_lo]
     · rw [hrb₂, hra₂]; nlinarith [hα_cos_lo, sq_nonneg (Real.cos α - (0.939692 : ℝ))]
   · refine le_toothHalfAngle_of_bounds g₂ (P := 3.141592) (S := 0.342019) (C := 0.939694)
-      (A := 0.349066) (Z := 40) (X := 0.000000) (by norm_num [g₂, g₂]) (by norm_num)
+      (A := 0.349066) (Z := 40) (X := 0.000000) (Y := 0) (by norm_num [g₂, g₂]) (by norm_num)
       (by linarith [Real.pi_gt_d6]) (by norm_num) hα_sin_lo (by norm_num) hα_cos_hi hα_hi
-      (by norm_num [profileShiftAngle, g₂, g₂]) (by norm_num)
+      (by norm_num [profileShiftAngle, g₂, g₂]) (by norm_num [toothThinningAngle, g₂, g₂]) (by norm_num)
 
 -- かみあい率: `1 ≤ ε`
 open GearMesh2D GearMesh2D.GearProfile in

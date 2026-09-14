@@ -1,0 +1,181 @@
+import GearMesh2D.Tolerance.Backlash
+import GearMesh2D.Tolerance.MeasuredToothThickness
+
+/-!
+# バックラッシュが正であることの保証（円周方向の主定理）
+
+`Tolerance/Backlash.lean` はバックラッシュの**絶対値の上界**を出すだけだった。
+実務で要るのは向きのある主張、すなわち
+
+> 設計上の歯厚減少 `Δs` が誤差予算以上なら、バックラッシュは必ず正（噛み込まない）
+
+である。ここではそれを証明する。
+
+## 誤差の内訳
+
+円周方向に効くのは 3 つ。
+
+| 記号 | 出どころ | 扱い |
+|---|---|---|
+| `π L_profile` | 歯廓曲線の偏差 | `curveToothThicknessBudget`（幾何から導出） |
+| `F_p` | 累積ピッチ誤差 | **仮定**（JIS は精度等級から直接与える。ここでは導出しない） |
+| `2 Δa tan α` | 中心距離の誤差 | **仮定**（線形近似 `Δj = 2 Δa tan α`） |
+
+後ろ 2 つは `GearProfile` の対称性（`z` 回対称・中心距離固定）の中では導出できない。
+書かずに済ませると **暗黙に `F_p = 0`, `Δa = 0` を主張することになる** ので、
+仮定として明示的に受け取る形にした。
+
+## 中心距離の符号
+
+`Δa > 0`（穴が広い）ならバックラッシュは増えて安全側、`Δa < 0` なら噛み込む。
+したがって効くのは最悪の負側 `Δa_min` だけで、片側の不等式で足りる。
+-/
+
+namespace GearMesh2D
+
+open GearProfile
+
+/-- 中心距離 `a` でのバックラッシュ `j = (π m - s₁ - s₂) + 2(a - a₀) tan α`。
+
+第 2 項は中心距離が標準値から `Δa = a - a₀` ずれたときの周方向の増分で、
+業界で使われる線形近似。**定理ではなくモデルの定義**（この項を導出するには
+作用圧力角の変化を追う必要があり、`Theorems/AngleShiftMesh.lean` の
+`workingCenterDistance` と繋ぐのが本筋）。 -/
+noncomputable def backlashAt (g₁ g₂ : GearProfile) (a s₁ s₂ : ℝ) : ℝ :=
+  circumferentialBacklash g₁ s₁ s₂ +
+    2 * (a - standardCenterDistance g₁ g₂) * Real.tan g₁.pressureAngle
+
+theorem backlashAt_eq (g₁ g₂ : GearProfile) (a s₁ s₂ : ℝ) :
+    backlashAt g₁ g₂ a s₁ s₂ = circularPitch g₁ - s₁ - s₂ +
+      2 * (a - standardCenterDistance g₁ g₂) * Real.tan g₁.pressureAngle := rfl
+
+/-- 標準中心距離なら中心距離の項は消える。 -/
+theorem backlashAt_standard (g₁ g₂ : GearProfile) (s₁ s₂ : ℝ) :
+    backlashAt g₁ g₂ (standardCenterDistance g₁ g₂) s₁ s₂ =
+      circumferentialBacklash g₁ s₁ s₂ := by
+  unfold backlashAt
+  simp
+
+/-- **保証されるバックラッシュの下界。**
+
+実測歯厚 `s_i` が設計歯厚から `B_i` 以内、中心距離が `a₀ + Δa` 以上なら、
+バックラッシュは `Δs₁ + Δs₂ - (B₁ + B₂) + 2 Δa tan α` 以上ある。 -/
+theorem le_backlashAt (g₁ g₂ : GearProfile) (a s₁ s₂ B₁ B₂ Δa : ℝ)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (h₁ : |s₁ - pitchToothThickness g₁| ≤ B₁)
+    (h₂ : |s₂ - pitchToothThickness g₂| ≤ B₂)
+    (ha : standardCenterDistance g₁ g₂ + Δa ≤ a)
+    (htan : 0 ≤ Real.tan g₁.pressureAngle) :
+    g₁.toothThinning + g₂.toothThinning - (B₁ + B₂) + 2 * Δa * Real.tan g₁.pressureAngle ≤
+      backlashAt g₁ g₂ a s₁ s₂ := by
+  have hs₁ : pitchToothThickness g₁ = Real.pi * g₁.module / 2 - g₁.toothThinning := by
+    unfold pitchToothThickness; rw [hx₁]; ring
+  have hs₂ : pitchToothThickness g₂ = Real.pi * g₁.module / 2 - g₂.toothThinning := by
+    unfold pitchToothThickness; rw [hx₂, ← hm]; ring
+  have hb₁ := (abs_le.mp h₁).2
+  have hb₂ := (abs_le.mp h₂).2
+  rw [hs₁] at hb₁
+  rw [hs₂] at hb₂
+  have hcd : 2 * Δa * Real.tan g₁.pressureAngle ≤
+      2 * (a - standardCenterDistance g₁ g₂) * Real.tan g₁.pressureAngle := by
+    nlinarith [ha, htan]
+  unfold backlashAt circumferentialBacklash circularPitch
+  linarith
+
+/-- **円周方向の主定理: 歯厚減少が誤差予算以上ならバックラッシュは正。**
+
+`B₁`, `B₂` には歯形公差の寄与 `π L_profile` と累積ピッチ誤差 `F_p` を
+まとめて入れる。中心距離は最悪側 `Δa`（負なら噛み込む向き）で評価する。 -/
+theorem backlash_nonneg_of_budget (g₁ g₂ : GearProfile) (a s₁ s₂ B₁ B₂ Δa : ℝ)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (h₁ : |s₁ - pitchToothThickness g₁| ≤ B₁)
+    (h₂ : |s₂ - pitchToothThickness g₂| ≤ B₂)
+    (ha : standardCenterDistance g₁ g₂ + Δa ≤ a)
+    (htan : 0 ≤ Real.tan g₁.pressureAngle)
+    (hbudget : B₁ + B₂ ≤
+      g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle) :
+    0 ≤ backlashAt g₁ g₂ a s₁ s₂ := by
+  have := le_backlashAt g₁ g₂ a s₁ s₂ B₁ B₂ Δa hm hx₁ hx₂ h₁ h₂ ha htan
+  linarith
+
+/-- **歯形公差と累積ピッチ誤差に分けた版（設計で使う形）。**
+
+`Δs₁ + Δs₂ + 2 Δa tan α ≥ π(L₁ + L₂) + F_p₁ + F_p₂` なら噛み込まない。
+`F_p` は精度等級から与える仮定で、定理からは導かれない。 -/
+theorem backlash_nonneg_of_profile_and_pitch_error
+    (g₁ g₂ : GearProfile) (a s₁ s₂ L₁ L₂ Fp₁ Fp₂ Δa : ℝ)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (h₁ : |s₁ - pitchToothThickness g₁| ≤ curveToothThicknessBudget L₁ + Fp₁)
+    (h₂ : |s₂ - pitchToothThickness g₂| ≤ curveToothThicknessBudget L₂ + Fp₂)
+    (ha : standardCenterDistance g₁ g₂ + Δa ≤ a)
+    (htan : 0 ≤ Real.tan g₁.pressureAngle)
+    (hbudget : Real.pi * (L₁ + L₂) + Fp₁ + Fp₂ ≤
+      g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle) :
+    0 ≤ backlashAt g₁ g₂ a s₁ s₂ := by
+  refine backlash_nonneg_of_budget g₁ g₂ a s₁ s₂ _ _ Δa hm hx₁ hx₂ h₁ h₂ ha htan ?_
+  rw [curveToothThicknessBudget_eq, curveToothThicknessBudget_eq]
+  linarith
+
+/-- **歯形公差の上限（円周方向の `L_max`）。**
+
+歯厚減少・中心距離・累積ピッチ誤差が決まれば、許せる歯形公差が決まる。
+半径方向の `L_max = m/4` と並べて読むための形。 -/
+noncomputable def profileToleranceBudget (g₁ g₂ : GearProfile) (Fp₁ Fp₂ Δa : ℝ) : ℝ :=
+  (g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle - Fp₁ - Fp₂) /
+    Real.pi
+
+/-- `L₁ + L₂ ≤ profileToleranceBudget` なら予算条件が満たされる。 -/
+theorem budget_of_le_profileToleranceBudget (g₁ g₂ : GearProfile) (L₁ L₂ Fp₁ Fp₂ Δa : ℝ)
+    (h : L₁ + L₂ ≤ profileToleranceBudget g₁ g₂ Fp₁ Fp₂ Δa) :
+    Real.pi * (L₁ + L₂) + Fp₁ + Fp₂ ≤
+      g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle := by
+  have hpi := Real.pi_pos
+  unfold profileToleranceBudget at h
+  rw [le_div_iff₀ hpi] at h
+  nlinarith [h, hpi]
+
+/-! ## 具体例: `m = 2`, `z = 20 × 40`, 歯厚減少 `Δs = 0.05` mm/歯車
+
+JIS の標準バックラッシュ 0.10 mm を歯厚減少で作る設計。半径方向の
+`L_max = m/4 = 0.5` mm と並べると、円周方向がどれだけタイトかが見える。 -/
+
+namespace Example
+
+open GearProfile
+
+/-- 歯厚を `0.05` mm 薄く切った 20 歯（`Theorems/NominalMesh.lean` の `gear20`）。 -/
+noncomputable def thinned (g : GearProfile) : GearProfile := g.withToothThinning 0.05
+
+theorem toothThinning_thinned (g : GearProfile) : (thinned g).toothThinning = 0.05 := rfl
+
+/-- 中心距離が設計どおり・累積ピッチ誤差 0 のとき、歯形公差の予算は `0.1 / π` mm。
+
+半径方向の `L_max = m/4 = 0.5` mm に対して **約 16 分の 1**。 -/
+theorem profileToleranceBudget_thinned (g₁ g₂ : GearProfile) :
+    profileToleranceBudget (thinned g₁) (thinned g₂) 0 0 0 = 0.1 / Real.pi := by
+  unfold profileToleranceBudget thinned
+  simp
+  ring
+
+/-- **中心距離誤差だけで予算を食い潰す例。**
+
+`Δa = -0.2` mm（プリントしたハウジングの穴間距離で普通に出る量）だと、
+`2 Δa tan α ≈ -0.145` mm で歯厚減少 `0.1` mm を超えるので、
+歯形公差の予算は負になる（どんなに歯形が正確でも噛み込む）。 -/
+theorem profileToleranceBudget_neg_of_centerDistance (g₁ g₂ : GearProfile)
+    (htan : 0.36 ≤ Real.tan g₁.pressureAngle) :
+    profileToleranceBudget (thinned g₁) (thinned g₂) 0 0 (-0.2) < 0 := by
+  have hpi := Real.pi_pos
+  unfold profileToleranceBudget thinned
+  rw [div_neg_iff]
+  right
+  refine ⟨?_, hpi⟩
+  simp only [withToothThinning_toothThinning, withToothThinning_pressureAngle]
+  nlinarith [htan]
+
+end Example
+
+end GearMesh2D

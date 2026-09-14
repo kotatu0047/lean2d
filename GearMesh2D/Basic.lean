@@ -29,6 +29,7 @@ import GearMesh2D.Tolerance.Hausdorff
 import GearMesh2D.Tolerance.ToothThickness
 import GearMesh2D.Tolerance.MeasuredToothThickness
 import GearMesh2D.Tolerance.Backlash
+import GearMesh2D.Tolerance.BacklashGuarantee
 import GearMesh2D.Meshing.CenterDistance
 import GearMesh2D.Meshing.Interference
 import GearMesh2D.Meshing.Meshes

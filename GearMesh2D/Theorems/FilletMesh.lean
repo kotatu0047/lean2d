@@ -89,7 +89,7 @@ theorem fillet_form_join_gear40 :
         (filletγ gear40 (rackTipDepth gear40) 1) =
       rotatePoint (-toothHalfAngle gear40)
         (involutePoint (baseRadius gear40) (formParam gear40 (rackTipDepth gear40))) :=
-  by rw [← pitchHalfAngle_of_profileShift_zero gear40 rfl]
+  by rw [← pitchHalfAngle_of_profileShift_zero gear40 rfl rfl]
      exact fillet_form_join gear40 _ baseRadius_gear40_pos
 
 end Example

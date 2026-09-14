@@ -89,7 +89,7 @@ theorem involuteTMax_gear40_le : involuteTMax gear40 ≤ 0.501 := by
 
 theorem toothHalfAngle_gear40 :
     toothHalfAngle gear40 = Real.pi / 80 + involuteFunction pressureAngle20 := by
-  unfold toothHalfAngle
+  rw [toothHalfAngle_of_profileShift_zero gear40 rfl rfl]
   norm_num [gear40]
 
 /-- **`gear40` の歯先も尖らない。**

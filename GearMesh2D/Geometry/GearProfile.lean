@@ -27,6 +27,11 @@ structure GearProfile where
   dedendumOffset : ℝ
   /-- 歯切り量係数 `x`（標準歯では 0）。 -/
   profileShift : ℝ := 0
+  /-- 設計上の歯厚減少 `Δs` [mm]（バックラッシュを作るために歯を薄く切る量）。
+
+  JIS が歯厚許容差を負に取るのと同じもの。`0` なら理論歯厚ちょうどで、
+  ノミナルどうしのバックラッシュが 0 になる。 -/
+  toothThinning : ℝ := 0
   /-- 歯末のたけ減少係数 `Δy`。
 
   角度転位（`x₁ + x₂ ≠ 0`）では作用中心距離が広がるので、頂隙を `0.25 m` に
@@ -97,17 +102,18 @@ theorem addendumRadius_gt_dedendumRadius (g : GearProfile) :
 noncomputable def nominalToothThickness (g : GearProfile) : ℝ :=
   Real.pi * g.module / 2
 
-/-- 転位込みのピッチ円上の歯厚 `s = m(π/2 + 2x tan α)`。
+/-- 設計歯厚 `s = m(π/2 + 2x tan α) - Δs`。
 
 工具を `m x` だけ外に逃がすと歯溝が `2 m x tan α` 狭くなるので、その分だけ
-歯が厚くなる。標準歯（`x = 0`）では `nominalToothThickness` に一致する。 -/
+歯が厚くなる。そこから設計上の歯厚減少 `Δs` を引いたものが実際に切る歯厚。
+標準歯（`x = 0`, `Δs = 0`）では `nominalToothThickness` に一致する。 -/
 noncomputable def pitchToothThickness (g : GearProfile) : ℝ :=
-  g.module * (Real.pi / 2 + 2 * g.profileShift * Real.tan g.pressureAngle)
+  g.module * (Real.pi / 2 + 2 * g.profileShift * Real.tan g.pressureAngle) - g.toothThinning
 
-theorem pitchToothThickness_of_profileShift_zero (g : GearProfile) (h : g.profileShift = 0) :
-    pitchToothThickness g = nominalToothThickness g := by
+theorem pitchToothThickness_of_profileShift_zero (g : GearProfile) (h : g.profileShift = 0)
+    (hs : g.toothThinning = 0) : pitchToothThickness g = nominalToothThickness g := by
   unfold pitchToothThickness nominalToothThickness
-  rw [h]; ring
+  rw [h, hs]; ring
 
 /-! `addendumOffset` / `dedendumOffset` は歯先円・歯底円の**半径**の偏差なので、
 ピッチ円上の歯厚には影響しない。設計歯厚は `pitchToothThickness`（= `m(π/2 + 2x tan α)`）
@@ -150,6 +156,25 @@ noncomputable def mkStandard (m : ℝ) (z : ℕ) (α : ℝ)
   }
   { g₀ with toothCurve := mkStandardToothCurve g₀ }
 
+/-- 設計上の歯厚減少を `Δs` に変更した歯車（バックラッシュを作るために歯を薄く切る）。 -/
+noncomputable def withToothThinning (g : GearProfile) (Δs : ℝ) : GearProfile :=
+  { g with toothThinning := Δs }
+
+@[simp] theorem withToothThinning_toothThinning (g : GearProfile) (Δs : ℝ) :
+    (g.withToothThinning Δs).toothThinning = Δs := rfl
+
+@[simp] theorem withToothThinning_module (g : GearProfile) (Δs : ℝ) :
+    (g.withToothThinning Δs).module = g.module := rfl
+
+@[simp] theorem withToothThinning_teeth (g : GearProfile) (Δs : ℝ) :
+    (g.withToothThinning Δs).teeth = g.teeth := rfl
+
+@[simp] theorem withToothThinning_pressureAngle (g : GearProfile) (Δs : ℝ) :
+    (g.withToothThinning Δs).pressureAngle = g.pressureAngle := rfl
+
+@[simp] theorem withToothThinning_profileShift (g : GearProfile) (Δs : ℝ) :
+    (g.withToothThinning Δs).profileShift = g.profileShift := rfl
+
 /-- 歯切り量係数を `x` に変更した歯車。
 
 歯高 `r_a - r_d = 2.25 m + δ_a - δ_d` は `x` に依存しないので、
@@ -177,6 +202,9 @@ noncomputable def withProfileShift (g : GearProfile) (x : ℝ) : GearProfile :=
 
 @[simp] theorem withProfileShift_addendumShortening (g : GearProfile) (x : ℝ) :
     (g.withProfileShift x).addendumShortening = g.addendumShortening := rfl
+
+@[simp] theorem withProfileShift_toothThinning (g : GearProfile) (x : ℝ) :
+    (g.withProfileShift x).toothThinning = g.toothThinning := rfl
 
 /-- 転位は歯頂円半径を `m x` だけ増やす。 -/
 theorem addendumRadius_withProfileShift (g : GearProfile) (x : ℝ) (h : g.profileShift = 0) :
@@ -214,6 +242,9 @@ noncomputable def withAddendumShortening (g : GearProfile) (Δy : ℝ)
 
 @[simp] theorem withAddendumShortening_addendumOffset (g : GearProfile) (Δy : ℝ) (h) :
     (g.withAddendumShortening Δy h).addendumOffset = g.addendumOffset := rfl
+
+@[simp] theorem withAddendumShortening_toothThinning (g : GearProfile) (Δy : ℝ) (h) :
+    (g.withAddendumShortening Δy h).toothThinning = g.toothThinning := rfl
 
 @[simp] theorem withAddendumShortening_dedendumOffset (g : GearProfile) (Δy : ℝ) (h) :
     (g.withAddendumShortening Δy h).dedendumOffset = g.dedendumOffset := rfl

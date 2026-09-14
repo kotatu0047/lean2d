@@ -46,7 +46,7 @@ noncomputable def gear40_actual : GearProfile := gear40
 theorem within_tolerance_gear20 :
     within_tolerance gear20_actual gear20 0.1 0.1 := by
   unfold gear20_actual
-  refine ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
   · norm_num [abs_le]
   · norm_num [abs_le]
   · intro t _ht
@@ -56,7 +56,7 @@ theorem within_tolerance_gear20 :
 theorem within_tolerance_gear40 :
     within_tolerance gear40_actual gear40 0.1 0.1 := by
   unfold gear40_actual
-  refine ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
   · norm_num [abs_le]
   · norm_num [abs_le]
   · intro t _ht
@@ -78,7 +78,7 @@ theorem clearance_coupling_gear40_gear20 :
 /-- 具体例: 設計歯厚 `s = π m / 2 = π` mm（`m = 2`、標準歯）。 -/
 theorem pitchToothThickness_gear20 :
     GearProfile.pitchToothThickness gear20 = Real.pi := by
-  change (2 : ℝ) * (Real.pi / 2 + 2 * 0 * Real.tan _) = Real.pi
+  change (2 : ℝ) * (Real.pi / 2 + 2 * 0 * Real.tan _) - 0 = Real.pi
   ring
 
 /-- 具体例: `L = 0.1 ≤ L_max = 0.5` なら公差内で噛み合う。 -/

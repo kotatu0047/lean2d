@@ -944,9 +944,9 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
       rw [hRb{n}]
       nlinarith [hsq, hα_cos_lo, sq_nonneg (Real.cos α - ({clo} : ℝ))]
   · refine le_toothHalfAngle_of_bounds G{n} (P := 3.141592) (S := {slo}) (C := {chi})
-      (A := {ahi}) (Z := {z}) (X := {xlo}) (by norm_num [{unfolds n}]) (by norm_num)
+      (A := {ahi}) (Z := {z}) (X := {xlo}) (Y := 0) (by norm_num [{unfolds n}]) (by norm_num)
       (by linarith [Real.pi_gt_d6]) (by norm_num) hα_sin_lo (by norm_num) hα_cos_hi hα_hi
-      {shiftSrc3} (by norm_num)"
+      {shiftSrc3} (by norm_num [toothThinningAngle, {unfolds n}]) (by norm_num)"
         ok := true
         detail := s!"歯先歯厚 {fmt6 (tipThickness g)} mm（φ(t_max) ≤ {fmt6 (v.shortTipShiftHi z x)} \
 < {blo} ≤ ψ、r_a ∈ [{raLo}, {raHi}]）"
@@ -959,9 +959,9 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
     · rw [hrb{n}]; nlinarith [hα_cos_lo]
     · rw [hrb{n}, hra{n}]; nlinarith [hα_cos_lo, sq_nonneg (Real.cos α - ({clo} : ℝ))]
   · refine le_toothHalfAngle_of_bounds {gn n} (P := 3.141592) (S := {slo}) (C := {chi})
-      (A := {ahi}) (Z := {z}) (X := {xlo}) (by norm_num [{gn n}, g{n}]) (by norm_num)
+      (A := {ahi}) (Z := {z}) (X := {xlo}) (Y := 0) (by norm_num [{gn n}, g{n}]) (by norm_num)
       (by linarith [Real.pi_gt_d6]) (by norm_num) hα_sin_lo (by norm_num) hα_cos_hi hα_hi
-      {shiftSrc} (by norm_num)"
+      {shiftSrc} (by norm_num [toothThinningAngle, {gn n}, g{n}]) (by norm_num)"
         ok := true
         detail := s!"歯先歯厚 {fmt6 (tipThickness g)} mm（φ(t_max) ≤ {fmt6 (v.tipShiftHi z x)} \
 < {blo} ≤ ψ）"
@@ -988,9 +988,10 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
       rw [hRb{n}]
       nlinarith [hsq, hα_cos_hi, hα_cos_lo]
   · refine toothHalfAngle_le_of_bounds G{n} (Q := 3.141593) (A := {alo}) (Z := {z})
-      (TU := {fmt6 v.tanHi}) (X := {fmt6 (v.shiftAngleHi z x)})
+      (TU := {fmt6 v.tanHi}) (X := {fmt6 (v.shiftAngleHi z x)}) (Y := 0)
       (by norm_num [{unfolds n}]) (by norm_num)
-      (by linarith [Real.pi_lt_d6]) hα_tan_hi hα_lo {shiftSrc4} (by norm_num)"
+      (by linarith [Real.pi_lt_d6]) hα_tan_hi hα_lo {shiftSrc4}
+      (by norm_num [toothThinningAngle, {unfolds n}]) (by norm_num)"
         ok := false
         detail := s!"歯先歯厚 {fmt6 (tipThickness g)} mm（ψ ≤ {bhi2} ≤ \
 {fmt6 (v.shortTipShiftLo z x)} ≤ φ(t_max)：尖ることを証明）"
@@ -1015,9 +1016,10 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
     · rw [hrb{n}]; nlinarith [hα_cos_lo]
     · rw [hrb{n}, hra{n}]; nlinarith [hα_cos_hi, hα_cos_lo]
   · refine toothHalfAngle_le_of_bounds {gn n} (Q := 3.141593) (A := {alo}) (Z := {z})
-      (TU := {fmt6 v.tanHi}) (X := {fmt6 (v.shiftAngleHi z x)})
+      (TU := {fmt6 v.tanHi}) (X := {fmt6 (v.shiftAngleHi z x)}) (Y := 0)
       (by norm_num [{gn n}, g{n}]) (by norm_num)
-      (by linarith [Real.pi_lt_d6]) hα_tan_hi hα_lo {shiftSrc2} (by norm_num)"
+      (by linarith [Real.pi_lt_d6]) hα_tan_hi hα_lo {shiftSrc2}
+      (by norm_num [toothThinningAngle, {gn n}, g{n}]) (by norm_num)"
         ok := false
         detail := s!"歯先歯厚 {fmt6 (tipThickness g)} mm（ψ ≤ {bhi} ≤ {fmt6 (v.tipShiftLo z x)} \
 ≤ φ(t_max)：尖ることを証明）"

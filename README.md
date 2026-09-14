@@ -44,8 +44,8 @@ GearMesh2D/
 ├── Geometry/       -- involute、歯車プロファイル、円弧、閉曲線歯廓、歯廓の半径範囲、
 │                      歯先の尖り、ラック創成・切下げ、歯元トロコイド、
 │                      involute 関数、三角関数の多項式評価、SE(2)
-├── Tolerance/      -- within_tolerance、Hausdorff 公差、実測歯厚、バックラッシュ、
-│                      クリアランス
+├── Tolerance/      -- within_tolerance（半径方向/歯形の 2 チャンネル）、Hausdorff 公差、
+│                      実測歯厚、バックラッシュ、バックラッシュ保証、クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、歯元干渉、
 │                      ラック・内歯車・遊星歯車、伝達比、運動学
 ├── Extrusion/      -- 3D 押し出し、平歯車の立体、はすば歯車、重なりかみあい率、
@@ -596,7 +596,12 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `measuredToothThickness_within_tolerance` | 同上 | **実測歯厚は設計値 `m(π/2 + 2x tan α)` から `π L_profile` 以内** |
 | `measuredToothThickness_within_tolerance_actual` | 同上 | 同、基準を実歯車 `g'` の設計歯厚に取った版 |
 | `circumferentialBacklash` | `Tolerance/Backlash.lean` | ピッチ円上のバックラッシュ `j = π m − s₁ − s₂` |
-| `circumferentialBacklash_nominal` | 同上 | ノミナル歯厚どうしならバックラッシュは 0 |
+| `circumferentialBacklash_nominal` | 同上 | ノミナル歯厚どうしならバックラッシュは 0（だから歯厚減少 `Δs` が要る） |
+| `backlashAt` | `Tolerance/BacklashGuarantee.lean` | 中心距離 `a` でのバックラッシュ `j = πm − s₁ − s₂ + 2(a−a₀)tan α` |
+| `le_backlashAt` | 同上 | 保証されるバックラッシュの下界 `Δs₁+Δs₂ − (B₁+B₂) + 2Δa tan α` |
+| `backlash_nonneg_of_budget` | 同上 | **歯厚減少が誤差予算以上なら `j ≥ 0`（円周方向の主定理）** |
+| `backlash_nonneg_of_profile_and_pitch_error` | 同上 | 同、予算を `π(L₁+L₂) + F_p₁ + F_p₂` に分けた版 |
+| `profileToleranceBudget` | 同上 | **円周方向の `L_max`**。`(Δs₁+Δs₂+2Δa tanα−F_p₁−F_p₂)/π` |
 | `abs_circumferentialBacklash_le_of_pitchCrossings` | 同上 | **歯形公差 `L₁` / `L₂` のペアのバックラッシュは `π(L₁+L₂)` 以内**（左右で公差が違ってよい） |
 | `curveWithinTolerance_hausdorff` | `Tolerance/Hausdorff.lean` | パラメータごとの公差 ⇒ Hausdorff 公差 |
 | `hausdorffDist_image_le` | 同上 | `Metric.hausdorffDist` による上界 |

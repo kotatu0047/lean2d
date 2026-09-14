@@ -175,24 +175,26 @@ theorem leftFlank_pitchPoint (g : GearProfile) (hb : 0 < baseRadius g)
   rw [ite_eq_left hle, hparam, involutePoint_eq_circularArcPoint_polar,
     baseRadius_mul_sqrt_eq_pitchRadius, rotatePoint_circularArc, hangle]
 
-/-- **ピッチ円上で測った歯厚は設計値 `m(π/2 + 2x tan α)` に一致する。**
+/-- **ピッチ円上で測った歯厚は設計値 `m(π/2 + 2x tan α) - Δs` に一致する。**
 
 歯廓の構成（`toothHalfAngle`）が `pitchToothThickness` を実現していることの
-確認。標準歯（`x = 0`）では `nominalToothThickness = π m / 2` で、公差モデルの
-`designToothThickness` はこの値を基準にしている。 -/
+確認。標準歯（`x = 0`, `Δs = 0`）では `nominalToothThickness = π m / 2`。 -/
 theorem measuredToothThickness_at_pitch (g : GearProfile) :
     measuredToothThickness (pitchRadius g) (pitchHalfAngle g) (-(pitchHalfAngle g)) =
       pitchToothThickness g := by
   have hz : (g.teeth : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr g.teeth_pos.ne'
-  unfold measuredToothThickness pitchToothThickness pitchHalfAngle profileShiftAngle pitchRadius
+  have hm : g.module ≠ 0 := g.module_pos.ne'
+  unfold measuredToothThickness pitchToothThickness pitchHalfAngle profileShiftAngle
+    toothThinningAngle pitchRadius
   field_simp
   ring
 
 /-- 標準歯では実測歯厚が公称歯厚 `π m / 2` に一致する。 -/
-theorem measuredToothThickness_at_pitch_of_standard (g : GearProfile) (h : g.profileShift = 0) :
+theorem measuredToothThickness_at_pitch_of_standard (g : GearProfile) (h : g.profileShift = 0)
+    (hs : g.toothThinning = 0) :
     measuredToothThickness (pitchRadius g) (Real.pi / (2 * (g.teeth : ℝ)))
         (-(Real.pi / (2 * (g.teeth : ℝ)))) = nominalToothThickness g := by
-  rw [← pitchHalfAngle_of_profileShift_zero g h, measuredToothThickness_at_pitch,
-    pitchToothThickness_of_profileShift_zero g h]
+  rw [← pitchHalfAngle_of_profileShift_zero g h hs, measuredToothThickness_at_pitch,
+    pitchToothThickness_of_profileShift_zero g h hs]
 
 end GearMesh2D

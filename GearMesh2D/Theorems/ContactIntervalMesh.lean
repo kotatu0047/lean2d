@@ -126,7 +126,7 @@ theorem measuredToothThickness_gear20_within_tolerance :
         circularArcPoint (pitchRadius gear20) θL ∧
       |measuredToothThickness (pitchRadius gear20) θR θL - nominalToothThickness gear20| ≤
         curveToothThicknessBudget 0.1 :=
-  measuredToothThickness_within_tolerance_of_standard gear20 0.1 rfl baseRadius_gear20_pos
+  measuredToothThickness_within_tolerance_of_standard gear20 0.1 rfl rfl baseRadius_gear20_pos
     pitchRadius_le_addendumRadius_gear20 involuteTMax_gear20_pos
     (dist_rightFlank_pitchParam gear20 baseRadius_gear20_pos
       pitchRadius_le_addendumRadius_gear20 involuteTMax_gear20_pos)
@@ -151,7 +151,7 @@ theorem backlash_gear20_gear40_le :
           (measuredToothThickness (pitchRadius gear20) θR₁ θL₁)
           (measuredToothThickness (pitchRadius gear40) θR₂ θL₂)| ≤
         curveToothThicknessBudget 0.1 + curveToothThicknessBudget 0.05 :=
-  abs_circumferentialBacklash_le_of_pitchCrossings gear20 gear40 0.1 0.05 rfl rfl rfl
+  abs_circumferentialBacklash_le_of_pitchCrossings gear20 gear40 0.1 0.05 rfl rfl rfl rfl rfl
     baseRadius_gear20_pos pitchRadius_le_addendumRadius_gear20 involuteTMax_gear20_pos
     baseRadius_gear40_pos pitchRadius_le_addendumRadius_gear40 involuteTMax_gear40_pos
     (dist_rightFlank_pitchParam gear20 baseRadius_gear20_pos

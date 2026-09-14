@@ -135,7 +135,7 @@ theorem measuredToothThickness_within_tolerance (g : GearProfile) (L : ℝ)
 
 /-- 標準歯（`x = 0`）向けの系。設計値は公称歯厚 `π m / 2`。 -/
 theorem measuredToothThickness_within_tolerance_of_standard (g : GearProfile) (L : ℝ)
-    (hx : g.profileShift = 0)
+    (hx : g.profileShift = 0) (hs : g.toothThinning = 0)
     (hb : 0 < baseRadius g) (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g)
     {pR pL : Point2D}
     (hpR : dist2D pR origin = pitchRadius g) (hpL : dist2D pL origin = pitchRadius g)
@@ -147,14 +147,14 @@ theorem measuredToothThickness_within_tolerance_of_standard (g : GearProfile) (L
         curveToothThicknessBudget L := by
   obtain ⟨θR, θL, h1, h2, hbnd⟩ :=
     measuredToothThickness_within_tolerance g L hb hpa htm hpR hpL hdR hdL
-  exact ⟨θR, θL, h1, h2, by rwa [pitchToothThickness_of_profileShift_zero g hx] at hbnd⟩
+  exact ⟨θR, θL, h1, h2, by rwa [pitchToothThickness_of_profileShift_zero g hx hs] at hbnd⟩
 
 /-- `within_tolerance` はモジュール・圧力角・転位量を保つので、設計歯厚も保つ。 -/
 theorem pitchToothThickness_eq_of_within_tolerance {g' g : GearProfile} {Lr Lp : ℝ}
     (h : within_tolerance g' g Lr Lp) : pitchToothThickness g' = pitchToothThickness g := by
-  rcases h with ⟨hm, _, hα, hx, _, _, _, _⟩
+  rcases h with ⟨hm, _, hα, hx, _, hs, _, _, _⟩
   unfold pitchToothThickness
-  rw [hm, hα, hx]
+  rw [hm, hα, hx, hs]
 
 /-- **公差内の実歯車について、実測歯厚は設計歯厚から `π L` 以内。**
 

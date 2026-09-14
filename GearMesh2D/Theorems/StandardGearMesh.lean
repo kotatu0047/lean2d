@@ -180,6 +180,9 @@ variable {m α : ℝ} {z z₁ z₂ : ℕ}
 @[simp] theorem mkStandard_addendumShortening (hz : 0 < z) :
     (mkStandard m z α hm hz hα hα').addendumShortening = 0 := rfl
 
+@[simp] theorem mkStandard_toothThinning (hz : 0 < z) :
+    (mkStandard m z α hm hz hα hα').toothThinning = 0 := rfl
+
 /-- `z ≥ 17` の同一モジュール・同一圧力角ペアは標準設計。 -/
 theorem standard_design_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂)
     (h₁ : 17 ≤ z₁) (h₂ : 17 ≤ z₂) :
@@ -275,7 +278,7 @@ theorem transmission_ratio_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂) (ω�
 theorem pitchToothThickness_mkStandard (hz : 0 < z) :
     pitchToothThickness (mkStandard m z α hm hz hα hα') = Real.pi * m / 2 := by
   unfold pitchToothThickness
-  change m * (Real.pi / 2 + 2 * 0 * Real.tan α) = Real.pi * m / 2
+  change m * (Real.pi / 2 + 2 * 0 * Real.tan α) - 0 = Real.pi * m / 2
   ring
 
 end MkStandard

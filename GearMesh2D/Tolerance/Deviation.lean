@@ -24,6 +24,8 @@ structure within_tolerance (g' g : GearProfile) (L_radial L_profile : ℝ) : Pro
   profileShift_eq : g'.profileShift = g.profileShift
   /-- 歯末のたけ減少係数は設計どおり。 -/
   addendumShortening_eq : g'.addendumShortening = g.addendumShortening
+  /-- 設計上の歯厚減少は設計どおり（誤差ではなく設計値）。 -/
+  toothThinning_eq : g'.toothThinning = g.toothThinning
   /-- 歯頂半径偏差は半径方向の公差以内。 -/
   addendumOffset_le : |g'.addendumOffset - g.addendumOffset| ≤ L_radial
   /-- 歯底半径偏差は半径方向の公差以内。 -/
@@ -34,7 +36,7 @@ structure within_tolerance (g' g : GearProfile) (L_radial L_profile : ℝ) : Pro
 theorem within_tolerance_addendum_bound {g' g : GearProfile} {Lr Lp : ℝ}
     (h : within_tolerance g' g Lr Lp) :
     g'.addendumRadius ≤ g.addendumRadius + Lr := by
-  rcases h with ⟨hm, hz, _, hx, hΔ, h_a, _, _⟩
+  rcases h with ⟨hm, hz, _, hx, hΔ, _, h_a, _, _⟩
   have hp : GearProfile.pitchRadius g' = GearProfile.pitchRadius g := by
     simp [GearProfile.pitchRadius, hm, hz]
   have h_a' := abs_le.mp h_a
@@ -45,7 +47,7 @@ theorem within_tolerance_addendum_bound {g' g : GearProfile} {Lr Lp : ℝ}
 theorem within_tolerance_addendum_bound' {g' g : GearProfile} {Lr Lp : ℝ}
     (h : within_tolerance g' g Lr Lp) :
     g.addendumRadius - Lr ≤ g'.addendumRadius := by
-  rcases h with ⟨hm, hz, _, hx, hΔ, h_a, _, _⟩
+  rcases h with ⟨hm, hz, _, hx, hΔ, _, h_a, _, _⟩
   have hp : GearProfile.pitchRadius g' = GearProfile.pitchRadius g := by
     simp [GearProfile.pitchRadius, hm, hz]
   have h_a' := abs_le.mp h_a
@@ -56,7 +58,7 @@ theorem within_tolerance_addendum_bound' {g' g : GearProfile} {Lr Lp : ℝ}
 theorem within_tolerance_dedendum_bound {g' g : GearProfile} {Lr Lp : ℝ}
     (h : within_tolerance g' g Lr Lp) :
     g.dedendumRadius - Lr ≤ g'.dedendumRadius := by
-  rcases h with ⟨hm, hz, _, hx, _, _, h_d, _⟩
+  rcases h with ⟨hm, hz, _, hx, _, _, _, h_d, _⟩
   have hp : GearProfile.pitchRadius g' = GearProfile.pitchRadius g := by
     simp [GearProfile.pitchRadius, hm, hz]
   have h_d' := abs_le.mp h_d
@@ -67,7 +69,7 @@ theorem within_tolerance_dedendum_bound {g' g : GearProfile} {Lr Lp : ℝ}
 theorem within_tolerance_dedendum_bound' {g' g : GearProfile} {Lr Lp : ℝ}
     (h : within_tolerance g' g Lr Lp) :
     g'.dedendumRadius ≤ g.dedendumRadius + Lr := by
-  rcases h with ⟨hm, hz, _, hx, _, _, h_d, _⟩
+  rcases h with ⟨hm, hz, _, hx, _, _, _, h_d, _⟩
   have hp : GearProfile.pitchRadius g' = GearProfile.pitchRadius g := by
     simp [GearProfile.pitchRadius, hm, hz]
   have h_d' := abs_le.mp h_d
@@ -78,7 +80,7 @@ theorem within_tolerance_dedendum_bound' {g' g : GearProfile} {Lr Lp : ℝ}
 theorem within_tolerance_dedendum_offset_le {g' g : GearProfile} {Lr Lp : ℝ}
     (h : within_tolerance g' g Lr Lp) :
     g'.dedendumOffset ≤ g.dedendumOffset + Lr := by
-  rcases h with ⟨_, _, _, _, _, _, h_d, _⟩
+  rcases h with ⟨_, _, _, _, _, _, _, h_d, _⟩
   linarith [abs_le.mp h_d |>.2]
 
 theorem within_tolerance_module_eq {g' g : GearProfile} {Lr Lp : ℝ}
@@ -116,8 +118,8 @@ noncomputable def actualCenterDistance (g₁ g₂ : GearProfile) : ℝ :=
 theorem actualCenterDistance_eq_standard {g₁ g₁' g₂ g₂' : GearProfile} {Lr₁ Lp₁ Lr₂ Lp₂ : ℝ}
     (h₁ : within_tolerance g₁' g₁ Lr₁ Lp₁) (h₂ : within_tolerance g₂' g₂ Lr₂ Lp₂) :
     actualCenterDistance g₁' g₂' = GearProfile.standardCenterDistance g₁ g₂ := by
-  rcases h₁ with ⟨hm₁, hz₁, _, _, _, _, _, _⟩
-  rcases h₂ with ⟨hm₂, hz₂, _, _, _, _, _, _⟩
+  rcases h₁ with ⟨hm₁, hz₁, _, _, _, _, _, _, _⟩
+  rcases h₂ with ⟨hm₂, hz₂, _, _, _, _, _, _, _⟩
   unfold actualCenterDistance GearProfile.standardCenterDistance
   simp [hm₁, hz₁, hz₂]
 

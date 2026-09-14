@@ -119,12 +119,13 @@ theorem le_profileShiftAngle_of_nonpos (g : GearProfile) {Z X T : ℝ}
 
 /-- **`ψ ≥ B` の数値判定。** `π ≥ P`, `sin α ≥ S`, `cos α ≤ C`, `α ≤ A`、
 それに転位項の下界 `X ≤ 2x tanα/z` から。標準歯なら `X = 0`。 -/
-theorem le_toothHalfAngle_of_bounds (g : GearProfile) {P S C A B Z X : ℝ}
+theorem le_toothHalfAngle_of_bounds (g : GearProfile) {P S C A B Z X Y : ℝ}
     (hZ : ((g.teeth : ℕ) : ℝ) = Z) (hZ0 : 0 < Z)
     (hP : P ≤ Real.pi) (hS : 0 ≤ S) (hS' : S ≤ Real.sin g.pressureAngle)
     (hC0 : 0 < C) (hC : Real.cos g.pressureAngle ≤ C)
     (hA : g.pressureAngle ≤ A) (hX : X ≤ profileShiftAngle g)
-    (hnum : B ≤ P / (2 * Z) + X + S / C - A) :
+    (hY : toothThinningAngle g ≤ Y)
+    (hnum : B ≤ P / (2 * Z) + X - Y + S / C - A) :
     B ≤ toothHalfAngle g := by
   have htan : S / C ≤ Real.tan g.pressureAngle := le_tan_of_bounds g hS hS' hC0 hC
   have hpi : P / (2 * Z) ≤ Real.pi / (2 * (g.teeth : ℝ)) := by
@@ -222,11 +223,12 @@ theorem toothTipNotPointed_of_bounds_shift' (g : GearProfile) {T B Q : ℝ}
 /-! ## 歯先が尖ることの数値判定 -/
 
 /-- **`ψ ≤ B` の数値判定。** `π ≤ Q`, `tan α ≤ TU`, `A ≤ α`、転位項の上界から。 -/
-theorem toothHalfAngle_le_of_bounds (g : GearProfile) {Q A B Z TU X : ℝ}
+theorem toothHalfAngle_le_of_bounds (g : GearProfile) {Q A B Z TU X Y : ℝ}
     (hZ : ((g.teeth : ℕ) : ℝ) = Z) (hZ0 : 0 < Z)
     (hQ : Real.pi ≤ Q) (hTU : Real.tan g.pressureAngle ≤ TU)
     (hA : A ≤ g.pressureAngle) (hX : profileShiftAngle g ≤ X)
-    (hnum : Q / (2 * Z) + X + TU - A ≤ B) :
+    (hY : Y ≤ toothThinningAngle g)
+    (hnum : Q / (2 * Z) + X - Y + TU - A ≤ B) :
     toothHalfAngle g ≤ B := by
   have hpi : Real.pi / (2 * (g.teeth : ℝ)) ≤ Q / (2 * Z) := by
     rw [hZ, div_le_div_iff_of_pos_right (by linarith)]
