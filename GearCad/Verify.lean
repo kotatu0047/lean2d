@@ -367,14 +367,23 @@ def radialToleranceMax (v : VerifySpec) : Float := v.module / 4.0
 判定を安全側に倒すため `π < 3.141593` から上に丸める。 -/
 def toothThicknessCoeff : Float := 2.094396
 
-/-- 円周方向の予算 `(Δs₁ + Δs₂ + 2Δa tanα − F_p₁ − F_p₂) · 3 / (2π)`。
+/-- 歯形公差 `L_profile`（歯面の法線方向）がピッチ円上で作る周方向のずれ。
 
-歯形公差の和 `L₁ + L₂` がこれ以下ならバックラッシュは正（噛み込まない）。
-係数が `π` ではなく `2π/3` なのは `L ≤ r_p` を使って締めた版だから。 -/
+`Tolerance/Transversality.lean` の `pitchCircle_shift_le_of_dist_le` により
+`L / cos α`。`cos α` は下界で割って安全側（大きい側）に丸める。 -/
+def crossShift1 (v : VerifySpec) : Float := ceilTo 6 (v.process.lProfile1 / v.alphaB.cosLo)
+
+def crossShift2 (v : VerifySpec) : Float := ceilTo 6 (v.process.lProfile2 / v.alphaB.cosLo)
+
+/-- 円周方向の予算を **歯形公差** で表したもの
+`(Δs₁ + Δs₂ + 2Δa tanα − F_p₁ − F_p₂) · 3 cos α / (2π)`。
+
+`L₁ + L₂` がこれ以下ならバックラッシュは正（噛み込まない）。`2π/3` は
+`L ≤ r_p` を使って締めた弧長の係数、`cos α` は歯面の法線方向から周方向への換算。 -/
 def profileToleranceBudget (v : VerifySpec) : Float :=
   let p := v.process
-  (v.thinning1 + v.thinning2 + 2.0 * p.deltaAMin * v.alphaB.tanLo - p.fp1 - p.fp2) * 3.0 /
-    (2.0 * pi)
+  (v.thinning1 + v.thinning2 + 2.0 * p.deltaAMin * v.alphaB.tanLo - p.fp1 - p.fp2) * 3.0 *
+    v.alphaB.cosLo / (2.0 * pi)
 
 /-- 予算判定に使う `tan α` の界（`Δa` の符号で入れ替わる）。 -/
 def backlashTan (v : VerifySpec) : Float :=
@@ -384,15 +393,15 @@ def backlashTan (v : VerifySpec) : Float :=
 def radialToleranceOk (v : VerifySpec) : Bool :=
   v.process.lRadial ≤ v.radialToleranceMax
 
-/-- 歯形公差が半径以下か（これを満たすとき係数 `2π/3` の締めた予算が使える）。 -/
+/-- 周方向のずれが半径以下か（これを満たすとき係数 `2π/3` の締めた予算が使える）。 -/
 def profileLeRadiusOk (v : VerifySpec) : Bool :=
-  v.process.lProfile1 ≤ v.spec1.pitchRadius && v.process.lProfile2 ≤ v.spec2.pitchRadius
+  v.crossShift1 ≤ v.spec1.pitchRadius && v.crossShift2 ≤ v.spec2.pitchRadius
 
-/-- 円周方向の予算条件（`2π/3·(L₁+L₂) + F_p₁ + F_p₂ ≤ Δs₁+Δs₂+2Δa tanα`）。 -/
+/-- 円周方向の予算条件（`2π/3·(L₁+L₂)/cos α + F_p₁ + F_p₂ ≤ Δs₁+Δs₂+2Δa tanα`）。 -/
 def backlashOk (v : VerifySpec) : Bool :=
   let p := v.process
   v.profileLeRadiusOk &&
-    toothThicknessCoeff * (p.lProfile1 + p.lProfile2) + p.fp1 + p.fp2 ≤
+    toothThicknessCoeff * (v.crossShift1 + v.crossShift2) + p.fp1 + p.fp2 ≤
       v.thinning1 + v.thinning2 + 2.0 * p.deltaAMin * v.backlashTan
 
 /-- 許せる中心距離の最悪側 `Δa_min`。
@@ -402,7 +411,7 @@ def backlashOk (v : VerifySpec) : Bool :=
 入れ替える（安全側に倒すため）。 -/
 def centerDistanceBudget (v : VerifySpec) : Float :=
   let p := v.process
-  let need := toothThicknessCoeff * (p.lProfile1 + p.lProfile2) + p.fp1 + p.fp2 -
+  let need := toothThicknessCoeff * (v.crossShift1 + v.crossShift2) + p.fp1 + p.fp2 -
     v.thinning1 - v.thinning2
   need / (2.0 * (if need ≥ 0.0 then v.tanLo else v.tanHi))
 
@@ -426,10 +435,10 @@ def toleranceLines (v : VerifySpec) : Array ToleranceLine :=
       value := p.lRadial, ok := v.radialToleranceOk, note := "m/4" },
     { label := "L_profile", rel := "≤", limit := v.profileToleranceBudget
       value := p.lProfile1 + p.lProfile2, ok := v.backlashOk
-      note := "(Δs + 2Δa tanα − F_p)·3/(2π)" },
+      note := "(Δs + 2Δa tanα − F_p)·3cos α/(2π)" },
     { label := "Δa_min", rel := "≥", limit := v.centerDistanceBudget
       value := p.deltaAMin, ok := v.centerDistanceOk
-      note := "(2π/3·L_profile + F_p − Δs)/(2 tanα)" }]
+      note := "(2π/3·L_profile/cos α + F_p − Δs)/(2 tanα)" }]
 
 /-- 標準中心距離 `a₀ = m(z₁+z₂)/2`。 -/
 def centerDist (v : VerifySpec) : Float := v.module * (v.z1 + v.z2).toFloat / 2.0
@@ -1201,31 +1210,42 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
         detail := s!"L_radial = {fmtD pr.lRadial} ≤ {fmtD v.radialToleranceMax} mm（= m/4）"
         fix := if v.radialToleranceOk then ""
           else s!"L_radial を {fmtD v.radialToleranceMax} mm 以下にする" },
-      { label := "歯形公差が半径以下", statement := "L_profile ≤ r_p"
+      { label := "横断性", statement := "L_profile / cos α ≤ L_cross"
+        src := s!"theorem verified_transversality :
+    ({fmtR pr.lProfile1} : ℝ) / Real.cos α ≤ {fmtR v.crossShift1} ∧
+      ({fmtR pr.lProfile2} : ℝ) / Real.cos α ≤ {fmtR v.crossShift2} := by
+  have hc : (0 : ℝ) < Real.cos α := by linarith [hα_cos_lo]
+  refine ⟨?_, ?_⟩ <;> rw [div_le_iff₀ hc] <;> linarith [hα_cos_lo]"
+        ok := true
+        detail := s!"歯面の法線方向 {fmtD pr.lProfile1} / {fmtD pr.lProfile2} mm → \
+周方向 {fmtD v.crossShift1} / {fmtD v.crossShift2} mm（1/cos α = \
+{fmtD (1.0 / v.alphaB.cosLo)}）"
+        fix := "" },
+      { label := "周方向のずれが半径以下", statement := "L_cross ≤ r_p"
         src := if v.profileLeRadiusOk then
-            s!"theorem verified_profile_le_pitchRadius :
-    ({fmtR pr.lProfile1} : ℝ) ≤ pitchRadius T₁ ∧
-      ({fmtR pr.lProfile2} : ℝ) ≤ pitchRadius T₂ := by
+            s!"theorem verified_cross_le_pitchRadius :
+    ({fmtR v.crossShift1} : ℝ) ≤ pitchRadius T₁ ∧
+      ({fmtR v.crossShift2} : ℝ) ≤ pitchRadius T₂ := by
   constructor <;> norm_num [pitchRadius, T₁, T₂, g₁, g₂]"
           else ""
         ok := v.profileLeRadiusOk
-        detail := s!"L_profile = {fmtD pr.lProfile1} / {fmtD pr.lProfile2} ≤ \
+        detail := s!"L_cross = {fmtD v.crossShift1} / {fmtD v.crossShift2} ≤ \
 r_p = {fmtD v.spec1.pitchRadius} / {fmtD v.spec2.pitchRadius} mm（弧長の係数が 2π/3 に締まる）"
         fix := if v.profileLeRadiusOk then "" else "歯形公差をピッチ円半径以下にする" },
-      { label := "円周方向の公差", statement := "2π/3·(L₁+L₂) + F_p ≤ Δs + 2Δa tanα"
+      { label := "円周方向の公差", statement := "2π/3·(L₁+L₂)/cos α + F_p ≤ Δs + 2Δa tanα"
         src := if v.standard && v.backlashOk then
             s!"theorem verified_backlash_nonneg (a s₁ s₂ : ℝ)
     (h₁ : |s₁ - pitchToothThickness T₁| ≤
-      curveToothThicknessBudgetTight {fmtR pr.lProfile1} + {fmtR pr.fp1})
+      curveToothThicknessBudgetTight {fmtR v.crossShift1} + {fmtR pr.fp1})
     (h₂ : |s₂ - pitchToothThickness T₂| ≤
-      curveToothThicknessBudgetTight {fmtR pr.lProfile2} + {fmtR pr.fp2})
+      curveToothThicknessBudgetTight {fmtR v.crossShift2} + {fmtR pr.fp2})
     (ha : standardCenterDistance T₁ T₂ + ({fmtR pr.deltaAMin} : ℝ) ≤ a) :
     0 ≤ backlashAt T₁ T₂ a s₁ s₂ := by
   have hαT : T₁.pressureAngle = α := rfl
   have hT₁ : T₁.toothThinning = ({fmtR v.thinning1} : ℝ) := rfl
   have hT₂ : T₂.toothThinning = ({fmtR v.thinning2} : ℝ) := rfl
   refine backlash_nonneg_of_profile_and_pitch_error_tight T₁ T₂ a s₁ s₂
-    {fmtR pr.lProfile1} {fmtR pr.lProfile2} {fmtR pr.fp1} {fmtR pr.fp2} {fmtR pr.deltaAMin}
+    {fmtR v.crossShift1} {fmtR v.crossShift2} {fmtR pr.fp1} {fmtR pr.fp2} {fmtR pr.deltaAMin}
     rfl rfl rfl h₁ h₂ ha (by rw [hαT]; linarith [hα_tan_lo]) ?_
   rw [hαT, hT₁, hT₂]
   linarith [Real.pi_lt_d6, {if pr.deltaAMin ≥ 0.0 then "hα_tan_lo" else "hα_tan_hi"}]"
