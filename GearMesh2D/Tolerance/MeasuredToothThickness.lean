@@ -18,12 +18,11 @@ import GearMesh2D.Geometry.PitchCrossing
 
 を示し、そこから
 
-`|実測歯厚 - 公称歯厚| ≤ π L = curveToothThicknessBudget L`
+`|実測歯厚 - 設計歯厚| ≤ π L = curveToothThicknessBudget L`
 
-を導く。半径オフセットの寄与 `2 L` と合わせると、実測歯厚と設計歯厚の差は
-`(2 + π) L = toothThicknessTotalBudget L` 以内に収まる。これで
-`Tolerance/Deviation.lean` の歯厚予算が、**定義ではなく実測量に対する定理** に
-なる。
+を導く。半径オフセット `δ_a` / `δ_d` はピッチ円上の歯厚に影響しないので、
+歯厚の予算はこの一本だけ。これで `Tolerance/Deviation.lean` の歯厚予算が、
+**定義ではなく実測量に対する定理** になる。
 -/
 
 namespace GearMesh2D
@@ -150,22 +149,23 @@ theorem measuredToothThickness_within_tolerance_of_standard (g : GearProfile) (L
     measuredToothThickness_within_tolerance g L hb hpa htm hpR hpL hdR hdL
   exact ⟨θR, θL, h1, h2, by rwa [pitchToothThickness_of_profileShift_zero g hx] at hbnd⟩
 
-/-- ノミナル歯車（半径偏差 0）では設計歯厚は公称歯厚に一致する。 -/
-theorem designToothThickness_eq_nominal (g : GearProfile) (ha : g.addendumOffset = 0)
-    (hd : g.dedendumOffset = 0) : designToothThickness g = nominalToothThickness g := by
-  rw [designToothThickness_eq, ha, hd]
-  ring
+/-- `within_tolerance` はモジュール・圧力角・転位量を保つので、設計歯厚も保つ。 -/
+theorem pitchToothThickness_eq_of_within_tolerance {g' g : GearProfile} {Lr Lp : ℝ}
+    (h : within_tolerance g' g Lr Lp) : pitchToothThickness g' = pitchToothThickness g := by
+  rcases h with ⟨hm, _, hα, hx, _, _, _, _⟩
+  unfold pitchToothThickness
+  rw [hm, hα, hx]
 
-/-- **実測歯厚は実歯車の設計歯厚から `(2 + π) L` 以内。**
+/-- **公差内の実歯車について、実測歯厚は設計歯厚から `π L` 以内。**
 
-`Tolerance/Deviation.lean` の `toothThicknessTotalBudget` が、
-定義ではなく実測量についての定理になる。内訳は
+`measuredToothThickness_within_tolerance` を、ノミナル `g` ではなく
+**実歯車 `g'` の設計歯厚** を基準に言い直したもの。`within_tolerance` が
+モジュール・圧力角・転位量を保つので基準はずれない。
 
-* 半径オフセットの寄与 `2 L`（`within_tolerance_tooth_thickness_offset_bound`）
-* 歯廓曲線の寄与 `π L`（`measuredToothThickness_within_tolerance`）。 -/
-theorem measuredToothThickness_within_totalBudget (g g' : GearProfile) (L : ℝ)
-    (htol : within_tolerance g' g L) (hx : g.profileShift = 0)
-    (ha : g.addendumOffset = 0) (hd : g.dedendumOffset = 0)
+半径オフセット `δ_a` / `δ_d` はピッチ円上の歯厚に効かないので、予算は
+歯廓曲線の寄与 `π L` だけ。 -/
+theorem measuredToothThickness_within_tolerance_actual (g g' : GearProfile) (Lr L : ℝ)
+    (htol : within_tolerance g' g Lr L)
     (hb : 0 < baseRadius g) (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g)
     {pR pL : Point2D}
     (hpR : dist2D pR origin = pitchRadius g) (hpL : dist2D pL origin = pitchRadius g)
@@ -173,27 +173,10 @@ theorem measuredToothThickness_within_totalBudget (g g' : GearProfile) (L : ℝ)
     (hdL : dist2D pL (g.leftFlankγ (leftFlankPitchParam g)) ≤ L) :
     ∃ θR θL : ℝ, pR = circularArcPoint (pitchRadius g) θR ∧
       pL = circularArcPoint (pitchRadius g) θL ∧
-      |measuredToothThickness (pitchRadius g) θR θL - designToothThickness g'| ≤
-        toothThicknessTotalBudget L := by
-  obtain ⟨θR, θL, hθR, hθL, hbound⟩ :=
-    measuredToothThickness_within_tolerance_of_standard g L hx hb hpa htm hpR hpL hdR hdL
-  refine ⟨θR, θL, hθR, hθL, ?_⟩
-  have hoffset := within_tolerance_tooth_thickness_offset_bound htol
-  rw [toothThicknessOffsetBudget_eq] at hoffset
-  rw [curveToothThicknessBudget_eq] at hbound
-  rw [← designToothThickness_eq_nominal g ha hd] at hbound
-  have htri : |measuredToothThickness (pitchRadius g) θR θL - designToothThickness g'| ≤
-      |measuredToothThickness (pitchRadius g) θR θL - designToothThickness g| +
-        |designToothThickness g' - designToothThickness g| := by
-    have := abs_sub_abs_le_abs_sub
-      (measuredToothThickness (pitchRadius g) θR θL - designToothThickness g)
-      (designToothThickness g' - designToothThickness g)
-    calc |measuredToothThickness (pitchRadius g) θR θL - designToothThickness g'|
-        = |(measuredToothThickness (pitchRadius g) θR θL - designToothThickness g) -
-            (designToothThickness g' - designToothThickness g)| := by ring_nf
-      _ ≤ |measuredToothThickness (pitchRadius g) θR θL - designToothThickness g| +
-            |designToothThickness g' - designToothThickness g| := abs_sub _ _
-  rw [toothThicknessTotalBudget_eq]
-  linarith [htri, hbound, hoffset]
+      |measuredToothThickness (pitchRadius g) θR θL - pitchToothThickness g'| ≤
+        curveToothThicknessBudget L := by
+  obtain ⟨θR, θL, h1, h2, hbnd⟩ :=
+    measuredToothThickness_within_tolerance g L hb hpa htm hpR hpL hdR hdL
+  exact ⟨θR, θL, h1, h2, by rwa [pitchToothThickness_eq_of_within_tolerance htol]⟩
 
 end GearMesh2D

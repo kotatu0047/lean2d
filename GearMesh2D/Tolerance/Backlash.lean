@@ -60,11 +60,12 @@ theorem abs_circumferentialBacklash_le (g₁ g₂ : GearProfile) (s₁ s₂ B₁
       ≤ |s₁ - nominalToothThickness g₁| + |s₂ - nominalToothThickness g₂| := abs_add_le _ _
     _ ≤ B₁ + B₂ := add_le_add h₁ h₂
 
-/-- **公差 `L` の歯車ペアのバックラッシュは `2 π L` 以内。**
+/-- **歯形公差 `L₁` / `L₂` の歯車ペアのバックラッシュは `π(L₁ + L₂)` 以内。**
 
-各歯車のピッチ円交点 `p_R`, `p_L` がノミナル歯廓の交点から距離 `L` 以内に
-あれば、そこから測った実測歯厚で計算したバックラッシュはこの範囲に収まる。 -/
-theorem abs_circumferentialBacklash_le_of_pitchCrossings (g₁ g₂ : GearProfile) (L : ℝ)
+各歯車のピッチ円交点 `p_R`, `p_L` がノミナル歯廓の交点から距離 `L₁` / `L₂` 以内に
+あれば、そこから測った実測歯厚で計算したバックラッシュはこの範囲に収まる。
+2 つの歯車で公差が違ってよい（プリント歯車と市販歯車を噛ませる場合など）。 -/
+theorem abs_circumferentialBacklash_le_of_pitchCrossings (g₁ g₂ : GearProfile) (L₁ L₂ : ℝ)
     (hm : g₁.module = g₂.module)
     (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
     (hb₁ : 0 < baseRadius g₁) (hpa₁ : pitchRadius g₁ ≤ addendumRadius g₁)
@@ -73,11 +74,11 @@ theorem abs_circumferentialBacklash_le_of_pitchCrossings (g₁ g₂ : GearProfil
     (htm₂ : 0 < involuteTMax g₂)
     {pR₁ pL₁ pR₂ pL₂ : Point2D}
     (hpR₁ : dist2D pR₁ origin = pitchRadius g₁) (hpL₁ : dist2D pL₁ origin = pitchRadius g₁)
-    (hdR₁ : dist2D pR₁ (g₁.rightFlankγ (rightFlankPitchParam g₁)) ≤ L)
-    (hdL₁ : dist2D pL₁ (g₁.leftFlankγ (leftFlankPitchParam g₁)) ≤ L)
+    (hdR₁ : dist2D pR₁ (g₁.rightFlankγ (rightFlankPitchParam g₁)) ≤ L₁)
+    (hdL₁ : dist2D pL₁ (g₁.leftFlankγ (leftFlankPitchParam g₁)) ≤ L₁)
     (hpR₂ : dist2D pR₂ origin = pitchRadius g₂) (hpL₂ : dist2D pL₂ origin = pitchRadius g₂)
-    (hdR₂ : dist2D pR₂ (g₂.rightFlankγ (rightFlankPitchParam g₂)) ≤ L)
-    (hdL₂ : dist2D pL₂ (g₂.leftFlankγ (leftFlankPitchParam g₂)) ≤ L) :
+    (hdR₂ : dist2D pR₂ (g₂.rightFlankγ (rightFlankPitchParam g₂)) ≤ L₂)
+    (hdL₂ : dist2D pL₂ (g₂.leftFlankγ (leftFlankPitchParam g₂)) ≤ L₂) :
     ∃ θR₁ θL₁ θR₂ θL₂ : ℝ,
       pR₁ = circularArcPoint (pitchRadius g₁) θR₁ ∧
       pL₁ = circularArcPoint (pitchRadius g₁) θL₁ ∧
@@ -86,12 +87,12 @@ theorem abs_circumferentialBacklash_le_of_pitchCrossings (g₁ g₂ : GearProfil
       |circumferentialBacklash g₁
           (measuredToothThickness (pitchRadius g₁) θR₁ θL₁)
           (measuredToothThickness (pitchRadius g₂) θR₂ θL₂)| ≤
-        2 * curveToothThicknessBudget L := by
+        curveToothThicknessBudget L₁ + curveToothThicknessBudget L₂ := by
   obtain ⟨θR₁, θL₁, hR₁, hL₁, hbound₁⟩ :=
-    measuredToothThickness_within_tolerance_of_standard g₁ L hx₁ hb₁ hpa₁ htm₁
+    measuredToothThickness_within_tolerance_of_standard g₁ L₁ hx₁ hb₁ hpa₁ htm₁
       hpR₁ hpL₁ hdR₁ hdL₁
   obtain ⟨θR₂, θL₂, hR₂, hL₂, hbound₂⟩ :=
-    measuredToothThickness_within_tolerance_of_standard g₂ L hx₂ hb₂ hpa₂ htm₂
+    measuredToothThickness_within_tolerance_of_standard g₂ L₂ hx₂ hb₂ hpa₂ htm₂
       hpR₂ hpL₂ hdR₂ hdL₂
   refine ⟨θR₁, θL₁, θR₂, θL₂, hR₁, hL₁, hR₂, hL₂, ?_⟩
   have := abs_circumferentialBacklash_le g₁ g₂ _ _ _ _ hm hbound₁ hbound₂

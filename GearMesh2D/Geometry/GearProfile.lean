@@ -109,18 +109,10 @@ theorem pitchToothThickness_of_profileShift_zero (g : GearProfile) (h : g.profil
   unfold pitchToothThickness nominalToothThickness
   rw [h]; ring
 
-/-- 半径オフセットが歯厚に与える寄与（簡略: `δ_a - δ_d`）。 -/
-noncomputable def toothThicknessOffset (g : GearProfile) : ℝ :=
-  g.addendumOffset - g.dedendumOffset
-
-/-- オフセット込みの設計歯厚 `s₀ + δ_a - δ_d`（曲線偏差は別途上界）。 -/
-noncomputable def designToothThickness (g : GearProfile) : ℝ :=
-  nominalToothThickness g + toothThicknessOffset g
-
-theorem designToothThickness_eq (g : GearProfile) :
-    designToothThickness g = nominalToothThickness g + g.addendumOffset - g.dedendumOffset := by
-  unfold designToothThickness nominalToothThickness toothThicknessOffset
-  ring
+/-! `addendumOffset` / `dedendumOffset` は歯先円・歯底円の**半径**の偏差なので、
+ピッチ円上の歯厚には影響しない。設計歯厚は `pitchToothThickness`（= `m(π/2 + 2x tan α)`）
+だけで決まる。かつてあった `designToothThickness = s₀ + δ_a - δ_d` は幾何的根拠のない
+簡略モデルだったので削除した。 -/
 
 theorem nominalToothThickness_pos (g : GearProfile) : 0 < nominalToothThickness g := by
   unfold nominalToothThickness

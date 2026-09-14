@@ -62,11 +62,12 @@ theorem hausdorffDist_surface_le_of_curveWithinTolerance {cAct cNom : ParamCurve
 
 `Tolerance/Deviation.lean` の `within_tolerance` から、押し出した歯面の
 Hausdorff 距離の上界が出る。2D の公差論がそのまま 3D の歯面に効く。 -/
-theorem within_tolerance_hausdorffDist_surface_le {g' g : GearProfile} {L b : ℝ} (hL : 0 ≤ L)
+theorem within_tolerance_hausdorffDist_surface_le {g' g : GearProfile} {Lr Lp b : ℝ}
+    (hL : 0 ≤ Lp)
     (hmin : g'.toothCurve.tMin = g.toothCurve.tMin)
     (hmax : g'.toothCurve.tMax = g.toothCurve.tMax)
-    (h : within_tolerance g' g L) :
-    Metric.hausdorffDist (g'.toothCurve.surface b) (g.toothCurve.surface b) ≤ L :=
+    (h : within_tolerance g' g Lr Lp) :
+    Metric.hausdorffDist (g'.toothCurve.surface b) (g.toothCurve.surface b) ≤ Lp :=
   hausdorffDist_surface_le_of_curveWithinTolerance hL hmin hmax h.curve_le
 
 end GearMesh2D

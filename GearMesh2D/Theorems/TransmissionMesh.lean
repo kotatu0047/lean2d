@@ -12,11 +12,11 @@ open GearProfile
 
 /-- 公差内でもピッチ点接触と伝達比が保たれる。 -/
 theorem tolerance_preserves_transmission
-    (g₁ g₂ g₁' g₂' : GearProfile) (L : ℝ)
-    (h_tol1 : within_tolerance g₁' g₁ L)
-    (h_tol2 : within_tolerance g₂' g₂ L)
-    (hL₀ : 0 ≤ L)
-    (h_L : L ≤ L_max g₁ g₂)
+    (g₁ g₂ g₁' g₂' : GearProfile) (Lr₁ Lp₁ Lr₂ Lp₂ : ℝ)
+    (h_tol1 : within_tolerance g₁' g₁ Lr₁ Lp₁)
+    (h_tol2 : within_tolerance g₂' g₂ Lr₂ Lp₂)
+    (hL₀ : 0 ≤ Lr₁)
+    (h_L : Lr₁ ≤ L_max g₁ g₂)
     (h_nom : correctTransmission g₁ g₂ (standardCenterDistance g₁ g₂))
     (h_couple₁ : addendumRadius g₁' + dedendumRadius g₂' =
       addendumRadius g₁ + dedendumRadius g₂)
@@ -25,7 +25,8 @@ theorem tolerance_preserves_transmission
     correctTransmission g₁' g₂' (actualCenterDistance g₁' g₂') := by
   rcases h_nom with ⟨h_contact, _⟩
   rcases h_contact with ⟨h_mesh, _, h_conj⟩
-  have h_mesh' := tolerance_implies_mesh g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ h_L h_mesh
+  have h_mesh' := tolerance_implies_mesh g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2 hL₀ h_L
+    h_mesh
     h_couple₁ h_couple₂
   have h_a : actualCenterDistance g₁' g₂' = standardCenterDistance g₁ g₂ :=
     actualCenterDistance_eq_standard h_tol1 h_tol2
@@ -79,7 +80,7 @@ theorem tolerance_preserves_transmission_gear20_gear40 :
     correctTransmission gear20_actual gear40_actual
       (actualCenterDistance gear20_actual gear40_actual) := by
   have h_nom := correctTransmission_gear20_gear40
-  exact tolerance_preserves_transmission gear20 gear40 gear20_actual gear40_actual 0.1
+  exact tolerance_preserves_transmission gear20 gear40 gear20_actual gear40_actual 0.1 0.1 0.1 0.1
     within_tolerance_gear20 within_tolerance_gear40 (by norm_num)
     (by rw [L_max_gear20_gear40]; norm_num) h_nom clearance_coupling_gear20_gear40
     clearance_coupling_gear40_gear20
@@ -89,7 +90,7 @@ noncomputable def gear20_offset : GearProfile :=
   gear20.withShapeOffsets 0.04 (-0.04) (by norm_num [gear20])
 
 theorem within_tolerance_gear20_offset :
-    within_tolerance gear20_offset gear20 0.1 := by
+    within_tolerance gear20_offset gear20 0.1 0.1 := by
   unfold gear20_offset GearProfile.withShapeOffsets gear20
   refine ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
   · norm_num [abs_le]
@@ -98,19 +99,10 @@ theorem within_tolerance_gear20_offset :
     simp only [dist2D_self]
     norm_num
 
-/-- オフセット例: `δ_a = 0.04`, `δ_d = -0.04` なら設計歯厚は `+0.08` mm。 -/
-theorem designToothThickness_gear20_offset :
-    GearProfile.designToothThickness gear20_offset -
-      GearProfile.designToothThickness gear20 = 0.08 := by
-  simp [gear20_offset, gear20, GearProfile.withShapeOffsets,
-    GearProfile.designToothThickness, GearProfile.nominalToothThickness,
-    GearProfile.toothThicknessOffset]
-  norm_num
-
-theorem within_tolerance_tooth_thickness_gear20_offset :
-    |GearProfile.designToothThickness gear20_offset -
-        GearProfile.designToothThickness gear20| ≤ 2 * 0.1 :=
-  within_tolerance_tooth_thickness_offset_bound within_tolerance_gear20_offset
+/-- オフセット例: 歯先/歯底の半径をずらしてもピッチ円上の歯厚は変わらない。 -/
+theorem pitchToothThickness_gear20_offset :
+    GearProfile.pitchToothThickness gear20_offset =
+      GearProfile.pitchToothThickness gear20 := rfl
 
 /-- オフセット `δ_d = -δ_a` なら各方向の頂隙が保存される。
 
@@ -127,7 +119,7 @@ theorem tolerance_preserves_transmission_gear20_offset :
     correctTransmission gear20_offset gear20_offset
       (actualCenterDistance gear20_offset gear20_offset) := by
   have h_nom := correctTransmission_gear20
-  exact tolerance_preserves_transmission gear20 gear20 gear20_offset gear20_offset 0.1
+  exact tolerance_preserves_transmission gear20 gear20 gear20_offset gear20_offset 0.1 0.1 0.1 0.1
     within_tolerance_gear20_offset within_tolerance_gear20_offset (by norm_num)
     (by rw [L_max_gear20]; norm_num) h_nom clearance_coupling_gear20_offset
     clearance_coupling_gear20_offset

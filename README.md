@@ -330,8 +330,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `tolerance_implies_mesh` | `Theorems/ToleranceMesh.lean` | 公差 `L ≤ L_max` なら実形状も噛み合う |
 | `tolerance_implies_mesh_standard` | `Theorems/StandardGearMesh.lean` | 同、標準歯ペア向けに前提を整理した版 |
 | `L_max_standard` | `Meshing/Interference.lean` | 臨界公差は `L_max = m/4`（歯数・圧力角に非依存） |
-| `within_tolerance_tooth_thickness_offset_bound` | `Tolerance/Deviation.lean` | 設計歯厚の偏差 `≤ 2L` |
-| `toothThicknessTotalBudget_eq` | 同上 | 合成歯厚誤差の上界 `(2 + π) L` |
+| `curveToothThicknessBudget_eq` | `Tolerance/Deviation.lean` | 歯形公差が歯厚に与える上界 `π L`（幾何から導出） |
 
 ### 伝達比と運動学
 
@@ -594,11 +593,11 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `arc_le_of_dist_le` | `Tolerance/ToothThickness.lean` | 同一円周上の 2 点の距離が `L` 以内なら弧長は `(π/2) L` 以下（Jordan の不等式） |
 | `measuredToothThickness_deviation_le` | 同上 | **実測歯厚の偏差は `π L` 以下**（`curveToothThicknessBudget` の幾何的裏付け） |
 | `exists_circularArcPoint_near` | `Tolerance/MeasuredToothThickness.lean` | 円周上の点は基準角から `π` 以内の極形式で表せる |
-| `measuredToothThickness_within_tolerance` | 同上 | **実測歯厚は設計値 `m(π/2 + 2x tan α)` から `π L` 以内** |
-| `measuredToothThickness_within_totalBudget` | 同上 | **実測歯厚は設計歯厚から `(2 + π) L` 以内**（歯厚予算が実測量の定理になる） |
+| `measuredToothThickness_within_tolerance` | 同上 | **実測歯厚は設計値 `m(π/2 + 2x tan α)` から `π L_profile` 以内** |
+| `measuredToothThickness_within_tolerance_actual` | 同上 | 同、基準を実歯車 `g'` の設計歯厚に取った版 |
 | `circumferentialBacklash` | `Tolerance/Backlash.lean` | ピッチ円上のバックラッシュ `j = π m − s₁ − s₂` |
 | `circumferentialBacklash_nominal` | 同上 | ノミナル歯厚どうしならバックラッシュは 0 |
-| `abs_circumferentialBacklash_le_of_pitchCrossings` | 同上 | **公差 `L` のペアのバックラッシュは `2 π L` 以内** |
+| `abs_circumferentialBacklash_le_of_pitchCrossings` | 同上 | **歯形公差 `L₁` / `L₂` のペアのバックラッシュは `π(L₁+L₂)` 以内**（左右で公差が違ってよい） |
 | `curveWithinTolerance_hausdorff` | `Tolerance/Hausdorff.lean` | パラメータごとの公差 ⇒ Hausdorff 公差 |
 | `hausdorffDist_image_le` | 同上 | `Metric.hausdorffDist` による上界 |
 | `curveHausdorffWithinTolerance_congr_image` | 同上 | 再パラメータ化に対する不変性 |

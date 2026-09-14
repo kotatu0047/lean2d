@@ -122,11 +122,11 @@ theorem curveHausdorffWithinTolerance_congr_image {c₁ c₁' c₂ c₂' : Param
 /-! ## 歯車プロファイルへの適用 -/
 
 /-- `within_tolerance` の歯廓曲線部分を Hausdorff 距離の上界に読み替える。 -/
-theorem within_tolerance_hausdorffDist_le {g' g : GearProfile} {L : ℝ} (hL : 0 ≤ L)
+theorem within_tolerance_hausdorffDist_le {g' g : GearProfile} {Lr Lp : ℝ} (hL : 0 ≤ Lp)
     (hmin : g'.toothCurve.tMin = g.toothCurve.tMin)
     (hmax : g'.toothCurve.tMax = g.toothCurve.tMax)
-    (h : within_tolerance g' g L) :
-    Metric.hausdorffDist g'.toothCurve.image g.toothCurve.image ≤ L :=
+    (h : within_tolerance g' g Lr Lp) :
+    Metric.hausdorffDist g'.toothCurve.image g.toothCurve.image ≤ Lp :=
   hausdorffDist_image_le_of_curveWithinTolerance hL hmin hmax h.curve_le
 
 end GearMesh2D

@@ -28,8 +28,8 @@ open GearProfile
 
 /-- 交差する偏差が逆符号なら、両方向の頂隙が保存される。 -/
 theorem clearance_coupling_of_cross_offsets
-    (g₁ g₂ g₁' g₂' : GearProfile) (L : ℝ)
-    (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
+    (g₁ g₂ g₁' g₂' : GearProfile) (Lr₁ Lp₁ Lr₂ Lp₂ : ℝ)
+    (h_tol1 : within_tolerance g₁' g₁ Lr₁ Lp₁) (h_tol2 : within_tolerance g₂' g₂ Lr₂ Lp₂)
     (ha₁ : g₁.addendumOffset = 0) (hd₁ : g₁.dedendumOffset = 0)
     (ha₂ : g₂.addendumOffset = 0) (hd₂ : g₂.dedendumOffset = 0)
     (hcross₁ : g₂'.dedendumOffset = -g₁'.addendumOffset)
@@ -53,46 +53,47 @@ theorem clearance_coupling_of_cross_offsets
 「標準設計」「ノミナル偏差 0」「実形状の偏差が逆符号」「`L ≤ m/4`」
 だけを与えればよい。 -/
 theorem tolerance_implies_mesh_standard
-    (g₁ g₂ g₁' g₂' : GearProfile) (L : ℝ)
+    (g₁ g₂ g₁' g₂' : GearProfile) (Lr₁ Lp₁ Lr₂ Lp₂ : ℝ)
     (hdesign : standard_design g₁ g₂)
     (ha₁ : g₁.addendumOffset = 0) (hd₁ : g₁.dedendumOffset = 0)
     (ha₂ : g₂.addendumOffset = 0) (hd₂ : g₂.dedendumOffset = 0)
-    (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
+    (h_tol1 : within_tolerance g₁' g₁ Lr₁ Lp₁) (h_tol2 : within_tolerance g₂' g₂ Lr₂ Lp₂)
     (hcross₁ : g₂'.dedendumOffset = -g₁'.addendumOffset)
     (hcross₂ : g₁'.dedendumOffset = -g₂'.addendumOffset)
-    (hL₀ : 0 ≤ L) (hL : L ≤ g₁.module / 4) :
+    (hL₀ : 0 ≤ Lr₁) (hL : Lr₁ ≤ g₁.module / 4) :
     Meshes g₁' g₂' (actualCenterDistance g₁' g₂') := by
   have hm : g₁.module = g₂.module := hdesign.module_eq
-  have hLmax : L ≤ L_max g₁ g₂ := by
+  have hLmax : Lr₁ ≤ L_max g₁ g₂ := by
     rw [L_max_standard g₁ g₂ hm hdesign.profileShift_sum hdesign.addendumShortening₁
       hdesign.addendumShortening₂ ha₁ hd₁ ha₂ hd₂]; exact hL
-  exact tolerance_implies_mesh g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ hLmax
+  exact tolerance_implies_mesh g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2 hL₀ hLmax
     (nominal_meshes g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
-    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2
       ha₁ hd₁ ha₂ hd₂ hcross₁ hcross₂).1
-    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2
       ha₁ hd₁ ha₂ hd₂ hcross₁ hcross₂).2
 
 /-- 任意歯数の標準歯車ペアに対する伝達比保存定理。 -/
 theorem tolerance_preserves_transmission_standard
-    (g₁ g₂ g₁' g₂' : GearProfile) (L : ℝ)
+    (g₁ g₂ g₁' g₂' : GearProfile) (Lr₁ Lp₁ Lr₂ Lp₂ : ℝ)
     (hdesign : standard_design g₁ g₂)
     (ha₁ : g₁.addendumOffset = 0) (hd₁ : g₁.dedendumOffset = 0)
     (ha₂ : g₂.addendumOffset = 0) (hd₂ : g₂.dedendumOffset = 0)
-    (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
+    (h_tol1 : within_tolerance g₁' g₁ Lr₁ Lp₁) (h_tol2 : within_tolerance g₂' g₂ Lr₂ Lp₂)
     (hcross₁ : g₂'.dedendumOffset = -g₁'.addendumOffset)
     (hcross₂ : g₁'.dedendumOffset = -g₂'.addendumOffset)
-    (hL₀ : 0 ≤ L) (hL : L ≤ g₁.module / 4) :
+    (hL₀ : 0 ≤ Lr₁) (hL : Lr₁ ≤ g₁.module / 4) :
     correctTransmission g₁' g₂' (actualCenterDistance g₁' g₂') := by
   have hm : g₁.module = g₂.module := hdesign.module_eq
-  have hLmax : L ≤ L_max g₁ g₂ := by
+  have hLmax : Lr₁ ≤ L_max g₁ g₂ := by
     rw [L_max_standard g₁ g₂ hm hdesign.profileShift_sum hdesign.addendumShortening₁
       hdesign.addendumShortening₂ ha₁ hd₁ ha₂ hd₂]; exact hL
-  exact tolerance_preserves_transmission g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ hLmax
+  exact tolerance_preserves_transmission g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2
+    hL₀ hLmax
     (correctTransmission_standard g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
-    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2
       ha₁ hd₁ ha₂ hd₂ hcross₁ hcross₂).1
-    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2
       ha₁ hd₁ ha₂ hd₂ hcross₁ hcross₂).2
 
 /-! ## 運動学を含む伝達条件の公差保存 -/
@@ -102,17 +103,17 @@ theorem tolerance_preserves_transmission_standard
 `within_tolerance` はモジュールと歯数を保つのでピッチ半径が変わらず、
 すべりなし条件そのものが実形状とノミナル形状で一致する。 -/
 theorem tolerance_preserves_kinematicTransmission
-    (g₁ g₂ g₁' g₂' : GearProfile) (L : ℝ)
-    (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
-    (hL₀ : 0 ≤ L) (h_L : L ≤ L_max g₁ g₂)
+    (g₁ g₂ g₁' g₂' : GearProfile) (Lr₁ Lp₁ Lr₂ Lp₂ : ℝ)
+    (h_tol1 : within_tolerance g₁' g₁ Lr₁ Lp₁) (h_tol2 : within_tolerance g₂' g₂ Lr₂ Lp₂)
+    (hL₀ : 0 ≤ Lr₁) (h_L : Lr₁ ≤ L_max g₁ g₂)
     (h_nom : kinematicTransmission g₁ g₂ (standardCenterDistance g₁ g₂))
     (h_couple₁ : addendumRadius g₁' + dedendumRadius g₂' =
       addendumRadius g₁ + dedendumRadius g₂)
     (h_couple₂ : addendumRadius g₂' + dedendumRadius g₁' =
       addendumRadius g₂ + dedendumRadius g₁) :
     kinematicTransmission g₁' g₂' (actualCenterDistance g₁' g₂') := by
-  refine ⟨tolerance_preserves_transmission g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ h_L h_nom.1
-    h_couple₁ h_couple₂, ?_⟩
+  refine ⟨tolerance_preserves_transmission g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2
+    hL₀ h_L h_nom.1 h_couple₁ h_couple₂, ?_⟩
   intro ω₁ ω₂ hroll hω₂
   have hz₁ : g₁'.teeth = g₁.teeth := h_tol1.teeth_eq
   have hz₂ : g₂'.teeth = g₂.teeth := h_tol2.teeth_eq
@@ -127,24 +128,25 @@ theorem tolerance_preserves_kinematicTransmission
 
 /-- 任意歯数の標準歯車ペアに対する運動学的伝達条件の保存。 -/
 theorem tolerance_preserves_kinematicTransmission_standard
-    (g₁ g₂ g₁' g₂' : GearProfile) (L : ℝ)
+    (g₁ g₂ g₁' g₂' : GearProfile) (Lr₁ Lp₁ Lr₂ Lp₂ : ℝ)
     (hdesign : standard_design g₁ g₂)
     (ha₁ : g₁.addendumOffset = 0) (hd₁ : g₁.dedendumOffset = 0)
     (ha₂ : g₂.addendumOffset = 0) (hd₂ : g₂.dedendumOffset = 0)
-    (h_tol1 : within_tolerance g₁' g₁ L) (h_tol2 : within_tolerance g₂' g₂ L)
+    (h_tol1 : within_tolerance g₁' g₁ Lr₁ Lp₁) (h_tol2 : within_tolerance g₂' g₂ Lr₂ Lp₂)
     (hcross₁ : g₂'.dedendumOffset = -g₁'.addendumOffset)
     (hcross₂ : g₁'.dedendumOffset = -g₂'.addendumOffset)
-    (hL₀ : 0 ≤ L) (hL : L ≤ g₁.module / 4) :
+    (hL₀ : 0 ≤ Lr₁) (hL : Lr₁ ≤ g₁.module / 4) :
     kinematicTransmission g₁' g₂' (actualCenterDistance g₁' g₂') := by
   have hm : g₁.module = g₂.module := hdesign.module_eq
-  have hLmax : L ≤ L_max g₁ g₂ := by
+  have hLmax : Lr₁ ≤ L_max g₁ g₂ := by
     rw [L_max_standard g₁ g₂ hm hdesign.profileShift_sum hdesign.addendumShortening₁
       hdesign.addendumShortening₂ ha₁ hd₁ ha₂ hd₂]; exact hL
-  exact tolerance_preserves_kinematicTransmission g₁ g₂ g₁' g₂' L h_tol1 h_tol2 hL₀ hLmax
+  exact tolerance_preserves_kinematicTransmission g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2
+    hL₀ hLmax
     (kinematicTransmission_standard g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
-    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2
       ha₁ hd₁ ha₂ hd₂ hcross₁ hcross₂).1
-    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' L h_tol1 h_tol2
+    (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2
       ha₁ hd₁ ha₂ hd₂ hcross₁ hcross₂).2
 
 /-! ## `mkStandard` による任意パラメータの歯車
@@ -269,11 +271,12 @@ theorem transmission_ratio_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂) (ω�
   transmission_ratio_from_kinematics (mkStandard m z₁ α hm hz₁ hα hα')
     (mkStandard m z₂ α hm hz₂ hα hα') ω₁ ω₂ rfl hroll hω₂
 
-/-- 公称歯厚は `s₀ = π m / 2`。 -/
-theorem designToothThickness_mkStandard (hz : 0 < z) :
-    designToothThickness (mkStandard m z α hm hz hα hα') = Real.pi * m / 2 := by
-  unfold designToothThickness nominalToothThickness toothThicknessOffset
-  simp
+/-- 設計歯厚は `s = π m / 2`（標準歯なので転位項は 0）。 -/
+theorem pitchToothThickness_mkStandard (hz : 0 < z) :
+    pitchToothThickness (mkStandard m z α hm hz hα hα') = Real.pi * m / 2 := by
+  unfold pitchToothThickness
+  change m * (Real.pi / 2 + 2 * 0 * Real.tan α) = Real.pi * m / 2
+  ring
 
 end MkStandard
 

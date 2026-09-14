@@ -135,7 +135,8 @@ theorem measuredToothThickness_gear20_within_tolerance :
     (by rw [dist2D_self]; norm_num)
     (by rw [dist2D_self]; norm_num)
 
-/-- 具体例: 20×40 ペアのバックラッシュは公差 `0.1` に対し `2 π · 0.1` 以内。 -/
+/-- 具体例: 歯形公差が `L₁ = 0.1`（歯車 20）と `L₂ = 0.05`（歯車 40）と違っても、
+バックラッシュは `π(L₁ + L₂)` 以内。 -/
 theorem backlash_gear20_gear40_le :
     ∃ θR₁ θL₁ θR₂ θL₂ : ℝ,
       gear20.rightFlankγ (rightFlankPitchParam gear20) =
@@ -149,8 +150,8 @@ theorem backlash_gear20_gear40_le :
       |circumferentialBacklash gear20
           (measuredToothThickness (pitchRadius gear20) θR₁ θL₁)
           (measuredToothThickness (pitchRadius gear40) θR₂ θL₂)| ≤
-        2 * curveToothThicknessBudget 0.1 :=
-  abs_circumferentialBacklash_le_of_pitchCrossings gear20 gear40 0.1 rfl rfl rfl
+        curveToothThicknessBudget 0.1 + curveToothThicknessBudget 0.05 :=
+  abs_circumferentialBacklash_le_of_pitchCrossings gear20 gear40 0.1 0.05 rfl rfl rfl
     baseRadius_gear20_pos pitchRadius_le_addendumRadius_gear20 involuteTMax_gear20_pos
     baseRadius_gear40_pos pitchRadius_le_addendumRadius_gear40 involuteTMax_gear40_pos
     (dist_rightFlank_pitchParam gear20 baseRadius_gear20_pos
