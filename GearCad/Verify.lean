@@ -360,12 +360,21 @@ def basePitchHi (v : VerifySpec) : Float := ceilTo 6 (3.141593 * v.module * v.co
 /-- 半径方向の上限 `L_max = m/4`（標準歯ペア）。 -/
 def radialToleranceMax (v : VerifySpec) : Float := v.module / 4.0
 
-/-- 円周方向の予算 `(Δs₁ + Δs₂ + 2Δa tanα − F_p₁ − F_p₂) / π`。
+/-- 円周方向に効く歯厚予算の係数 `2π/3` の上界。
 
-歯形公差の和 `L₁ + L₂` がこれ以下ならバックラッシュは正（噛み込まない）。 -/
+`Tolerance/ToothThickness.lean` の `arc_le_of_dist_le_of_le_radius` により、
+弦が半径以下なら弧長の係数は `π/2` ではなく `π/3` になり、両フランクで `2π/3`。
+判定を安全側に倒すため `π < 3.141593` から上に丸める。 -/
+def toothThicknessCoeff : Float := 2.094396
+
+/-- 円周方向の予算 `(Δs₁ + Δs₂ + 2Δa tanα − F_p₁ − F_p₂) · 3 / (2π)`。
+
+歯形公差の和 `L₁ + L₂` がこれ以下ならバックラッシュは正（噛み込まない）。
+係数が `π` ではなく `2π/3` なのは `L ≤ r_p` を使って締めた版だから。 -/
 def profileToleranceBudget (v : VerifySpec) : Float :=
   let p := v.process
-  (v.thinning1 + v.thinning2 + 2.0 * p.deltaAMin * v.alphaB.tanLo - p.fp1 - p.fp2) / pi
+  (v.thinning1 + v.thinning2 + 2.0 * p.deltaAMin * v.alphaB.tanLo - p.fp1 - p.fp2) * 3.0 /
+    (2.0 * pi)
 
 /-- 予算判定に使う `tan α` の界（`Δa` の符号で入れ替わる）。 -/
 def backlashTan (v : VerifySpec) : Float :=
@@ -375,11 +384,16 @@ def backlashTan (v : VerifySpec) : Float :=
 def radialToleranceOk (v : VerifySpec) : Bool :=
   v.process.lRadial ≤ v.radialToleranceMax
 
-/-- 円周方向の予算条件（`π(L₁+L₂) + F_p₁ + F_p₂ ≤ Δs₁+Δs₂+2Δa tanα`）。 -/
+/-- 歯形公差が半径以下か（これを満たすとき係数 `2π/3` の締めた予算が使える）。 -/
+def profileLeRadiusOk (v : VerifySpec) : Bool :=
+  v.process.lProfile1 ≤ v.spec1.pitchRadius && v.process.lProfile2 ≤ v.spec2.pitchRadius
+
+/-- 円周方向の予算条件（`2π/3·(L₁+L₂) + F_p₁ + F_p₂ ≤ Δs₁+Δs₂+2Δa tanα`）。 -/
 def backlashOk (v : VerifySpec) : Bool :=
   let p := v.process
-  3.141593 * (p.lProfile1 + p.lProfile2) + p.fp1 + p.fp2 ≤
-    v.thinning1 + v.thinning2 + 2.0 * p.deltaAMin * v.backlashTan
+  v.profileLeRadiusOk &&
+    toothThicknessCoeff * (p.lProfile1 + p.lProfile2) + p.fp1 + p.fp2 ≤
+      v.thinning1 + v.thinning2 + 2.0 * p.deltaAMin * v.backlashTan
 
 /-- 許せる中心距離の最悪側 `Δa_min`。
 
@@ -388,7 +402,7 @@ def backlashOk (v : VerifySpec) : Bool :=
 入れ替える（安全側に倒すため）。 -/
 def centerDistanceBudget (v : VerifySpec) : Float :=
   let p := v.process
-  let need := 3.141593 * (p.lProfile1 + p.lProfile2) + p.fp1 + p.fp2 -
+  let need := toothThicknessCoeff * (p.lProfile1 + p.lProfile2) + p.fp1 + p.fp2 -
     v.thinning1 - v.thinning2
   need / (2.0 * (if need ≥ 0.0 then v.tanLo else v.tanHi))
 
@@ -412,10 +426,10 @@ def toleranceLines (v : VerifySpec) : Array ToleranceLine :=
       value := p.lRadial, ok := v.radialToleranceOk, note := "m/4" },
     { label := "L_profile", rel := "≤", limit := v.profileToleranceBudget
       value := p.lProfile1 + p.lProfile2, ok := v.backlashOk
-      note := "(Δs + 2Δa tanα − F_p)/π" },
+      note := "(Δs + 2Δa tanα − F_p)·3/(2π)" },
     { label := "Δa_min", rel := "≥", limit := v.centerDistanceBudget
       value := p.deltaAMin, ok := v.centerDistanceOk
-      note := "(πL_profile + F_p − Δs)/(2 tanα)" }]
+      note := "(2π/3·L_profile + F_p − Δs)/(2 tanα)" }]
 
 /-- 標準中心距離 `a₀ = m(z₁+z₂)/2`。 -/
 def centerDist (v : VerifySpec) : Float := v.module * (v.z1 + v.z2).toFloat / 2.0
@@ -1187,19 +1201,30 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
         detail := s!"L_radial = {fmtD pr.lRadial} ≤ {fmtD v.radialToleranceMax} mm（= m/4）"
         fix := if v.radialToleranceOk then ""
           else s!"L_radial を {fmtD v.radialToleranceMax} mm 以下にする" },
-      { label := "円周方向の公差", statement := "π(L₁+L₂) + F_p ≤ Δs + 2Δa tanα"
+      { label := "歯形公差が半径以下", statement := "L_profile ≤ r_p"
+        src := if v.profileLeRadiusOk then
+            s!"theorem verified_profile_le_pitchRadius :
+    ({fmtR pr.lProfile1} : ℝ) ≤ pitchRadius T₁ ∧
+      ({fmtR pr.lProfile2} : ℝ) ≤ pitchRadius T₂ := by
+  constructor <;> norm_num [pitchRadius, T₁, T₂, g₁, g₂]"
+          else ""
+        ok := v.profileLeRadiusOk
+        detail := s!"L_profile = {fmtD pr.lProfile1} / {fmtD pr.lProfile2} ≤ \
+r_p = {fmtD v.spec1.pitchRadius} / {fmtD v.spec2.pitchRadius} mm（弧長の係数が 2π/3 に締まる）"
+        fix := if v.profileLeRadiusOk then "" else "歯形公差をピッチ円半径以下にする" },
+      { label := "円周方向の公差", statement := "2π/3·(L₁+L₂) + F_p ≤ Δs + 2Δa tanα"
         src := if v.standard && v.backlashOk then
             s!"theorem verified_backlash_nonneg (a s₁ s₂ : ℝ)
     (h₁ : |s₁ - pitchToothThickness T₁| ≤
-      curveToothThicknessBudget {fmtR pr.lProfile1} + {fmtR pr.fp1})
+      curveToothThicknessBudgetTight {fmtR pr.lProfile1} + {fmtR pr.fp1})
     (h₂ : |s₂ - pitchToothThickness T₂| ≤
-      curveToothThicknessBudget {fmtR pr.lProfile2} + {fmtR pr.fp2})
+      curveToothThicknessBudgetTight {fmtR pr.lProfile2} + {fmtR pr.fp2})
     (ha : standardCenterDistance T₁ T₂ + ({fmtR pr.deltaAMin} : ℝ) ≤ a) :
     0 ≤ backlashAt T₁ T₂ a s₁ s₂ := by
   have hαT : T₁.pressureAngle = α := rfl
   have hT₁ : T₁.toothThinning = ({fmtR v.thinning1} : ℝ) := rfl
   have hT₂ : T₂.toothThinning = ({fmtR v.thinning2} : ℝ) := rfl
-  refine backlash_nonneg_of_profile_and_pitch_error T₁ T₂ a s₁ s₂
+  refine backlash_nonneg_of_profile_and_pitch_error_tight T₁ T₂ a s₁ s₂
     {fmtR pr.lProfile1} {fmtR pr.lProfile2} {fmtR pr.fp1} {fmtR pr.fp2} {fmtR pr.deltaAMin}
     rfl rfl rfl h₁ h₂ ha (by rw [hαT]; linarith [hα_tan_lo]) ?_
   rw [hαT, hT₁, hT₂]

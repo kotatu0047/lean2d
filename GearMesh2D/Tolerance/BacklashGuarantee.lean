@@ -119,6 +119,26 @@ theorem backlash_nonneg_of_profile_and_pitch_error
   rw [curveToothThicknessBudget_eq, curveToothThicknessBudget_eq]
   linarith
 
+/-- **歯形公差が半径以下のときの版（係数 `2π/3`）。**
+
+`Tolerance/ToothThickness.lean` の `arc_le_of_dist_le_of_le_radius` により、
+弦が半径以下なら中心角が `π/3` に制限されて予算が 1.5 倍に広がる。
+歯車では `L ≤ r_p` は自明なので、実務ではこちらを使う。 -/
+theorem backlash_nonneg_of_profile_and_pitch_error_tight
+    (g₁ g₂ : GearProfile) (a s₁ s₂ L₁ L₂ Fp₁ Fp₂ Δa : ℝ)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (h₁ : |s₁ - pitchToothThickness g₁| ≤ curveToothThicknessBudgetTight L₁ + Fp₁)
+    (h₂ : |s₂ - pitchToothThickness g₂| ≤ curveToothThicknessBudgetTight L₂ + Fp₂)
+    (ha : standardCenterDistance g₁ g₂ + Δa ≤ a)
+    (htan : 0 ≤ Real.tan g₁.pressureAngle)
+    (hbudget : 2 * Real.pi / 3 * (L₁ + L₂) + Fp₁ + Fp₂ ≤
+      g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle) :
+    0 ≤ backlashAt g₁ g₂ a s₁ s₂ := by
+  refine backlash_nonneg_of_budget g₁ g₂ a s₁ s₂ _ _ Δa hm hx₁ hx₂ h₁ h₂ ha htan ?_
+  rw [curveToothThicknessBudgetTight_eq, curveToothThicknessBudgetTight_eq]
+  linarith
+
 /-- **歯形公差の上限（円周方向の `L_max`）。**
 
 歯厚減少・中心距離・累積ピッチ誤差が決まれば、許せる歯形公差が決まる。
@@ -135,6 +155,30 @@ theorem budget_of_le_profileToleranceBudget (g₁ g₂ : GearProfile) (L₁ L₂
   have hpi := Real.pi_pos
   unfold profileToleranceBudget at h
   rw [le_div_iff₀ hpi] at h
+  nlinarith [h, hpi]
+
+/-- 締めた版の歯形公差の上限（`profileToleranceBudget` の 1.5 倍）。 -/
+noncomputable def profileToleranceBudgetTight (g₁ g₂ : GearProfile) (Fp₁ Fp₂ Δa : ℝ) : ℝ :=
+  (g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle - Fp₁ - Fp₂) * 3 /
+    (2 * Real.pi)
+
+theorem budget_of_le_profileToleranceBudgetTight (g₁ g₂ : GearProfile) (L₁ L₂ Fp₁ Fp₂ Δa : ℝ)
+    (h : L₁ + L₂ ≤ profileToleranceBudgetTight g₁ g₂ Fp₁ Fp₂ Δa) :
+    2 * Real.pi / 3 * (L₁ + L₂) + Fp₁ + Fp₂ ≤
+      g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle := by
+  have hpi := Real.pi_pos
+  unfold profileToleranceBudgetTight at h
+  rw [le_div_iff₀ (by linarith)] at h
+  nlinarith [h, hpi]
+
+/-- 締めた上限は元の上限の 1.5 倍（予算が正のとき）。 -/
+theorem profileToleranceBudget_le_tight (g₁ g₂ : GearProfile) (Fp₁ Fp₂ Δa : ℝ)
+    (h : 0 ≤ g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle -
+      Fp₁ - Fp₂) :
+    profileToleranceBudget g₁ g₂ Fp₁ Fp₂ Δa ≤ profileToleranceBudgetTight g₁ g₂ Fp₁ Fp₂ Δa := by
+  have hpi := Real.pi_pos
+  unfold profileToleranceBudget profileToleranceBudgetTight
+  rw [div_le_div_iff₀ hpi (by linarith)]
   nlinarith [h, hpi]
 
 /-! ## 具体例: `m = 2`, `z = 20 × 40`, 歯厚減少 `Δs = 0.05` mm/歯車

@@ -133,6 +133,35 @@ theorem measuredToothThickness_within_tolerance (g : GearProfile) (L : ℝ)
   · rw [← hθL, ← leftFlank_pitchPoint g hb hpa htm]
     exact hdL
 
+/-- **公差が半径以下なら予算は `(2π/3) L` に締まる。**
+
+`measuredToothThickness_within_tolerance` の係数を 1.5 倍改善した版。
+歯車では `L ≤ r_p` は自明（`L_max = m/4` に対し `r_p = m z / 2`）なので、
+実務ではこちらを使う。 -/
+theorem measuredToothThickness_within_tolerance_tight (g : GearProfile) (L : ℝ)
+    (hr : 0 < pitchRadius g) (hLr : L ≤ pitchRadius g)
+    (hb : 0 < baseRadius g) (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g)
+    {pR pL : Point2D}
+    (hpR : dist2D pR origin = pitchRadius g) (hpL : dist2D pL origin = pitchRadius g)
+    (hdR : dist2D pR (g.rightFlankγ (rightFlankPitchParam g)) ≤ L)
+    (hdL : dist2D pL (g.leftFlankγ (leftFlankPitchParam g)) ≤ L) :
+    ∃ θR θL : ℝ, pR = circularArcPoint (pitchRadius g) θR ∧
+      pL = circularArcPoint (pitchRadius g) θL ∧
+      |measuredToothThickness (pitchRadius g) θR θL - pitchToothThickness g| ≤
+        curveToothThicknessBudgetTight L := by
+  have hp : 0 ≤ pitchRadius g := pitchRadius_nonneg g
+  obtain ⟨θR, hθR, hθRnear⟩ :=
+    exists_circularArcPoint_near hp (pitchHalfAngle g) hpR
+  obtain ⟨θL, hθL, hθLnear⟩ :=
+    exists_circularArcPoint_near hp (-(pitchHalfAngle g)) hpL
+  refine ⟨θR, θL, hθR, hθL, ?_⟩
+  rw [← measuredToothThickness_at_pitch g, curveToothThicknessBudgetTight_eq]
+  refine measuredToothThickness_deviation_le_of_le_radius hr hLr hθRnear hθLnear ?_ ?_
+  · rw [← hθR, ← rightFlank_pitchPoint g hb hpa htm]
+    exact hdR
+  · rw [← hθL, ← leftFlank_pitchPoint g hb hpa htm]
+    exact hdL
+
 /-- 標準歯（`x = 0`）向けの系。設計値は公称歯厚 `π m / 2`。 -/
 theorem measuredToothThickness_within_tolerance_of_standard (g : GearProfile) (L : ℝ)
     (hx : g.profileShift = 0) (hs : g.toothThinning = 0)
@@ -177,6 +206,23 @@ theorem measuredToothThickness_within_tolerance_actual (g g' : GearProfile) (Lr 
         curveToothThicknessBudget L := by
   obtain ⟨θR, θL, h1, h2, hbnd⟩ :=
     measuredToothThickness_within_tolerance g L hb hpa htm hpR hpL hdR hdL
+  exact ⟨θR, θL, h1, h2, by rwa [pitchToothThickness_eq_of_within_tolerance htol]⟩
+
+/-- 実歯車 `g'` の設計歯厚を基準にした、締めた版。 -/
+theorem measuredToothThickness_within_tolerance_actual_tight (g g' : GearProfile) (Lr L : ℝ)
+    (htol : within_tolerance g' g Lr L)
+    (hr : 0 < pitchRadius g) (hLr : L ≤ pitchRadius g)
+    (hb : 0 < baseRadius g) (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g)
+    {pR pL : Point2D}
+    (hpR : dist2D pR origin = pitchRadius g) (hpL : dist2D pL origin = pitchRadius g)
+    (hdR : dist2D pR (g.rightFlankγ (rightFlankPitchParam g)) ≤ L)
+    (hdL : dist2D pL (g.leftFlankγ (leftFlankPitchParam g)) ≤ L) :
+    ∃ θR θL : ℝ, pR = circularArcPoint (pitchRadius g) θR ∧
+      pL = circularArcPoint (pitchRadius g) θL ∧
+      |measuredToothThickness (pitchRadius g) θR θL - pitchToothThickness g'| ≤
+        curveToothThicknessBudgetTight L := by
+  obtain ⟨θR, θL, h1, h2, hbnd⟩ :=
+    measuredToothThickness_within_tolerance_tight g L hr hLr hb hpa htm hpR hpL hdR hdL
   exact ⟨θR, θL, h1, h2, by rwa [pitchToothThickness_eq_of_within_tolerance htol]⟩
 
 end GearMesh2D

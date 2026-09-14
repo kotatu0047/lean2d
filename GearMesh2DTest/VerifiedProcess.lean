@@ -358,19 +358,26 @@ theorem verified_radial_tolerance :
   rw [verified_L_max]
   norm_num
 
--- 円周方向の公差: `π(L₁+L₂) + F_p ≤ Δs + 2Δa tanα`
+-- 歯形公差が半径以下: `L_profile ≤ r_p`
+open GearMesh2D GearMesh2D.GearProfile in
+theorem verified_profile_le_pitchRadius :
+    (0.010000 : ℝ) ≤ pitchRadius T₁ ∧
+      (0.010000 : ℝ) ≤ pitchRadius T₂ := by
+  constructor <;> norm_num [pitchRadius, T₁, T₂, g₁, g₂]
+
+-- 円周方向の公差: `2π/3·(L₁+L₂) + F_p ≤ Δs + 2Δa tanα`
 open GearMesh2D GearMesh2D.GearProfile in
 theorem verified_backlash_nonneg (a s₁ s₂ : ℝ)
     (h₁ : |s₁ - pitchToothThickness T₁| ≤
-      curveToothThicknessBudget 0.010000 + 0.002000)
+      curveToothThicknessBudgetTight 0.010000 + 0.002000)
     (h₂ : |s₂ - pitchToothThickness T₂| ≤
-      curveToothThicknessBudget 0.010000 + 0.002000)
+      curveToothThicknessBudgetTight 0.010000 + 0.002000)
     (ha : standardCenterDistance T₁ T₂ + ((-0.005000) : ℝ) ≤ a) :
     0 ≤ backlashAt T₁ T₂ a s₁ s₂ := by
   have hαT : T₁.pressureAngle = α := rfl
   have hT₁ : T₁.toothThinning = (0.050000 : ℝ) := rfl
   have hT₂ : T₂.toothThinning = (0.050000 : ℝ) := rfl
-  refine backlash_nonneg_of_profile_and_pitch_error T₁ T₂ a s₁ s₂
+  refine backlash_nonneg_of_profile_and_pitch_error_tight T₁ T₂ a s₁ s₂
     0.010000 0.010000 0.002000 0.002000 (-0.005000)
     rfl rfl rfl h₁ h₂ ha (by rw [hαT]; linarith [hα_tan_lo]) ?_
   rw [hαT, hT₁, hT₂]

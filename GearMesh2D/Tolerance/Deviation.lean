@@ -145,4 +145,27 @@ theorem curveToothThicknessBudget_nonneg {L : ℝ} (hL : 0 ≤ L) :
   unfold curveToothThicknessBudget
   positivity
 
+/-- **弦が半径以下のときの歯厚予算**（両フランク各 `(π/3) L`）。
+
+`curveToothThicknessBudget` の `π/2` は半円でしか達成されない最悪値で、
+`L ≤ r_p` という穏やかな仮定を置けば中心角が `π/3` 以下に制限され、
+係数は 1.5 倍改善する（`Tolerance/ToothThickness.lean` の
+`arc_le_of_dist_le_of_le_radius`）。歯車では `L_max = m/4` に対し
+`r_p = m z / 2` なので `L ≤ r_p` は自明に成り立つ。 -/
+noncomputable def curveToothThicknessBudgetTight (L : ℝ) : ℝ := 2 * Real.pi / 3 * L
+
+theorem curveToothThicknessBudgetTight_eq (L : ℝ) :
+    curveToothThicknessBudgetTight L = 2 * Real.pi / 3 * L := rfl
+
+theorem curveToothThicknessBudgetTight_nonneg {L : ℝ} (hL : 0 ≤ L) :
+    0 ≤ curveToothThicknessBudgetTight L := by
+  unfold curveToothThicknessBudgetTight
+  positivity
+
+/-- 締めた予算は元の予算以下（同じ `L` に対して 2/3 倍）。 -/
+theorem curveToothThicknessBudgetTight_le {L : ℝ} (hL : 0 ≤ L) :
+    curveToothThicknessBudgetTight L ≤ curveToothThicknessBudget L := by
+  unfold curveToothThicknessBudgetTight curveToothThicknessBudget
+  nlinarith [Real.pi_pos, hL]
+
 end GearMesh2D

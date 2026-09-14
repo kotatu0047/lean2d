@@ -173,11 +173,12 @@ process (L_radial = 0.1, L_profile = 0.01, Δa = -0.005, F_p = 0.002)
 ```
 工程への要求（Δs₁ = 0.0500, Δs₂ = 0.0500 から）
   L_radial  ≤    0.5000 mm  ✔  （指定 0.1000）
-  L_profile ≤    0.0294 mm  ✔  （指定 0.0200）
-  Δa_min    ≥   -0.0456 mm  ✔  （指定 -0.0050）
+  L_profile ≤    0.0441 mm  ✔  （指定 0.0200）
+  Δa_min    ≥   -0.0743 mm  ✔  （指定 -0.0050）
 
-✔ 半径方向の公差   L_radial ≤ L_max                L_radial = 0.100000 ≤ 0.500000 mm（= m/4）
-✔ 円周方向の公差   π(L₁+L₂) + F_p ≤ Δs + 2Δa tanα  L_profile = 0.010000 + 0.010000 ≤ 0.029399 mm
+✔ 半径方向の公差    L_radial ≤ L_max                     L_radial = 0.100000 ≤ 0.500000 mm（= m/4）
+✔ 歯形公差が半径以下  L_profile ≤ r_p                      弧長の係数が 2π/3 に締まる
+✔ 円周方向の公差    2π/3·(L₁+L₂) + F_p ≤ Δs + 2Δa tanα   L_profile = 0.010 + 0.010 ≤ 0.044099 mm
 ```
 
 公差には性質の違う 2 本のチャンネルがあり、**桁がひとつ以上違う**:
@@ -185,7 +186,7 @@ process (L_radial = 0.1, L_profile = 0.01, Δa = -0.005, F_p = 0.002)
 | チャンネル | 効き方 | 上限 | `m = 2` での値 |
 |---|---|---|---|
 | `L_radial` | 歯先・歯底の半径 → 歯頂干渉 | `L_max = m/4` | 0.5 mm |
-| `L_profile` | 歯形曲線 → 歯厚 → バックラッシュ | `(Δs + 2Δa tanα − F_p)/π` | 0.03 mm |
+| `L_profile` | 歯形曲線 → 歯厚 → バックラッシュ | `(Δs + 2Δa tanα − F_p)·3/(2π)` | 0.04 mm |
 
 `Δs` を入れないと円周方向の予算は 0 なので、`L_profile` を少しでも入れた瞬間に
 `✘` になる。これは表示の都合ではなく、**バックラッシュが負になる（噛み込む）** と
@@ -195,8 +196,15 @@ process (L_radial = 0.1, L_profile = 0.01, Δa = -0.005, F_p = 0.002)
 
 `Δa_min` の行は同じ不等式を中心距離について解いたもので、`L_profile` と
 トレードオフになる（歯形を正確にすれば中心距離のずれを許せる、逆も同じ）。
-根拠は `Tolerance/BacklashGuarantee.lean` の `backlash_nonneg_of_profile_and_pitch_error`
-で、`F_p` と `2Δa tanα` の項は導出ではなく**明示した仮定**である。
+根拠は `Tolerance/BacklashGuarantee.lean` の
+`backlash_nonneg_of_profile_and_pitch_error_tight` で、`F_p` と `2Δa tanα` の項は
+導出ではなく**明示した仮定**である。
+
+歯厚への換算係数が `π` ではなく `2π/3` なのは、弦が半径以下という仮定を足した
+締めた評価を使っているため（`arc_le_of_dist_le_of_le_radius`）。`π/2` は半円でしか
+達成されない最悪値で、`L ≤ r_p` を置くだけで中心角が `π/3` に制限され、
+予算は 1.5 倍に広がる。歯車では `L_max = m/4` に対し `r_p = m z / 2` なので
+この仮定は自明に成り立つが、主張として明示するため `#mesh` にも欄を出している。
 
 `GearDsl/Demo.lean` が動く例で、`lake build` にも含まれている。
 
@@ -645,6 +653,9 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `rightFlank_pitchPoint` / `leftFlank_pitchPoint` | 同上 | その点の極角は `±(π/(2z) + 2x tanα/z)` |
 | `measuredToothThickness_at_pitch` | 同上 | **ピッチ円上の歯厚は設計値 `m(π/2 + 2x tan α)` に一致**（標準歯なら `π m / 2`） |
 | `arc_le_of_dist_le` | `Tolerance/ToothThickness.lean` | 同一円周上の 2 点の距離が `L` 以内なら弧長は `(π/2) L` 以下（Jordan の不等式） |
+| `mul_div_le_sin` | 同上 | 区間を狭めた Jordan の不等式 `(sin a / a) u ≤ sin u`（`sin` の凹性） |
+| `arc_le_of_dist_le_of_le_radius` | 同上 | **弦が半径以下なら弧長は `(π/3) L` 以下**（`π/2` から 1.5 倍の改善） |
+| `measuredToothThickness_deviation_le_of_le_radius` | 同上 | 同、歯厚の偏差は `(2π/3) L` 以下 |
 | `measuredToothThickness_deviation_le` | 同上 | **実測歯厚の偏差は `π L` 以下**（`curveToothThicknessBudget` の幾何的裏付け） |
 | `exists_circularArcPoint_near` | `Tolerance/MeasuredToothThickness.lean` | 円周上の点は基準角から `π` 以内の極形式で表せる |
 | `measuredToothThickness_within_tolerance` | 同上 | **実測歯厚は設計値 `m(π/2 + 2x tan α)` から `π L_profile` 以内** |
@@ -655,7 +666,10 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `le_backlashAt` | 同上 | 保証されるバックラッシュの下界 `Δs₁+Δs₂ − (B₁+B₂) + 2Δa tan α` |
 | `backlash_nonneg_of_budget` | 同上 | **歯厚減少が誤差予算以上なら `j ≥ 0`（円周方向の主定理）** |
 | `backlash_nonneg_of_profile_and_pitch_error` | 同上 | 同、予算を `π(L₁+L₂) + F_p₁ + F_p₂` に分けた版 |
+| `backlash_nonneg_of_profile_and_pitch_error_tight` | 同上 | 同、`L ≤ r_p` を使って係数を `2π/3` に締めた版（実務で使う形） |
 | `profileToleranceBudget` | 同上 | **円周方向の `L_max`**。`(Δs₁+Δs₂+2Δa tanα−F_p₁−F_p₂)/π` |
+| `profileToleranceBudgetTight` | 同上 | 同、締めた版（1.5 倍） |
+| `measuredToothThickness_within_tolerance_tight` | `Tolerance/MeasuredToothThickness.lean` | 実測歯厚は設計値から `(2π/3) L_profile` 以内（`L ≤ r_p` のとき） |
 | `abs_circumferentialBacklash_le_of_pitchCrossings` | 同上 | **歯形公差 `L₁` / `L₂` のペアのバックラッシュは `π(L₁+L₂)` 以内**（左右で公差が違ってよい） |
 | `curveWithinTolerance_hausdorff` | `Tolerance/Hausdorff.lean` | パラメータごとの公差 ⇒ Hausdorff 公差 |
 | `hausdorffDist_image_le` | 同上 | `Metric.hausdorffDist` による上界 |
