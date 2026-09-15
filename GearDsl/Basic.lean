@@ -127,14 +127,22 @@ def elabProcessDecl : CommandElab := fun stx => do
     | "F_p1" | "Fp1" => p := { p with fp1 := v }
     | "F_p2" | "Fp2" => p := { p with fp2 := v }
     | "grade" | "JIS" => p := { p with jisGrade := v.toUInt32.toNat }
+    | "Δa_max" | "daMax" => p := { p with deltaAMax := v }
+    | "j_min" | "jmin" => p := { p with backlashMin := v }
+    | "j_max" | "jmax" => p := { p with backlashMax := v }
     | k => throwErrorAt f[0]
-        "知らない項目 `{k}`（L_radial, L_profile, Δa, F_p, grade のいずれか）"
+        "知らない項目 `{k}`（L_radial, L_profile, Δa, Δa_max, F_p, grade, \
+j_min, j_max のいずれか）"
   if p.lRadial < 0.0 || p.lProfile1 < 0.0 || p.lProfile2 < 0.0 then
     throwErrorAt stx "公差 L は 0 以上にしてください"
   if p.fp1 < 0.0 || p.fp2 < 0.0 then
     throwErrorAt stx "累積ピッチ誤差 F_p は 0 以上にしてください"
   if p.jisGrade != 0 && (p.jisGrade < 1 || p.jisGrade > 11) then
     throwErrorAt stx "JIS の精度等級は 1〜11 級にしてください"
+  if p.backlashMin < 0.0 || p.backlashMax < 0.0 then
+    throwErrorAt stx "バックラッシュの範囲は 0 以上にしてください"
+  if p.backlashMax != 0.0 && p.backlashMax < p.backlashMin then
+    throwErrorAt stx "j_max は j_min 以上にしてください"
   setProcess p
 
 /-- 歯車の諸元を表示する。 -/

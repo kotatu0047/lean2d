@@ -113,7 +113,23 @@ def jisProfileTolerance (t : JisTolerances) : Float :=
 def jisProfileToleranceCentered (t : JisTolerances) : Float :=
   (t.ffAlpha + t.fHAlpha) / 2000.0
 
+/-- **歯形形状誤差だけを取る版** [mm]（`ffα`、勾配 `fHα` を含めない）。
+
+勾配誤差 `fHα` は歯形の平均線の傾きで、ピッチ円上の歯厚を系統的にずらす。
+しかし歯厚は工具の切り込みで**設定する量**（歯厚マイクロメータやオーバーピンで
+測って合わせる）なので、系統分は設計上の歯厚減少 `Δs` に吸収される。ピッチ点で
+残る未制御の偏差は形状誤差 `ffα` だけ、という読み。
+
+廃止された旧 JIS B 1703 のバックラッシュ表との突き合わせは、この読みを支持する
+（`GearMesh2DTest/GearCadNumerics.lean` の検算を参照）。ただし裏付けは
+`m = 2`, `z = 20/40`, N8 級の 1 点だけなので、既定値は保守側の
+`jisProfileTolerance` のままにしてある。 -/
+def jisProfileToleranceForm (t : JisTolerances) : Float := t.ffAlpha / 1000.0
+
 /-- 累積ピッチ誤差 `F_p` [mm]。 -/
 def jisCumulativePitch (t : JisTolerances) : Float := t.Fp / 1000.0
+
+/-- 単一ピッチ誤差 `f_p` [mm]（隣接歯との相対位置）。 -/
+def jisSinglePitch (t : JisTolerances) : Float := t.fp / 1000.0
 
 end GearCad

@@ -154,7 +154,11 @@ private def applyProcessField (p : ProcessSpec) (k : String) (v : Float) :
   | "F_p1" | "Fp1" => .ok { p with fp1 := v }
   | "F_p2" | "Fp2" => .ok { p with fp2 := v }
   | "grade" | "JIS" => .ok { p with jisGrade := v.toUInt32.toNat }
-  | k => .error s!"知らない項目 `{k}`（L_radial, L_profile, Δa, F_p, grade のいずれか）"
+  | "Δa_max" | "daMax" => .ok { p with deltaAMax := v }
+  | "j_min" | "jmin" => .ok { p with backlashMin := v }
+  | "j_max" | "jmax" => .ok { p with backlashMax := v }
+  | k => .error s!"知らない項目 `{k}`（L_radial, L_profile, Δa, Δa_max, F_p, grade, \
+j_min, j_max のいずれか）"
 
 private def parseProcess (ln : Nat) (s : String) : Except Diag ProcessSpec := do
   let err (m : String) : Diag := ⟨ln, 0, "error", m⟩
@@ -182,6 +186,10 @@ private def parseProcess (ln : Nat) (s : String) : Except Diag ProcessSpec := do
     throw (err "累積ピッチ誤差 `F_p` は 0 以上にしてください")
   if p.jisGrade != 0 && (p.jisGrade < 1 || p.jisGrade > 11) then
     throw (err "JIS の精度等級は 1〜11 級にしてください")
+  if p.backlashMin < 0.0 || p.backlashMax < 0.0 then
+    throw (err "バックラッシュの範囲は 0 以上にしてください")
+  if p.backlashMax != 0.0 && p.backlashMax < p.backlashMin then
+    throw (err "`j_max` は `j_min` 以上にしてください")
   return p
 
 /-! ## ソース全体 -/

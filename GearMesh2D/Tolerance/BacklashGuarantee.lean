@@ -27,8 +27,25 @@ import GearMesh2D.Tolerance.MeasuredToothThickness
 
 ## 中心距離の符号
 
-`Δa > 0`（穴が広い）ならバックラッシュは増えて安全側、`Δa < 0` なら噛み込む。
-したがって効くのは最悪の負側 `Δa_min` だけで、片側の不等式で足りる。
+`Δa > 0`（穴が広い）ならバックラッシュは増え、`Δa < 0` なら噛み込む。
+
+## 両側で見る
+
+噛み込まないことだけでなく、**ガタが出すぎないこと**も要る（逆転時の打音、
+位置決め誤差、歯面の衝撃）。旧 JIS B 1703（1999 年廃止）のバックラッシュ表が
+最小値と最大値の両方を規定していたのと同じで、ここでも
+
+* 下界 `le_backlashAt` / `backlash_nonneg_of_budget`（`Δa_min` を使う）
+* 上界 `backlashAt_le` / `backlash_le_of_budget`（`Δa_max` を使う）
+* 両側 `backlash_mem_of_budget`
+
+を用意する。下界と上界は誤差予算 `B₁ + B₂` の符号だけが違う。
+
+## 単位の方向
+
+ここで扱う `j` は **円周方向バックラッシュ `j_t`** で、旧 JIS B 1703 の表と
+直接比較できる。歯形公差 `L_profile` は歯面の法線方向の量なので、同じ不等式に
+2 つの方向が混ざっている。`1 / cos α` が掛かるのは `L_profile` 側だけ。
 -/
 
 namespace GearMesh2D
@@ -79,6 +96,37 @@ theorem le_backlashAt (g₁ g₂ : GearProfile) (a s₁ s₂ B₁ B₂ Δa : ℝ
   rw [hs₂] at hb₂
   have hcd : 2 * Δa * Real.tan g₁.pressureAngle ≤
       2 * (a - standardCenterDistance g₁ g₂) * Real.tan g₁.pressureAngle := by
+    nlinarith [ha, htan]
+  unfold backlashAt circumferentialBacklash circularPitch
+  linarith
+
+/-- **保証されるバックラッシュの上界。**
+
+`le_backlashAt` の鏡像。中心距離が `a₀ + Δa` 以下なら、バックラッシュは
+`Δs₁ + Δs₂ + (B₁ + B₂) + 2 Δa tan α` 以下に収まる。
+
+噛み込まないことだけでなく **ガタが出すぎないこと** も要る（逆転時の打音、
+位置決め誤差、歯面の衝撃）。下界と上界で `B₁ + B₂` の符号だけが違う。 -/
+theorem backlashAt_le (g₁ g₂ : GearProfile) (a s₁ s₂ B₁ B₂ Δa : ℝ)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (h₁ : |s₁ - pitchToothThickness g₁| ≤ B₁)
+    (h₂ : |s₂ - pitchToothThickness g₂| ≤ B₂)
+    (ha : a ≤ standardCenterDistance g₁ g₂ + Δa)
+    (htan : 0 ≤ Real.tan g₁.pressureAngle) :
+    backlashAt g₁ g₂ a s₁ s₂ ≤
+      g₁.toothThinning + g₂.toothThinning + (B₁ + B₂) +
+        2 * Δa * Real.tan g₁.pressureAngle := by
+  have hs₁ : pitchToothThickness g₁ = Real.pi * g₁.module / 2 - g₁.toothThinning := by
+    unfold pitchToothThickness; rw [hx₁]; ring
+  have hs₂ : pitchToothThickness g₂ = Real.pi * g₁.module / 2 - g₂.toothThinning := by
+    unfold pitchToothThickness; rw [hx₂, ← hm]; ring
+  have hb₁ := (abs_le.mp h₁).1
+  have hb₂ := (abs_le.mp h₂).1
+  rw [hs₁] at hb₁
+  rw [hs₂] at hb₂
+  have hcd : 2 * (a - standardCenterDistance g₁ g₂) * Real.tan g₁.pressureAngle ≤
+      2 * Δa * Real.tan g₁.pressureAngle := by
     nlinarith [ha, htan]
   unfold backlashAt circumferentialBacklash circularPitch
   linarith
@@ -138,6 +186,62 @@ theorem backlash_nonneg_of_profile_and_pitch_error_tight
   refine backlash_nonneg_of_budget g₁ g₂ a s₁ s₂ _ _ Δa hm hx₁ hx₂ h₁ h₂ ha htan ?_
   rw [curveToothThicknessBudgetTight_eq, curveToothThicknessBudgetTight_eq]
   linarith
+
+/-- **バックラッシュが上限以下に収まる条件。** -/
+theorem backlash_le_of_budget (g₁ g₂ : GearProfile) (a s₁ s₂ B₁ B₂ Δa jmax : ℝ)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (h₁ : |s₁ - pitchToothThickness g₁| ≤ B₁)
+    (h₂ : |s₂ - pitchToothThickness g₂| ≤ B₂)
+    (ha : a ≤ standardCenterDistance g₁ g₂ + Δa)
+    (htan : 0 ≤ Real.tan g₁.pressureAngle)
+    (hbudget : g₁.toothThinning + g₂.toothThinning + (B₁ + B₂) +
+      2 * Δa * Real.tan g₁.pressureAngle ≤ jmax) :
+    backlashAt g₁ g₂ a s₁ s₂ ≤ jmax := by
+  have := backlashAt_le g₁ g₂ a s₁ s₂ B₁ B₂ Δa hm hx₁ hx₂ h₁ h₂ ha htan
+  linarith
+
+/-- **両側の主定理: バックラッシュは `[j_min, j_max]` に入る。**
+
+旧 JIS B 1703（1999 年廃止）のバックラッシュ表が最小値と最大値の両方を
+規定していたのと同じ形。中心距離の誤差は下側 `Δa_min`・上側 `Δa_max` を
+別々に取る（穴が狭いと噛み込み、広いとガタが出る）。 -/
+theorem backlash_mem_of_budget (g₁ g₂ : GearProfile) (a s₁ s₂ B₁ B₂ Δamin Δamax : ℝ)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (h₁ : |s₁ - pitchToothThickness g₁| ≤ B₁)
+    (h₂ : |s₂ - pitchToothThickness g₂| ≤ B₂)
+    (halo : standardCenterDistance g₁ g₂ + Δamin ≤ a)
+    (hahi : a ≤ standardCenterDistance g₁ g₂ + Δamax)
+    (htan : 0 ≤ Real.tan g₁.pressureAngle) :
+    g₁.toothThinning + g₂.toothThinning - (B₁ + B₂) +
+        2 * Δamin * Real.tan g₁.pressureAngle ≤ backlashAt g₁ g₂ a s₁ s₂ ∧
+      backlashAt g₁ g₂ a s₁ s₂ ≤
+        g₁.toothThinning + g₂.toothThinning + (B₁ + B₂) +
+          2 * Δamax * Real.tan g₁.pressureAngle :=
+  ⟨le_backlashAt g₁ g₂ a s₁ s₂ B₁ B₂ Δamin hm hx₁ hx₂ h₁ h₂ halo htan,
+    backlashAt_le g₁ g₂ a s₁ s₂ B₁ B₂ Δamax hm hx₁ hx₂ h₁ h₂ hahi htan⟩
+
+/-- 歯形公差と累積ピッチ誤差に分けた両側版（`L ≤ r_p` で締めた係数）。 -/
+theorem backlash_mem_of_profile_and_pitch_error_tight
+    (g₁ g₂ : GearProfile) (a s₁ s₂ L₁ L₂ Fp₁ Fp₂ Δamin Δamax jmin jmax : ℝ)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (h₁ : |s₁ - pitchToothThickness g₁| ≤ curveToothThicknessBudgetTight L₁ + Fp₁)
+    (h₂ : |s₂ - pitchToothThickness g₂| ≤ curveToothThicknessBudgetTight L₂ + Fp₂)
+    (halo : standardCenterDistance g₁ g₂ + Δamin ≤ a)
+    (hahi : a ≤ standardCenterDistance g₁ g₂ + Δamax)
+    (htan : 0 ≤ Real.tan g₁.pressureAngle)
+    (hlo : jmin ≤ g₁.toothThinning + g₂.toothThinning -
+      (2 * Real.pi / 3 * (L₁ + L₂) + Fp₁ + Fp₂) + 2 * Δamin * Real.tan g₁.pressureAngle)
+    (hhi : g₁.toothThinning + g₂.toothThinning +
+      (2 * Real.pi / 3 * (L₁ + L₂) + Fp₁ + Fp₂) +
+        2 * Δamax * Real.tan g₁.pressureAngle ≤ jmax) :
+    jmin ≤ backlashAt g₁ g₂ a s₁ s₂ ∧ backlashAt g₁ g₂ a s₁ s₂ ≤ jmax := by
+  obtain ⟨hL, hH⟩ := backlash_mem_of_budget g₁ g₂ a s₁ s₂ _ _ Δamin Δamax
+    hm hx₁ hx₂ h₁ h₂ halo hahi htan
+  rw [curveToothThicknessBudgetTight_eq, curveToothThicknessBudgetTight_eq] at hL hH
+  exact ⟨by linarith, by linarith⟩
 
 /-- **歯形公差の上限（円周方向の `L_max`）。**
 

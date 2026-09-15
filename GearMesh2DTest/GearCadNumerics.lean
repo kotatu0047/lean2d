@@ -137,6 +137,69 @@ private def t5 : JisTolerances := jisTolerances 5 2.0 40.0
 #guard !jisApplicable 7 0.4 40.0 20
 #guard !jisApplicable 7 2.0 40.0 4
 
+/-! ## 廃止された旧 JIS B 1703 との突き合わせ
+
+旧 JIS B 1703（バックラッシュ、1999 年廃止）は `m = 2`, `d = 40 / 80`, 旧 4 級
+（= N8 級相当）に対して最小バックラッシュ `50 + 60 = 110 μm` を与えていた。
+一方 JIS B 1702-1（精度、現行）は同じ等級の誤差許容値を式で与える。
+
+**この 2 つは別々に作られた規格なのに、円周方向の予算式**
+
+```
+2π/3 · (L₁ + L₂) / cos α + （ピッチ誤差） ≤ Δs₁ + Δs₂
+```
+
+**に入れると、ある組み合わせでちょうど釣り合う。**`Δs` を表の最小値
+`110 μm` に取ったとき、使える歯形公差の和は
+
+| ピッチ項 | `L` の取り方 | 使える `L` 和 | 実際の `L` 和 | 比 |
+|---|---|---|---|---|
+| `f_p`（単一） | `ffα` のみ | 34.5 μm | 34.5 μm | **1.00** |
+| `f_p` | `√(ffα² + fHα²)` | 34.5 | 44.1 | 1.28 |
+| `f_p` | `(ffα + fHα)`（既定） | 34.5 | 62.0 | 1.80 |
+| `F_p`（累積） | `ffα` のみ | 4.4 | 34.5 | 7.9 |
+
+**`f_p` × `ffα` の組だけが 1.00 に着地する。**50 年前に経験的に作られた表と、
+involute 幾何から形式的に導いた予算が、表の分解能（μm 単位）の範囲で一致する。
+
+読みとしてはこうなる。バックラッシュは特定の歯対で測る量なので効くのは
+**隣接ピッチ誤差 `f_p`**、歯形の系統的な傾き `fHα` は歯厚の設定で吸収されるので
+ピッチ点で残るのは**形状誤差 `ffα`** だけ。
+
+**裏付けはこの 1 点だけ**なので、既定値は保守側（`ffα + fHα` と `F_p`）のまま。
+ここでは検算を回帰として固定するだけにしておく。 -/
+
+private def n8a : JisTolerances := jisTolerances 8 2.0 40.0
+private def n8b : JisTolerances := jisTolerances 8 2.0 80.0
+
+-- 旧 JIS B 1703（廃止）の最小バックラッシュ 50 + 60 μm
+private def b1703MinBacklash : Float := 0.110
+
+/-- 予算式が許す歯形公差の和 [mm]（`Δs` を与え、ピッチ誤差 `P` を引いた残り）。 -/
+private def affordableProfile (thinning pitchErr : Float) : Float :=
+  (thinning - pitchErr) * g20.alpha.cos / (2.0 * pi / 3.0)
+
+#guard near n8a.ffAlpha 17.2534 1.0e-4
+#guard near (jisSinglePitch n8a + jisSinglePitch n8b) 0.033149 1.0e-5
+#guard near (jisCumulativePitch n8a + jisCumulativePitch n8b) 0.100232 1.0e-5
+
+-- `f_p` × `ffα`: 比 1.00（1 % 以内で一致）
+#guard
+  let avail := affordableProfile b1703MinBacklash (jisSinglePitch n8a + jisSinglePitch n8b)
+  let need := jisProfileToleranceForm n8a + jisProfileToleranceForm n8b
+  (need / avail - 1.0).abs < 0.01
+
+-- 他の組み合わせは 25 % 以上ずれる（この組が特別であることの確認）
+#guard
+  let avail := affordableProfile b1703MinBacklash (jisSinglePitch n8a + jisSinglePitch n8b)
+  let need := jisProfileTolerance n8a + jisProfileTolerance n8b
+  need / avail > 1.25
+#guard
+  let avail := affordableProfile b1703MinBacklash
+    (jisCumulativePitch n8a + jisCumulativePitch n8b)
+  let need := jisProfileToleranceForm n8a + jisProfileToleranceForm n8b
+  need / avail > 5.0
+
 /-! ## Lean 側の係数との対応
 
 `GearCad.toothThicknessCoeff` は `GearMesh2D` の `curveToothThicknessBudgetTight`

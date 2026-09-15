@@ -33,7 +33,15 @@ theorem circularPitch_eq_two_mul_nominalToothThickness (g : GearProfile) :
   unfold circularPitch nominalToothThickness
   ring
 
-/-- ピッチ円上のバックラッシュ `j = p - s₁ - s₂`。 -/
+/-- ピッチ円上のバックラッシュ `j = p - s₁ - s₂`。
+
+これは **円周方向バックラッシュ `j_t`**（ピッチ円の接線方向に測った量）で、
+旧 JIS B 1703 の表や実務の「バックラッシュ」はこちら。歯面に垂直な方向の
+`j_n` とは平歯車で `j_n = j_t cos α` の関係にある。
+
+**方向の混在に注意**: 歯形公差 `L_profile` は法線方向の量なので、同じ不等式の
+中に 2 つの方向が混ざる。`L_profile` 側にだけ `1 / cos α`（`transversalityFactor`）
+が掛かるのはそのため。`j` 側には掛からない。 -/
 noncomputable def circumferentialBacklash (g : GearProfile) (s₁ s₂ : ℝ) : ℝ :=
   circularPitch g - s₁ - s₂
 

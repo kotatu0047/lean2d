@@ -63,8 +63,8 @@ private def v3 : VerifySpec :=
 #guard v3.radialToleranceOk
 #guard v3.backlashOk
 #guard v3.centerDistanceOk
--- 公差の欄は 3 本、すべて成立
-#guard v3.toleranceLines.size == 3
+-- 公差の欄は L_radial / L_profile / Δa_min / j（下界）の 4 本（j_max 未指定）
+#guard v3.toleranceLines.size == 4
 #guard v3.toleranceLines.all (·.ok)
 
 -- 歯厚減少がなければ円周方向の予算は 0 なので、公差を入れた瞬間に落ちる

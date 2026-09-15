@@ -47,6 +47,8 @@ def usage : String :=
                   [--Lr 0.1] [--Lp 0.02]   -- 半径方向 / 歯形の公差 [mm]
                   [--da -0.05] [--Fp 0.01] -- 中心距離の最悪側 / 累積ピッチ誤差 [mm]
                   [--grade 7]              -- JIS B 1702-1 の精度等級（L_profile と F_p を引く）
+                  [--daMax 0.05]           -- 中心距離の最良側 Δa_max（ガタの上限に効く）
+                  [--jmin 0.11] [--jmax 0.41] -- 要求するバックラッシュの範囲 [mm]
   gearcad serve   [--root trochoid|radial]
                   -- 独自 UI 用の常駐サーバ（標準入出力で 1 行 1 JSON）
 
@@ -73,6 +75,9 @@ def procOf (opts : List (String × String)) : ProcessSpec :=
     deltaAMin := getFloat opts "da" 0.0
     fp1 := getFloat opts "Fp1" (getFloat opts "Fp" 0.0)
     fp2 := getFloat opts "Fp2" (getFloat opts "Fp" 0.0)
+    deltaAMax := getFloat opts "daMax" 0.0
+    backlashMin := getFloat opts "jmin" 0.0
+    backlashMax := getFloat opts "jmax" 0.0
     jisGrade := getNat opts "grade" 0 }
 
 def rootStyle (opts : List (String × String)) : RootStyle :=
