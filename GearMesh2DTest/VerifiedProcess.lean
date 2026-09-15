@@ -376,20 +376,23 @@ theorem verified_cross_le_pitchRadius :
 -- バックラッシュの下界: `j_min ≤ Δs − 予算 + 2Δa_min tanα`
 open GearMesh2D GearMesh2D.GearProfile in
 theorem verified_backlash_ge (a s₁ s₂ : ℝ)
-    (h₁ : |s₁ - pitchToothThickness T₁| ≤
-      curveToothThicknessBudgetTight 0.010642 + 0.002000)
-    (h₂ : |s₂ - pitchToothThickness T₂| ≤
-      curveToothThicknessBudgetTight 0.010642 + 0.002000)
+    (d₁ : PitchCrossingData T₁ 0.010000)
+    (d₂ : PitchCrossingData T₂ 0.010000)
+    (hp₁ : |s₁ - d₁.thickness| ≤ (0.002000 : ℝ))
+    (hp₂ : |s₂ - d₂.thickness| ≤ (0.002000 : ℝ))
     (ha : standardCenterDistance T₁ T₂ + ((-0.005000) : ℝ) ≤ a) :
     (0.000000 : ℝ) ≤ backlashAt T₁ T₂ a s₁ s₂ := by
   have hαT : T₁.pressureAngle = α := rfl
+  have hαU : T₂.pressureAngle = α := rfl
   have hT₁ : T₁.toothThinning = (0.050000 : ℝ) := rfl
   have hT₂ : T₂.toothThinning = (0.050000 : ℝ) := rfl
-  refine le_trans ?_ (le_backlashAt T₁ T₂ a s₁ s₂ _ _ ((-0.005000) : ℝ)
-    rfl rfl rfl h₁ h₂ ha (by rw [hαT]; linarith [hα_tan_lo]))
-  rw [hαT, hT₁, hT₂]
-  simp only [curveToothThicknessBudgetTight_eq]
-  linarith [Real.pi_lt_d6, hα_tan_hi]
+  obtain ⟨hx₁, hx₂⟩ := verified_transversality
+  refine le_trans ?_ (le_backlashAt_of_actual_flanks T₁ T₂ a s₁ s₂
+    (0.002000 : ℝ) (0.002000 : ℝ) ((-0.005000) : ℝ) d₁ d₂
+    rfl rfl rfl hp₁ hp₂ (by norm_num [pitchRadius, T₁, g₁])
+    (by norm_num [pitchRadius, T₂, g₂]) ha (by rw [hαT]; linarith [hα_tan_lo]))
+  rw [hαT, hαU, hT₁, hT₂]
+  linarith [hx₁, hx₂, hα_tan_hi]
 
 
 end GearCadVerifiedProcess

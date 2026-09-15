@@ -236,14 +236,14 @@ private def b1703Pair2040 : Float := 0.110
 
 /-! ## Lean 側の係数との対応
 
-`GearCad.toothThicknessCoeff` は `GearMesh2D` の `curveToothThicknessBudgetTight`
-（`2π/3 · L`）に対応する。片方だけ変えると静かにずれるので、上界であること
-（判定が安全側に倒れること）と、無駄に緩くないことを両方見る。 -/
+`GearCad.toothThicknessCoeff` は `GearMesh2D` の `le_backlashAt_of_actual_flanks`
+（`Tolerance/ActualFlank.lean`）の `2 * (L / cos α)` に対応する。片方だけ変えると
+静かにずれるので検査しておく。 -/
 
--- `2π/3 = 2.0943951…` の上界であること
-#guard 2.0 * pi / 3.0 ≤ VerifySpec.toothThicknessCoeff
--- ただし 6 桁以上は緩めていないこと
-#guard VerifySpec.toothThicknessCoeff - 2.0 * pi / 3.0 < 1.0e-6
+-- 左右のフランクの寄与で係数はちょうど 2（Float でも厳密に表せるので丸めが要らない）
+#guard VerifySpec.toothThicknessCoeff == 2.0
+-- 距離を経由する古い鎖（`curveToothThicknessBudgetTight = 2π/3 · L`）より締まっている
+#guard VerifySpec.toothThicknessCoeff < 2.0 * pi / 3.0
 
 /-! ## 検証プランの形
 

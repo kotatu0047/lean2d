@@ -197,7 +197,7 @@ process (L_radial = 0.1, L_profile = 0.01, Δa = -0.005, Δa_max = 0.02,
 | チャンネル | 効き方 | 上限 | `m = 2` での値 |
 |---|---|---|---|
 | `L_radial` | 歯先・歯底の半径 → 歯頂干渉 | `L_max = m/4` | 0.5 mm |
-| `L_profile` | 歯形曲線 → 歯厚 → バックラッシュ | `(Δs + 2Δa tanα − F_p)·3cos α/(2π)` | 0.04 mm |
+| `L_profile` | 歯形曲線 → 歯厚 → バックラッシュ | `(Δs + 2Δa tanα − F_p − j_min)·cos α/2` | 0.04 mm |
 
 ### 廃止された旧 JIS B 1703 の表
 
@@ -235,6 +235,29 @@ ISO/TR 10064-2 の推奨事項に格下げした）。したがってこれは�
 中心距離の誤差も両側で取る。`Δa_min`（穴が狭い＝噛み込む向き）と `Δa_max`
 （広い＝ガタが出る向き）は別のパラメータで、`j_max` を指定したときだけ上界の
 証明義務が増える。
+
+### 生成される定理の仮定は「現物の歯形」
+
+`verify` が出す円周方向の定理は、歯厚ではなく**製造されたフランク**を仮定に取る。
+
+```lean
+theorem verified_backlash_ge (a s₁ s₂ : ℝ)
+    (d₁ : PitchCrossingData T₁ 0.010000)
+    (d₂ : PitchCrossingData T₂ 0.010000)
+    (hp₁ : |s₁ - d₁.thickness| ≤ (0.002000 : ℝ))
+    (hp₂ : |s₂ - d₂.thickness| ≤ (0.002000 : ℝ))
+    (ha : standardCenterDistance T₁ T₂ + ((-0.005000) : ℝ) ≤ a) :
+    (0.000000 : ℝ) ≤ backlashAt T₁ T₂ a s₁ s₂
+```
+
+`PitchCrossingData T₁ 0.010000` は「設計 `T₁` の歯面から 0.010 mm 以内にある
+連続曲線が、ピッチ円と交わっている」という事実の束で、`process` に書いた
+`L_profile` がそのまま現れる。以前はここが `|s₁ - pitchToothThickness T₁| ≤ …`
+という**歯厚についての仮定**で、歯形公差との接続は名前の一致だけだった。
+
+`F_p` だけは仮定のまま残っている（`hp₁`）。累積ピッチ誤差はフランク 1 枚の
+モデルには現れない量なので、実測歯厚と交点から計算した歯厚とのずれとして
+受け取る。
 
 `Δs` を入れないと円周方向の予算は 0 なので、`L_profile` を少しでも入れた瞬間に
 `✘` になる。これは表示の都合ではなく、**バックラッシュが負になる（噛み込む）** と
@@ -797,6 +820,8 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `measuredToothThickness_within_tolerance_of_actual` | 同上 | **現物の歯形の偏差 `L` から実測歯厚の保証 `(2π/3)(L/cos α)` まで** |
 | `measuredToothThickness_within_arc_tolerance_of_actual` | 同上 | 同、弧長のまま評価して `2(L/cos α)` に締めた版（弧→弦→弧の往復をしない） |
 | `backlash_nonneg_of_actual_flanks` | 同上 | 同、バックラッシュが正であることまで |
+| `PitchCrossingData` | 同上 | 現物の 1 歯のピッチ円交点のデータ一式（左右のフランクと交点の情報をまとめた構造） |
+| `le_backlashAt_of_actual_flanks` / `backlashAt_le_of_actual_flanks` | 同上 | **現物の歯形の偏差 `L` からバックラッシュの上下界まで**（係数 `2 L / cos α`） |
 | `ActualRightFlank.nominal` | 同上 | ノミナル歯形そのものが `L = 0` の現物（構造が空でないことの確認） |
 | `transversalityFactor` | 同上 | 法線方向の偏差 → 円周方向のずれの倍率 `1/cos α` |
 | `curveWithinTolerance_hausdorff` | `Tolerance/Hausdorff.lean` | パラメータごとの公差 ⇒ Hausdorff 公差 |

@@ -312,6 +312,125 @@ theorem measuredToothThickness_within_arc_tolerance_of_actual
       ≤ |pitchRadius g * ΔR| + |pitchRadius g * ΔL| := abs_add_le _ _
     _ ≤ 2 * (L / Real.cos g.pressureAngle) := by linarith
 
+/-! ## 交点のデータをひとまとめにする
+
+`measuredToothThickness_within_arc_tolerance_of_actual` は仮定を 15 個ほど取る。
+生成する検証ファイルでそれを 2 歯車分並べると読めなくなるので、「現物の歯が
+設計どおりの歯のピッチ円交点を与えている」という事実を 1 つの構造にまとめる。 -/
+
+/-- **現物の 1 歯のピッチ円交点のデータ。**
+
+左右のフランク（設計から `L` 以内）と、それぞれがピッチ円と交わるパラメータ・
+角度のずれ、および必要な範囲の条件をまとめたもの。`ΔR` / `ΔL` は公称交点からの
+角度のずれで、`|Δ| ≤ tan α` は「同じ歯の同じフランクを見ている」という条件。 -/
+structure PitchCrossingData (g : GearProfile) (L : ℝ) where
+  /-- 現物の右フランク。 -/
+  right : ActualRightFlank g L
+  /-- 現物の左フランク。 -/
+  left : ActualLeftFlank g L
+  /-- 右フランクがピッチ円と交わるパラメータ。 -/
+  tR : ℝ
+  /-- 右の交点の角度のずれ。 -/
+  ΔR : ℝ
+  /-- 左フランクがピッチ円と交わるパラメータ。 -/
+  tL : ℝ
+  /-- 左の交点の角度のずれ。 -/
+  ΔL : ℝ
+  htR : tR ∈ Set.Icc 0 (involuteTMax g)
+  htL : tL ∈ Set.Icc 0 (involuteTMax g)
+  hqR : right.γ tR = circularArcPoint (pitchRadius g) (pitchHalfAngle g + ΔR)
+  hqL : left.γ tL = circularArcPoint (pitchRadius g) (-(pitchHalfAngle g) - ΔL)
+  hΔR : |ΔR| ≤ Real.tan g.pressureAngle
+  hΔL : |ΔL| ≤ Real.tan g.pressureAngle
+  habR : Real.tan g.pressureAngle + |ΔR| ≤ 2
+  habL : Real.tan g.pressureAngle + |ΔL| ≤ 2
+  hloR : -2 ≤ Real.tan g.pressureAngle - ΔR - tR
+  hloL : -2 ≤ Real.tan g.pressureAngle - ΔL - tL
+
+namespace PitchCrossingData
+
+variable {g : GearProfile} {L : ℝ}
+
+/-- 交点から測った実測歯厚。 -/
+noncomputable def thickness (d : PitchCrossingData g L) : ℝ :=
+  measuredToothThickness (pitchRadius g) (pitchHalfAngle g + d.ΔR)
+    (-(pitchHalfAngle g) - d.ΔL)
+
+/-- **実測歯厚は設計歯厚から `2 L / cos α` 以内。** -/
+theorem abs_thickness_sub_le (d : PitchCrossingData g L) (hp : 0 ≤ pitchRadius g) :
+    |d.thickness - pitchToothThickness g| ≤ 2 * (L / Real.cos g.pressureAngle) :=
+  measuredToothThickness_within_arc_tolerance_of_actual g L d.right d.left
+    d.tR d.ΔR d.tL d.ΔL d.htR d.htL d.hqR d.hqL d.hΔR d.hΔL d.habR d.habL d.hloR d.hloL hp
+
+end PitchCrossingData
+
+/-- **現物の歯形からバックラッシュの下界まで（両歯車）。**
+
+各歯車の左右フランクが設計から `L_i` 以内（歯面の法線方向）なら、実測歯厚は
+設計歯厚から `2 L_i / cos α` 以内に収まり、バックラッシュの下界が出る。
+
+`F_p` はフランク 1 枚のモデルには現れない量なので、実測歯厚と交点から計算した
+歯厚とのずれとして**仮定で受け取る**（`hp₁` / `hp₂`）。 -/
+theorem le_backlashAt_of_actual_flanks
+    (g₁ g₂ : GearProfile) {L₁ L₂ : ℝ} (a s₁ s₂ Fp₁ Fp₂ Δa : ℝ)
+    (d₁ : PitchCrossingData g₁ L₁) (d₂ : PitchCrossingData g₂ L₂)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (hp₁ : |s₁ - d₁.thickness| ≤ Fp₁) (hp₂ : |s₂ - d₂.thickness| ≤ Fp₂)
+    (hr₁ : 0 ≤ pitchRadius g₁) (hr₂ : 0 ≤ pitchRadius g₂)
+    (ha : standardCenterDistance g₁ g₂ + Δa ≤ a)
+    (htan : 0 ≤ Real.tan g₁.pressureAngle) :
+    g₁.toothThinning + g₂.toothThinning -
+        (2 * (L₁ / Real.cos g₁.pressureAngle) + Fp₁ +
+          (2 * (L₂ / Real.cos g₂.pressureAngle) + Fp₂)) +
+        2 * Δa * Real.tan g₁.pressureAngle ≤ backlashAt g₁ g₂ a s₁ s₂ := by
+  refine le_backlashAt g₁ g₂ a s₁ s₂ _ _ Δa hm hx₁ hx₂ ?_ ?_ ha htan
+  · calc |s₁ - pitchToothThickness g₁|
+        ≤ |s₁ - d₁.thickness| + |d₁.thickness - pitchToothThickness g₁| := by
+          have := abs_add_le (s₁ - d₁.thickness) (d₁.thickness - pitchToothThickness g₁)
+          simpa using this
+      _ ≤ Fp₁ + 2 * (L₁ / Real.cos g₁.pressureAngle) :=
+          add_le_add hp₁ (d₁.abs_thickness_sub_le hr₁)
+      _ = 2 * (L₁ / Real.cos g₁.pressureAngle) + Fp₁ := by ring
+  · calc |s₂ - pitchToothThickness g₂|
+        ≤ |s₂ - d₂.thickness| + |d₂.thickness - pitchToothThickness g₂| := by
+          have := abs_add_le (s₂ - d₂.thickness) (d₂.thickness - pitchToothThickness g₂)
+          simpa using this
+      _ ≤ Fp₂ + 2 * (L₂ / Real.cos g₂.pressureAngle) :=
+          add_le_add hp₂ (d₂.abs_thickness_sub_le hr₂)
+      _ = 2 * (L₂ / Real.cos g₂.pressureAngle) + Fp₂ := by ring
+
+/-- **同じ材料での上界。**ガタが出すぎないことの側。 -/
+theorem backlashAt_le_of_actual_flanks
+    (g₁ g₂ : GearProfile) {L₁ L₂ : ℝ} (a s₁ s₂ Fp₁ Fp₂ Δa : ℝ)
+    (d₁ : PitchCrossingData g₁ L₁) (d₂ : PitchCrossingData g₂ L₂)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (hp₁ : |s₁ - d₁.thickness| ≤ Fp₁) (hp₂ : |s₂ - d₂.thickness| ≤ Fp₂)
+    (hr₁ : 0 ≤ pitchRadius g₁) (hr₂ : 0 ≤ pitchRadius g₂)
+    (ha : a ≤ standardCenterDistance g₁ g₂ + Δa)
+    (htan : 0 ≤ Real.tan g₁.pressureAngle) :
+    backlashAt g₁ g₂ a s₁ s₂ ≤
+      g₁.toothThinning + g₂.toothThinning +
+        (2 * (L₁ / Real.cos g₁.pressureAngle) + Fp₁ +
+          (2 * (L₂ / Real.cos g₂.pressureAngle) + Fp₂)) +
+        2 * Δa * Real.tan g₁.pressureAngle := by
+  refine backlashAt_le g₁ g₂ a s₁ s₂ _ _ Δa hm hx₁ hx₂ ?_ ?_ ha htan
+  · calc |s₁ - pitchToothThickness g₁|
+        ≤ |s₁ - d₁.thickness| + |d₁.thickness - pitchToothThickness g₁| := by
+          have := abs_add_le (s₁ - d₁.thickness) (d₁.thickness - pitchToothThickness g₁)
+          simpa using this
+      _ ≤ Fp₁ + 2 * (L₁ / Real.cos g₁.pressureAngle) :=
+          add_le_add hp₁ (d₁.abs_thickness_sub_le hr₁)
+      _ = 2 * (L₁ / Real.cos g₁.pressureAngle) + Fp₁ := by ring
+  · calc |s₂ - pitchToothThickness g₂|
+        ≤ |s₂ - d₂.thickness| + |d₂.thickness - pitchToothThickness g₂| := by
+          have := abs_add_le (s₂ - d₂.thickness) (d₂.thickness - pitchToothThickness g₂)
+          simpa using this
+      _ ≤ Fp₂ + 2 * (L₂ / Real.cos g₂.pressureAngle) :=
+          add_le_add hp₂ (d₂.abs_thickness_sub_le hr₂)
+      _ = 2 * (L₂ / Real.cos g₂.pressureAngle) + Fp₂ := by ring
+
 /-! ## 構造が空でないことの確認
 
 「設計の歯面から `L` 以内の連続曲線」という条件を満たすものが実際にあることを、
