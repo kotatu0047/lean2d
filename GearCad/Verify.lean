@@ -1,5 +1,6 @@
 import GearCad.Diagnostics
 import GearCad.Jis
+import GearCad.Backlash1703
 
 /-!
 # 検証プラン（Lean で確かめる証明義務）
@@ -69,6 +70,9 @@ structure ProcessSpec where
   backlashMin : Float := 0.0
   /-- 許容する最大バックラッシュ `j_max` [mm]。`0` なら上限を課さない。 -/
   backlashMax : Float := 0.0
+  /-- 旧 JIS B 1703（1999 年廃止）の表からバックラッシュの範囲を引く。
+  `1703` を指定したときだけ有効で、`j_min` / `j_max` を上書きする。 -/
+  backlashTable : Nat := 0
   /-- JIS B 1702-1 の精度等級（1〜11）。`0` なら未指定。
 
   指定すると `lProfile` と `fp` を規格の式から埋める（`GearCad/Jis.lean`）。
@@ -138,11 +142,31 @@ def withJis (v : VerifySpec) : VerifySpec :=
         lProfile1 := jisProfileTolerance t1, lProfile2 := jisProfileTolerance t2,
         fp1 := jisCumulativePitch t1, fp2 := jisCumulativePitch t2 } }
 
+/-- `backlashTable = 1703` なら旧 JIS B 1703 の表から `j_min` / `j_max` を埋める。 -/
+def withBacklashTable (v : VerifySpec) : VerifySpec :=
+  if v.process.backlashTable != 1703 then v
+  else
+    match b1703BacklashPair v.module (refDiameter v.module v.z1)
+        (refDiameter v.module v.z2) with
+    | none => v
+    | some (lo, hi) =>
+        { v with process := { v.process with backlashMin := lo, backlashMax := hi } }
+
+/-- バックラッシュ表を引けたか（`1703` を指定したのに範囲外なら偽）。 -/
+def backlashTableOk (v : VerifySpec) : Bool :=
+  v.process.backlashTable != 1703 ||
+    (b1703BacklashPair v.module (refDiameter v.module v.z1)
+      (refDiameter v.module v.z2)).isSome
+
 /-- JIS 等級が適用範囲内か（歯車 1・2 の両方）。 -/
 def jisOk (v : VerifySpec) : Bool :=
   v.process.jisGrade == 0 ||
     (jisApplicable v.process.jisGrade v.module (refDiameter v.module v.z1) v.z1 &&
       jisApplicable v.process.jisGrade v.module (refDiameter v.module v.z2) v.z2)
+
+/-- バックラッシュ表の範囲外のときの理由。 -/
+def b1703Note (v : VerifySpec) : String :=
+  b1703RangeNote v.module (refDiameter v.module v.z1) (refDiameter v.module v.z2)
 
 /-- 適用範囲外のときの理由。 -/
 def jisNote (v : VerifySpec) : String :=
@@ -157,7 +181,7 @@ def jisNote (v : VerifySpec) : String :=
 DSL 側（`GearDsl`）は `process` を構文のトークンにするので、フィールド名を
 直接書けない。ここで組み立てて渡す。 -/
 def ofSpecs (g₁ g₂ : GearSpec) (p : ProcessSpec) : VerifySpec :=
-  withJis
+  withBacklashTable <| withJis
     { module := g₁.module, z1 := g₁.teeth, z2 := g₂.teeth
       degrees := g₁.pressureAngleDeg, x1 := g₁.profileShift, x2 := g₂.profileShift
       thinning1 := g₁.toothThinning, thinning2 := g₂.toothThinning
@@ -494,7 +518,7 @@ def hasProcess (v : VerifySpec) : Bool :=
   let p := v.process
   p.lRadial != 0.0 || p.lProfile1 != 0.0 || p.lProfile2 != 0.0 ||
     p.deltaAMin != 0.0 || p.fp1 != 0.0 || p.fp2 != 0.0 ||
-    p.jisGrade != 0 || p.deltaAMax != 0.0 || p.backlashMin != 0.0 ||
+    p.jisGrade != 0 || p.backlashTable != 0 || p.deltaAMax != 0.0 || p.backlashMin != 0.0 ||
     p.backlashMax != 0.0 || v.thinning1 != 0.0 || v.thinning2 != 0.0
 
 /-- 公差の欄（半径方向・歯形・中心距離の 3 本）。
@@ -1279,6 +1303,13 @@ Float の符号判定のみ）"
   let pr := v.process
   -- JIS の等級は入力の妥当性検査なので、Lean の証明義務には数えない。
   -- 範囲外のときだけ `✘` として出す（規格は外挿を禁じている）。
+  let blGoals : Array Goal :=
+    if pr.backlashTable == 0 || v.backlashTableOk then #[] else
+      #[{ label := "バックラッシュ表の範囲", statement := "m ≤ 3, 6 < d ≤ 400"
+          src := "", ok := false
+          detail := s!"m = {fmtD v.module}, d = {fmtD (VerifySpec.refDiameter v.module v.z1)} / \
+{fmtD (VerifySpec.refDiameter v.module v.z2)} mm は表にない"
+          fix := s!"{v.b1703Note}（旧 JIS B 1703 の公開抜粋の範囲外）" }]
   let jisGoals : Array Goal :=
     if pr.jisGrade == 0 || v.jisOk then #[] else
       #[{ label := "JIS 等級の適用範囲", statement := "1 ≤ A ≤ 11, 5 ≤ z, 0.5 ≤ m"
@@ -1289,7 +1320,7 @@ d = {fmtD (VerifySpec.refDiameter v.module v.z1)} / \
           fix := s!"{v.jisNote}（規格は範囲外への外挿を禁じている）" }]
   let toleranceGoals : Array Goal :=
     if !v.hasProcess then #[] else
-    jisGoals ++ #[
+    blGoals ++ jisGoals ++ #[
       { label := "半径方向の公差", statement := "L_radial ≤ L_max"
         src := if v.standard && v.z1 ≥ 17 && v.z2 ≥ 17 && v.radialToleranceOk then
             s!"theorem verified_radial_tolerance :

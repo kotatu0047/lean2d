@@ -130,9 +130,10 @@ def elabProcessDecl : CommandElab := fun stx => do
     | "Δa_max" | "daMax" => p := { p with deltaAMax := v }
     | "j_min" | "jmin" => p := { p with backlashMin := v }
     | "j_max" | "jmax" => p := { p with backlashMax := v }
+    | "backlash" => p := { p with backlashTable := v.toUInt32.toNat }
     | k => throwErrorAt f[0]
         "知らない項目 `{k}`（L_radial, L_profile, Δa, Δa_max, F_p, grade, \
-j_min, j_max のいずれか）"
+j_min, j_max, backlash のいずれか）"
   if p.lRadial < 0.0 || p.lProfile1 < 0.0 || p.lProfile2 < 0.0 then
     throwErrorAt stx "公差 L は 0 以上にしてください"
   if p.fp1 < 0.0 || p.fp2 < 0.0 then
@@ -143,6 +144,8 @@ j_min, j_max のいずれか）"
     throwErrorAt stx "バックラッシュの範囲は 0 以上にしてください"
   if p.backlashMax != 0.0 && p.backlashMax < p.backlashMin then
     throwErrorAt stx "j_max は j_min 以上にしてください"
+  if p.backlashTable != 0 && p.backlashTable != 1703 then
+    throwErrorAt stx "backlash に書けるのは 1703（旧 JIS B 1703 の表）だけです"
   setProcess p
 
 /-- 歯車の諸元を表示する。 -/

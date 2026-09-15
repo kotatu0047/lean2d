@@ -49,6 +49,7 @@ def usage : String :=
                   [--grade 7]              -- JIS B 1702-1 の精度等級（L_profile と F_p を引く）
                   [--daMax 0.05]           -- 中心距離の最良側 Δa_max（ガタの上限に効く）
                   [--jmin 0.11] [--jmax 0.41] -- 要求するバックラッシュの範囲 [mm]
+                  [--backlash 1703]        -- 旧 JIS B 1703 の表から j_min / j_max を引く
   gearcad serve   [--root trochoid|radial]
                   -- 独自 UI 用の常駐サーバ（標準入出力で 1 行 1 JSON）
 
@@ -78,7 +79,8 @@ def procOf (opts : List (String × String)) : ProcessSpec :=
     deltaAMax := getFloat opts "daMax" 0.0
     backlashMin := getFloat opts "jmin" 0.0
     backlashMax := getFloat opts "jmax" 0.0
-    jisGrade := getNat opts "grade" 0 }
+    jisGrade := getNat opts "grade" 0
+    backlashTable := getNat opts "backlash" 0 }
 
 def rootStyle (opts : List (String × String)) : RootStyle :=
   if getStr opts "root" "trochoid" == "radial" then .radial else .trochoid
@@ -285,7 +287,7 @@ unsafe def main (args : List String) : IO UInt32 := do
           thinning1 := getFloat opts "ds1" (getFloat opts "ds" 0.0)
           thinning2 := getFloat opts "ds2" (getFloat opts "ds" 0.0)
           process := procOf opts }
-      let v := v.withJis
+      let v := v.withJis.withBacklashTable
       emit opts (verifyFile v)
       return 0
     | _ => IO.println usage; return 1

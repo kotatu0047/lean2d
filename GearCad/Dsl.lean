@@ -157,8 +157,9 @@ private def applyProcessField (p : ProcessSpec) (k : String) (v : Float) :
   | "Δa_max" | "daMax" => .ok { p with deltaAMax := v }
   | "j_min" | "jmin" => .ok { p with backlashMin := v }
   | "j_max" | "jmax" => .ok { p with backlashMax := v }
+  | "backlash" => .ok { p with backlashTable := v.toUInt32.toNat }
   | k => .error s!"知らない項目 `{k}`（L_radial, L_profile, Δa, Δa_max, F_p, grade, \
-j_min, j_max のいずれか）"
+j_min, j_max, backlash のいずれか）"
 
 private def parseProcess (ln : Nat) (s : String) : Except Diag ProcessSpec := do
   let err (m : String) : Diag := ⟨ln, 0, "error", m⟩
@@ -190,6 +191,8 @@ private def parseProcess (ln : Nat) (s : String) : Except Diag ProcessSpec := do
     throw (err "バックラッシュの範囲は 0 以上にしてください")
   if p.backlashMax != 0.0 && p.backlashMax < p.backlashMin then
     throw (err "`j_max` は `j_min` 以上にしてください")
+  if p.backlashTable != 0 && p.backlashTable != 1703 then
+    throw (err "`backlash` に書けるのは 1703（旧 JIS B 1703 の表）だけです")
   return p
 
 /-! ## ソース全体 -/

@@ -139,66 +139,100 @@ private def t5 : JisTolerances := jisTolerances 5 2.0 40.0
 
 /-! ## 廃止された旧 JIS B 1703 との突き合わせ
 
-旧 JIS B 1703（バックラッシュ、1999 年廃止）は `m = 2`, `d = 40 / 80`, 旧 4 級
-（= N8 級相当）に対して最小バックラッシュ `50 + 60 = 110 μm` を与えていた。
-一方 JIS B 1702-1（精度、現行）は同じ等級の誤差許容値を式で与える。
+旧 JIS B 1703（バックラッシュ、1999 年廃止）は歯車ごとに（モジュール, 基準円直径）で
+最小・最大バックラッシュを与え、対では和を取る。一方 JIS B 1702-1（精度、現行）は
+同じ等級の誤差許容値を式で与える。**別々に作られた 2 つの規格**なので、円周方向の
+予算式に入れて突き合わせると、モデルの妥当性と定義の選び方が検算できる。
 
-**この 2 つは別々に作られた規格なのに、円周方向の予算式**
+`Δs` を表の最小バックラッシュに取ったとき、予算式
 
 ```
 2π/3 · (L₁ + L₂) / cos α + （ピッチ誤差） ≤ Δs₁ + Δs₂
 ```
 
-**に入れると、ある組み合わせでちょうど釣り合う。**`Δs` を表の最小値
-`110 μm` に取ったとき、使える歯形公差の和は
+が許す歯形公差の和と、N8 級で実際に出る歯形誤差の比（`need / avail`）を、
+公開されている表の範囲（`m ≤ 3`, `d ≤ 400 mm`）の 42 通りで計算すると:
 
-| ピッチ項 | `L` の取り方 | 使える `L` 和 | 実際の `L` 和 | 比 |
-|---|---|---|---|---|
-| `f_p`（単一） | `ffα` のみ | 34.5 μm | 34.5 μm | **1.00** |
-| `f_p` | `√(ffα² + fHα²)` | 34.5 | 44.1 | 1.28 |
-| `f_p` | `(ffα + fHα)`（既定） | 34.5 | 62.0 | 1.80 |
-| `F_p`（累積） | `ffα` のみ | 4.4 | 34.5 | 7.9 |
+| ピッチ項 | `L` の取り方 | `need/avail` の中央値 | 範囲 |
+|---|---|---|---|
+| `f_p`（単一） | `ffα` のみ | **1.15** | 0.68〜3.24 |
+| `F_p`（累積） | `ffα` のみ | 6.41 | 2.40〜∞（42 件中 17 件が ∞） |
 
-**`f_p` × `ffα` の組だけが 1.00 に着地する。**50 年前に経験的に作られた表と、
-involute 幾何から形式的に導いた予算が、表の分解能（μm 単位）の範囲で一致する。
+**`F_p` の読みは反証される。**42 通り中 17 通りで、累積ピッチ誤差だけで表の最小
+バックラッシュを食い潰してしまう（`avail ≤ 0`）。N8 級は一般機械で最も普通に使う
+等級なので、「その等級ではバックラッシュを一切取れない」という結論は実態と合わない。
+
+**`f_p` の読みは整合する。**中央値 1.15 で桁が合う。`m = 2`, `z = 20/40` では
+比 1.001 とほぼ厳密に一致するが、範囲が 0.68〜3.24 なので**これは一族の中の
+1 点であって、定義を一意に決める校正ではない**。言えるのは「単一ピッチ誤差の
+読みなら桁が合い、累積ピッチ誤差の読みは成り立たない」ところまで。
 
 読みとしてはこうなる。バックラッシュは特定の歯対で測る量なので効くのは
 **隣接ピッチ誤差 `f_p`**、歯形の系統的な傾き `fHα` は歯厚の設定で吸収されるので
 ピッチ点で残るのは**形状誤差 `ffα`** だけ。
 
-**裏付けはこの 1 点だけ**なので、既定値は保守側（`ffα + fHα` と `F_p`）のまま。
-ここでは検算を回帰として固定するだけにしておく。 -/
+既定値は保守側（`ffα + fHα` と `F_p`）のままにしてある。 -/
 
 private def n8a : JisTolerances := jisTolerances 8 2.0 40.0
 private def n8b : JisTolerances := jisTolerances 8 2.0 80.0
 
--- 旧 JIS B 1703（廃止）の最小バックラッシュ 50 + 60 μm
-private def b1703MinBacklash : Float := 0.110
-
-/-- 予算式が許す歯形公差の和 [mm]（`Δs` を与え、ピッチ誤差 `P` を引いた残り）。 -/
+/-- 予算式が許す歯形公差の和 [mm]（`Δs` を与え、ピッチ誤差を引いた残り）。 -/
 private def affordableProfile (thinning pitchErr : Float) : Float :=
   (thinning - pitchErr) * g20.alpha.cos / (2.0 * pi / 3.0)
+
+/-! ### 表の引き方 -/
+
+-- `m = 2`, `d = 40` → 最小 50 μm / 最大 190 μm、`d = 80` → 60 / 220
+#guard b1703MinBacklash 2.0 40.0 == some 0.050
+#guard b1703MaxBacklashN8 2.0 40.0 == some 0.190
+#guard b1703MinBacklash 2.0 80.0 == some 0.060
+#guard b1703MaxBacklashN8 2.0 80.0 == some 0.220
+-- 対では和を取る
+#guard match b1703BacklashPair 2.0 40.0 80.0 with
+  | some (lo, hi) => near lo 0.110 1.0e-9 && near hi 0.410 1.0e-9
+  | none => false
+-- 中間のモジュールは上に丸める（安全側）
+#guard b1703MinBacklash 1.2 30.0 == b1703MinBacklash 1.5 30.0
+-- 公開抜粋の範囲外
+#guard (b1703BacklashPair 5.0 100.0 200.0).isNone
+#guard (b1703MinBacklash 2.0 10.0).isNone
+
+/-! ### 突き合わせ -/
+
+private def b1703Pair2040 : Float := 0.110
 
 #guard near n8a.ffAlpha 17.2534 1.0e-4
 #guard near (jisSinglePitch n8a + jisSinglePitch n8b) 0.033149 1.0e-5
 #guard near (jisCumulativePitch n8a + jisCumulativePitch n8b) 0.100232 1.0e-5
 
--- `f_p` × `ffα`: 比 1.00（1 % 以内で一致）
+-- `f_p` × `ffα`: `m = 2`, `z = 20/40` では比 1.00
 #guard
-  let avail := affordableProfile b1703MinBacklash (jisSinglePitch n8a + jisSinglePitch n8b)
+  let avail := affordableProfile b1703Pair2040 (jisSinglePitch n8a + jisSinglePitch n8b)
   let need := jisProfileToleranceForm n8a + jisProfileToleranceForm n8b
   (need / avail - 1.0).abs < 0.01
 
--- 他の組み合わせは 25 % 以上ずれる（この組が特別であることの確認）
+-- `F_p` × `ffα`: 同じ設計で 5 倍以上の超過
 #guard
-  let avail := affordableProfile b1703MinBacklash (jisSinglePitch n8a + jisSinglePitch n8b)
-  let need := jisProfileTolerance n8a + jisProfileTolerance n8b
-  need / avail > 1.25
-#guard
-  let avail := affordableProfile b1703MinBacklash
+  let avail := affordableProfile b1703Pair2040
     (jisCumulativePitch n8a + jisCumulativePitch n8b)
   let need := jisProfileToleranceForm n8a + jisProfileToleranceForm n8b
   need / avail > 5.0
+
+-- `F_p` の読みが反証される例: `m = 1`, `z = 20/40`（`d = 20 / 40`）では
+-- 累積ピッチ誤差だけで表の最小バックラッシュ 35 + 40 = 75 μm を超える
+#guard
+  let a := jisTolerances 8 1.0 20.0
+  let b := jisTolerances 8 1.0 40.0
+  jisCumulativePitch a + jisCumulativePitch b > 0.075
+#guard match b1703BacklashPair 1.0 20.0 40.0 with
+  | some (lo, hi) => near lo 0.075 1.0e-9 && near hi 0.290 1.0e-9
+  | none => false
+
+-- 単一ピッチ誤差なら同じ設計で余裕がある
+#guard
+  let a := jisTolerances 8 1.0 20.0
+  let b := jisTolerances 8 1.0 40.0
+  jisSinglePitch a + jisSinglePitch b < 0.075
 
 /-! ## Lean 側の係数との対応
 

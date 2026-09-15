@@ -96,11 +96,15 @@ private def toleranceText (v : VerifySpec) : String :=
     let m := if !v.hasProcess then "·" else if t.ok then "✔" else "✘"
     let got := if !v.hasProcess then "" else s!"  （指定 {fmtMm t.value}）"
     acc ++ s!"  {pad t.label 10}{t.rel} {padL (fmtMm t.limit) 9} mm  {m}{got}\n"
+  let bl :=
+    if v.process.backlashTable != 1703 then ""
+    else s!"  旧 JIS B 1703（廃止）の表 → j = {fmtMm v.process.backlashMin} 〜 \
+{fmtMm v.process.backlashMax} mm（規範ではなく目安）\n"
   let jis :=
     if v.process.jisGrade == 0 then ""
     else s!"  JIS {v.process.jisGrade} 級 → L_profile {fmtMm v.process.lProfile1} / \
 {fmtMm v.process.lProfile2}, F_p {fmtMm v.process.fp1} / {fmtMm v.process.fp2} mm\n"
-  s!"工程への要求（Δs₁ = {fmtMm v.thinning1}, Δs₂ = {fmtMm v.thinning2} から）\n" ++ jis ++ lines
+  s!"工程への要求（Δs₁ = {fmtMm v.thinning1}, Δs₂ = {fmtMm v.thinning2} から）\n" ++ jis ++ bl ++ lines
 
 private def mark (r : GoalResult) : String := r.mark
 
