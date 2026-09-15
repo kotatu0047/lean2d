@@ -11,7 +11,8 @@ VS Code の infoview でも、将来の独自 UI でも、同じこの形を読�
 * `metrics` — 諸元と診断値（Float の計算）
 * `tolerance` — 設計から決まる工程への要求（`L_radial` / `L_profile` / `Δa_min`）
 * `goals` — 証明義務ごとの成否・数値・修正案・Lean ソース
-* `summary` — 集計
+* `summary` — 集計。`meshes` は **全項目が Lean で証明済み** のときだけ真。
+  Float の判定しかない項目（`numeric`）が 1 件でもあれば偽になる
 -/
 
 namespace GearCad
@@ -117,6 +118,7 @@ def reportJsonOf (v : VerifySpec) (rs : Array GoalResult) : Json :=
     goals: $(toJson rs),
     summary:
       { total: $(rs.size), proved: $(proved), numeric: $(numeric),
-        stuck: $(stuck), failed: $(failed), meshes: $(failed == 0 && stuck == 0) } }
+        stuck: $(stuck), failed: $(failed),
+        meshes: $(failed == 0 && stuck == 0 && numeric == 0) } }
 
 end GearCad

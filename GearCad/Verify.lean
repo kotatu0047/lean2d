@@ -1112,8 +1112,10 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
     else
       { label := s!"切下げなし（歯車 {n}）", statement := stmt
         src := "", ok := z.toFloat ≥ lim
-        detail := s!"z{n} = {z}, 限界 {fmtR lim}（π の粗い評価では判定できず）"
-        fix := if z.toFloat ≥ lim then "" else s!"転位 x{n} ≥ {fmtR xmin}" }
+        detail := s!"z{n} = {z}, 限界 {fmtR lim}（境界に近く Lean で確かめられていない: \
+Float の符号判定のみ）"
+        fix := if z.toFloat ≥ lim then "転位を増やすか歯数を増やして境界から離す"
+          else s!"転位 x{n} ≥ {fmtR xmin}" }
   let tipGoal (z : Nat) (g : GearSpec) (n : String) (x : Float) : Goal :=
     let thi := fmtR (v.tMaxHi z x)
     let blo := fmtR (v.halfAngleLo z x)
@@ -1236,14 +1238,25 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
       let phiHi := if v.angleShift then v.shortTipShiftHi z x else v.tipShiftHi z x
       { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
         src := "", ok := g.tipHalfAngle > 0.0
-        detail := s!"歯先歯厚 {fmtR (tipThickness g)} mm（評価の余裕が足りない: \
-φ(t_max) ≤ {fmtR phiHi}, ψ ≥ {blo}）"
-        fix := if g.tipHalfAngle > 0.0 then "" else "転位を減らすか歯数を増やす" }
+        detail := s!"歯先歯厚 {fmtR (tipThickness g)} mm（境界に近く Lean で確かめられていない: \
+φ(t_max) ≤ {fmtR phiHi}, ψ ≥ {blo} で挟みきれず、ψ_a の符号は Float の判定のみ）"
+        fix := if g.tipHalfAngle > 0.0 then "歯数を増やすか圧力角を下げて境界から離す"
+          else "転位を減らすか歯数を増やす" }
   -- 工程の公差（`ProcessSpec` が与えられたときだけ）
   let pr := v.process
+  -- JIS の等級は入力の妥当性検査なので、Lean の証明義務には数えない。
+  -- 範囲外のときだけ `✘` として出す（規格は外挿を禁じている）。
+  let jisGoals : Array Goal :=
+    if pr.jisGrade == 0 || v.jisOk then #[] else
+      #[{ label := "JIS 等級の適用範囲", statement := "1 ≤ A ≤ 11, 5 ≤ z, 0.5 ≤ m"
+          src := "", ok := false
+          detail := s!"{pr.jisGrade} 級, m = {fmtD v.module}, \
+d = {fmtD (VerifySpec.refDiameter v.module v.z1)} / \
+{fmtD (VerifySpec.refDiameter v.module v.z2)} mm は適用範囲外"
+          fix := s!"{v.jisNote}（規格は範囲外への外挿を禁じている）" }]
   let toleranceGoals : Array Goal :=
     if !v.hasProcess then #[] else
-    #[
+    jisGoals ++ #[
       { label := "半径方向の公差", statement := "L_radial ≤ L_max"
         src := if v.standard && v.z1 ≥ 17 && v.z2 ≥ 17 && v.radialToleranceOk then
             s!"theorem verified_radial_tolerance :
@@ -1255,13 +1268,6 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
         detail := s!"L_radial = {fmtD pr.lRadial} ≤ {fmtD v.radialToleranceMax} mm（= m/4）"
         fix := if v.radialToleranceOk then ""
           else s!"L_radial を {fmtD v.radialToleranceMax} mm 以下にする" },
-      { label := "JIS 等級の適用範囲", statement := "1 ≤ A ≤ 11, 5 ≤ z, 0.5 ≤ m"
-        src := "", ok := v.jisOk
-        detail :=
-          if pr.jisGrade == 0 then "等級の指定なし（公差は手入力）"
-          else s!"{pr.jisGrade} 級, m = {fmtD v.module}, d = {fmtD (VerifySpec.refDiameter v.module v.z1)} \
-/ {fmtD (VerifySpec.refDiameter v.module v.z2)} mm"
-        fix := if v.jisOk then "" else s!"{v.jisNote}（規格は範囲外への外挿を禁じている）" },
       { label := "横断性", statement := "L_profile / cos α ≤ L_cross"
         src := s!"theorem verified_transversality :
     ({fmtR pr.lProfile1} : ℝ) / Real.cos α ≤ {fmtR v.crossShift1} ∧
@@ -1414,8 +1420,10 @@ r_p = {fmtD v.spec1.pitchRadius} / {fmtD v.spec2.pitchRadius} mm（弧長の係�
     else
       { label := "かみあい率", statement := "1 ≤ ε"
         src := "", ok := p.contactRatio ≥ 1.0
-        detail := s!"ε = {fmtR p.contactRatio}"
-        fix := if p.contactRatio ≥ 1.0 then "" else "歯数を増やすか圧力角を下げる" }
+        detail := s!"ε = {fmtR p.contactRatio}（境界に近く Lean で確かめられていない: \
+ε ≥ 1 は Float の判定のみ）"
+        fix := if p.contactRatio ≥ 1.0 then "歯数を増やして ε を 1 から離す"
+          else "歯数を増やすか圧力角を下げる" }
   -- 角度転位（`x₁ + x₂ > 0`）: 作用圧力角の存在・作用中心距離・頂隙・かみ合い
   let shiftNote : Array Goal :=
     if v.standard || v.shiftSumZero then #[]

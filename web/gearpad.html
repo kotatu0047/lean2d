@@ -221,10 +221,14 @@ function goalsTable(report) {
     .join("");
   const s = report.summary;
   const verdict = s.meshes
-    ? `<b class="good">かみ合う（未達なし）</b>`
-    : `<b class="bad">未達 ${s.failed} 件</b>`;
+    ? `<b class="good">かみ合う（全項目 Lean で証明済み）</b>`
+    : s.failed
+      ? `<b class="bad">未達 ${s.failed} 件</b>`
+      : s.stuck
+        ? `<b class="bad">要確認 ${s.stuck} 件（Lean で確かめられず）</b>`
+        : `<b class="bad">未検証 ${s.numeric} 件（Float の判定のみ）</b>`;
   return `<table class="goals">${rows}</table>
-    <div class="summary">${verdict} — Lean で証明 ${s.proved} 件 / 数値のみ ${s.numeric} 件 /
+    <div class="summary">${verdict} — Lean で証明 ${s.proved} 件 / Lean 未検証 ${s.numeric} 件 /
       未達 ${s.failed} 件${s.stuck ? " / 要確認 " + s.stuck + " 件" : ""}</div>`;
 }
 

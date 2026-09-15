@@ -341,7 +341,6 @@ lake exe gearcad verify --m 2 --z1 20 --z2 40 --alpha 20 \
 | `GearCad/Dsl.lean` | DSL のテキストパーサ（VS Code の外で使う版） |
 | `Main.lean` | CLI と常駐サーバ（`gearcad serve`） |
 | `GearDsl/` | 歯車 DSL（`gear` 宣言、`#mesh`、`#draw`、`#gearinfo`） |
-| `web/gearboard.html` | ブラウザで動く対話ビューア（同じ式を JS で再実装） |
 | `web/gearcad-server.mjs` / `web/gearpad.html` | `gearcad serve` を使う独自エディタのプロトタイプ |
 
 ### 常駐サーバ（`gearcad serve`）— 独自 UI 向け
@@ -395,20 +394,10 @@ node web/gearcad-server.mjs        # 既定で http://localhost:8787/
 打鍵が止まって 0.4 秒後に検証し、`✔` / `·` / `✘` / `⚠` と「あと何が足りないか」を
 右側に並べる。構文エラーは行番号つきで下に出て、クリックするとその行に飛ぶ。
 義務の名前をクリックすると、その義務を実際に確かめた **Lean のソース** が開く。
-図は `gearcad` が返した SVG をそのまま貼っているので、ブラウザ側に歯車の式は要らない
-（`web/gearboard.html` は逆に、通信なしで動かすために式を JS で再実装している）。
-
-### ブラウザビューア
-
-`web/gearboard.html` はパラメータをスライダーで動かすと歯形・かみ合い・診断値が
-即座に更新されるビューアで、回転アニメーション、作用線・接触区間・接触点の表示、
-SVG のコピー、そのパラメータに対応する `gearcad` コマンドの表示ができる。
-転位（`x₁ + x₂ ≠ 0`）を与えると、作用圧力角 `α_w` を
-`inv α_w = inv α + 2(x₁+x₂)tan α/(z₁+z₂)` から二分法で解いて作用中心距離と
-歯末のたけ減少 `Δy` に反映する（Lean 側の `exists_workingPressureAngle` /
-`workingPressureAngle_unique` に対応）。
-
-公開版: <https://claude.ai/code/artifact/a9a47773-405f-469e-8066-3b6bc652c700>
+図は `gearcad` が返した SVG をそのまま貼っているので、**ブラウザ側に歯車の式は 1 行もない**。
+以前は通信なしで動く `web/gearboard.html` が同じ式を JS で再実装していたが、Lean とも
+`GearCad` とも照合されない第 3 の実装になっていたので削除した。数値を出す実装は
+`GearMesh2D`（証明）と `GearCad`（Float の写し、回帰検査つき）の 2 つだけにする。
 
 ## ビルド
 

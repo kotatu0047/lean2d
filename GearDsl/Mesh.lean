@@ -124,12 +124,18 @@ x₁ = {fmt6 v.x1}, x₂ = {fmt6 v.x2}
   let numeric := all.filter (fun r => r.goal.ok && r.leanOk.isNone) |>.size
   let stuck := all.filter (fun r => r.goal.ok && r.leanOk == some false) |>.size
   let failed := all.filter (fun r => !r.goal.ok) |>.size
+  -- `·`（Lean の裏取りがない項目）は「証明済み」に数えない。境界に近くて
+  -- 数値評価が届かなかったときに出るので、一番危ない場面で一番弱い判定になる。
   let verdict :=
-    if failed == 0 && stuck == 0 then "かみ合う（未達なし）" else s!"未達 {failed} 件"
+    if failed != 0 then s!"未達 {failed} 件"
+    else if stuck != 0 then s!"要確認 {stuck} 件（Lean で確かめられず）"
+    else if numeric != 0 then s!"未検証 {numeric} 件（Float の判定のみ）"
+    else "かみ合う（全項目 Lean で証明済み）"
   head ++ "\n" ++ body ++
-    s!"\n{verdict} — Lean で証明 {proved} 件 / 数値のみ {numeric} 件 / 未達 {failed} 件" ++
+    s!"\n{verdict} — Lean で証明 {proved} 件 / Lean 未検証 {numeric} 件 / 未達 {failed} 件" ++
     (if stuck == 0 then "" else s!" / 要確認 {stuck} 件") ++ "\n" ++
-    "✔ = GearMesh2D の定理で証明済み, · = 数値計算のみ, ✘ = 満たしていない, ⚠ = Lean で確かめられず"
+    "✔ = GearMesh2D の定理で証明済み, · = Float の判定のみ（Lean 未検証）, \
+✘ = 満たしていない, ⚠ = Lean で確かめられず"
 
 /-! ## 色付きの表示（infoview） -/
 
@@ -207,7 +213,12 @@ def reportHtml (v : VerifySpec) (extra : Array GoalResult) (rs : Array GoalResul
   let numeric := all.filter (fun r => r.goal.ok && r.leanOk.isNone) |>.size
   let stuck := all.filter (fun r => r.goal.ok && r.leanOk == some false) |>.size
   let failed := all.filter (fun r => !r.goal.ok) |>.size
-  let okAll := failed == 0 && stuck == 0
+  let okAll := failed == 0 && stuck == 0 && numeric == 0
+  let verdict :=
+    if failed != 0 then s!"未達 {failed} 件"
+    else if stuck != 0 then s!"要確認 {stuck} 件（Lean で確かめられず）"
+    else if numeric != 0 then s!"未検証 {numeric} 件（Float の判定のみ）"
+    else "かみ合う（全項目 Lean で証明済み）"
   let headStyle := sty [("opacity", "0.8"), ("paddingBottom", "2px")]
   let rows := all.foldl (init := #[]) fun acc r => acc ++ goalRows r
   .element "div" #[("style", sty
@@ -226,9 +237,9 @@ x₁ = {fmt6 v.x1}, x₂ = {fmt6 v.x2}"],
         [("fontWeight", "600"),
          ("color", if okAll then "var(--vscode-charts-green, #2e7d32)"
                    else "var(--vscode-editorError-foreground, #c62828)")])]
-      #[.text (if okAll then "かみ合う（未達なし）" else s!"未達 {failed} 件")],
+      #[.text verdict],
     .element "div" #[("style", sty [("opacity", "0.75")])] #[.text
-      s!"Lean で証明 {proved} 件 / 数値のみ {numeric} 件 / 未達 {failed} 件\
+      s!"Lean で証明 {proved} 件 / Lean 未検証 {numeric} 件 / 未達 {failed} 件\
 {if stuck == 0 then "" else s!" / 要確認 {stuck} 件"}"]]
 
 /-- 2 つの歯車がかみ合うかを検証する。 -/
