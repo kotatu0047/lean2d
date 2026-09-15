@@ -197,6 +197,46 @@ process (L_radial = 0.1, L_profile = 0.01, Δa = -0.005, F_p = 0.002)
 主張していることになるので、`Δs` も `process` も省いた `#mesh` の `✔` は
 「理想形状なら噛み合う」までしか言っていない。
 
+### JIS の精度等級から引く
+
+`L_profile` を歯面の**法線方向**の公差に揃えたので、JIS B 1702-1:2016
+（ISO 1328-1:2013 の MOD）の歯形誤差がそのまま使える。規格 5.4.4 が許容値の
+方向を「軸直角平面上における基礎円の接線方向」と定めていて、これは
+`Tolerance/Transversality.lean` が使う「involute の法線は基円の接線」という
+事実そのものなので、**換算係数は 1**。
+
+```
+process (grade = 7, L_radial = 0.1, Δa = -0.005)
+```
+
+```
+工程への要求（Δs₁ = 0.0900, Δs₂ = 0.0900 から）
+  JIS 7 級 → L_profile 0.0219 / 0.0220, F_p 0.0339 / 0.0370 mm
+  L_radial  ≤    0.5000 mm  ✔  （指定 0.1000）
+  L_profile ≤    0.0473 mm  ✔  （指定 0.0438）
+  Δa_min    ≥   -0.0157 mm  ✔  （指定 -0.0050）
+```
+
+規格から引けるのは歯形公差 `L_profile` と累積ピッチ誤差 `F_p` だけ。歯厚 `s` は
+規格 5.2 が「この規格の規定範囲外」と明記しているので、歯厚減少 `Δs` は
+バックラッシュ側（JIS B 1703 / ISO/TR 10064-2）が出どころになる。中心距離の
+誤差 `Δa` は組立側、半径方向の公差 `L_radial` は素材加工側で、どちらも歯車の
+精度規格には出てこない——**歯車の精度規格は半径方向を管理していない**。
+`L_max = m/4` に対して実際の旋削公差が桁違いに小さいことと整合する。
+
+| パラメータ | 出どころ |
+|---|---|
+| `L_profile` | JIS B 1702-1 歯形誤差（`ffα + fHα` で上から押さえる） |
+| `F_p` | JIS B 1702-1 累積ピッチ誤差 |
+| `Δs` | JIS B 1703 / ISO/TR 10064-2（**未実装**） |
+| `Δa` | 組立側（ハウジングの穴間公差） |
+| `L_radial` | 素材加工側（規格外） |
+
+全歯形誤差 `Fα` の式は入手した規格ページで画像化されていて読めなかったので、
+`Fα ≤ ffα + fHα`（幾何的に常に成り立つ）で上から押さえている。さらに `Fα` は
+測定歯形を挟む**帯の幅**なので、片側の半径 `L` には帯の幅をそのまま当てている。
+二重に安全側。
+
 `Δa_min` の行は同じ不等式を中心距離について解いたもので、`L_profile` と
 トレードオフになる（歯形を正確にすれば中心距離のずれを許せる、逆も同じ）。
 根拠は `Tolerance/BacklashGuarantee.lean` の
@@ -296,6 +336,7 @@ lake exe gearcad verify --m 2 --z1 20 --z2 40 --alpha 20 \
 | `GearCad/Svg.lean` / `Dxf.lean` | SVG / DXF 出力 |
 | `GearCad/Diagnostics.lean` | 諸元・判定の数値レポート |
 | `GearCad/Verify.lean` | 検証プラン（証明義務・修正案）・工程仕様 `ProcessSpec`・Lean ファイルの生成 |
+| `GearCad/Jis.lean` | JIS B 1702-1:2016（ISO 1328-1:2013 MOD）の許容値を精度等級から計算 |
 | `GearCad/Json.lean` | UI 向けの JSON 契約 |
 | `GearCad/Dsl.lean` | DSL のテキストパーサ（VS Code の外で使う版） |
 | `Main.lean` | CLI と常駐サーバ（`gearcad serve`） |
@@ -692,6 +733,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `exists_pitchCrossing` | 同上 | 現物の歯面は必ずピッチ円と交わる（中間値の定理） |
 | `dist_pitchCrossing_le_of_actual` | 同上 | 現物の交点は公称交点から `L / cos α` 以内 |
 | `measuredToothThickness_within_tolerance_of_actual` | 同上 | **現物の歯形の偏差 `L` から実測歯厚の保証 `(2π/3)(L/cos α)` まで** |
+| `measuredToothThickness_within_arc_tolerance_of_actual` | 同上 | 同、弧長のまま評価して `2(L/cos α)` に締めた版（弧→弦→弧の往復をしない） |
 | `backlash_nonneg_of_actual_flanks` | 同上 | 同、バックラッシュが正であることまで |
 | `ActualRightFlank.nominal` | 同上 | ノミナル歯形そのものが `L = 0` の現物（構造が空でないことの確認） |
 | `transversalityFactor` | 同上 | 法線方向の偏差 → 円周方向のずれの倍率 `1/cos α` |

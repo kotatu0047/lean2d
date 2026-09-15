@@ -76,6 +76,28 @@ private def v0 : VerifySpec :=
 
 #guard !v0.backlashOk
 
+-- JIS の精度等級から引ける
+private def docJis : Doc :=
+  parse ("gear a (m = 2, z = 20, α = 20, Δs = 0.09)\ngear b (m = 2, z = 40, α = 20, Δs = 0.09)\n" ++
+    "process (grade = 7, L_radial = 0.1, Δa = -0.005)\nmesh a b")
+
+#guard docJis.diags.isEmpty
+#guard docJis.process.jisGrade == 7
+
+private def vJis : VerifySpec :=
+  match docJis.views[0]! with
+  | .mesh _ _ _ v _ => v
+  | _ => {}
+
+-- `ofSpecs` が JIS の式で公差を埋めている（`ffα + fHα = 12.2 + 9.68 = 21.88 μm`）
+#guard (vJis.process.lProfile1 - 0.02188).abs < 1.0e-8
+#guard (vJis.process.fp1 - 0.033917010).abs < 1.0e-7
+#guard vJis.jisOk
+#guard vJis.backlashOk
+
+-- 範囲外の等級は診断になる
+#guard (parse "process (grade = 12)").diags.size == 1
+
 -- 工程の項目名が違えば診断になる
 #guard (parse "process (L = 0.1)").diags.size == 1
 #guard (parse "process (L_profile = -0.1)").diags.size == 1

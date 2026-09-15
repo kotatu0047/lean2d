@@ -96,3 +96,24 @@ process (L_radial = 0.1, L_profile = 0.01, Δa = -0.005, F_p = 0.002)
 
 -- 「工程への要求」の欄に L_radial / L_profile / Δa_min の限界が出る
 #mesh drive idler
+
+/-! ## JIS の精度等級から引く
+
+`L_profile` は歯面の法線方向の公差で、JIS B 1702-1:2016（ISO 1328-1:2013 MOD）の
+歯形誤差がそのまま使える。規格 5.4.4 が許容値の方向を「基礎円の接線方向」と
+定めていて、これは `Tolerance/Transversality.lean` が使う「involute の法線は
+基円の接線」という事実そのものなので、換算係数は 1。
+
+`process (grade = 7)` と書けば歯形公差 `L_profile` と累積ピッチ誤差 `F_p` を
+規格の式から引く。歯厚減少 `Δs`・中心距離 `Δa`・半径方向の公差 `L_radial` は
+規格の範囲外（5.2 が「歯厚はこの規格の規定範囲外」と明記）なので手で与える。
+
+7 級・`m = 2` では `L_profile ≈ 0.022` mm, `F_p ≈ 0.034` mm。これを飲み込むには
+歯厚減少が片側 `0.09` mm 要る（`0.05` では `✘` になる）。 -/
+
+gear jis_a (m = 2, z = 20, α = 20, Δs = 0.09)
+gear jis_b (m = 2, z = 40, α = 20, Δs = 0.09)
+
+process (grade = 7, L_radial = 0.1, Δa = -0.005)
+
+#mesh jis_a jis_b

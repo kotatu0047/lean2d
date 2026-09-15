@@ -13,6 +13,7 @@ gear pinion (m = 2, z = 20, α = 20, x = 0, Δs = 0.05)
 gear ring   (m = 2, z = 40, α = 20, Δs = 0.05)
 
 process (L_radial = 0.1, L_profile = 0.01, Δa = -0.005)
+-- あるいは JIS の精度等級から引く: process (grade = 7, L_radial = 0.1, Δa = -0.005)
 
 mesh pinion ring    -- かみ合いの検証
 draw pinion ring    -- 図
@@ -152,7 +153,8 @@ private def applyProcessField (p : ProcessSpec) (k : String) (v : Float) :
   | "F_p" | "Fp" => .ok { p with fp1 := v, fp2 := v }
   | "F_p1" | "Fp1" => .ok { p with fp1 := v }
   | "F_p2" | "Fp2" => .ok { p with fp2 := v }
-  | k => .error s!"知らない項目 `{k}`（L_radial, L_profile, Δa, F_p のいずれか）"
+  | "grade" | "JIS" => .ok { p with jisGrade := v.toUInt32.toNat }
+  | k => .error s!"知らない項目 `{k}`（L_radial, L_profile, Δa, F_p, grade のいずれか）"
 
 private def parseProcess (ln : Nat) (s : String) : Except Diag ProcessSpec := do
   let err (m : String) : Diag := ⟨ln, 0, "error", m⟩
@@ -178,6 +180,8 @@ private def parseProcess (ln : Nat) (s : String) : Except Diag ProcessSpec := do
     throw (err "公差 `L` は 0 以上にしてください")
   if p.fp1 < 0.0 || p.fp2 < 0.0 then
     throw (err "累積ピッチ誤差 `F_p` は 0 以上にしてください")
+  if p.jisGrade != 0 && (p.jisGrade < 1 || p.jisGrade > 11) then
+    throw (err "JIS の精度等級は 1〜11 級にしてください")
   return p
 
 /-! ## ソース全体 -/

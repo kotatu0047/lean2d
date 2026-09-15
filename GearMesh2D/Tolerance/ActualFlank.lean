@@ -251,6 +251,67 @@ theorem measuredToothThickness_within_tolerance_of_actual
     hr hLr hb hpa htm hpR hpL hdR hdL
 
 
+/-- 左フランク版の横断性（鏡像で移したもの）。 -/
+theorem pitchCircle_shift_le_of_dist_le_left (g : GearProfile) (Δ t L : ℝ)
+    (hp : 0 ≤ pitchRadius g) (ht : 0 ≤ t)
+    (hΔ : |Δ| ≤ Real.tan g.pressureAngle)
+    (hab : Real.tan g.pressureAngle + |Δ| ≤ 2)
+    (hlo : -2 ≤ Real.tan g.pressureAngle - Δ - t)
+    (hd : dist2D (circularArcPoint (pitchRadius g) (-(pitchHalfAngle g) - Δ))
+      (nominalLeftFlank g t) ≤ L) :
+    pitchRadius g * |Δ| ≤ L / Real.cos g.pressureAngle := by
+  refine pitchCircle_shift_le_of_dist_le g Δ t L hp ht hΔ hab hlo ?_
+  rw [← dist2D_mirrorPoint, mirrorPoint_circularArcPoint, nominalLeftFlank_eq_mirror,
+    mirrorPoint_mirrorPoint] at hd
+  unfold nominalRightFlank at hd
+  have hang : -(-(pitchHalfAngle g) - Δ) = pitchHalfAngle g + Δ := by ring
+  rwa [hang] at hd
+
+/-- **弧長のまま評価した歯厚の公差（`π/3` の往復をしない版）。**
+
+`pitchCircle_shift_le_of_dist_le` は弧長の上界 `r_p |Δ| ≤ L / cos α` を直接くれる。
+これをいったん距離に戻して `arc_le_of_dist_le_of_le_radius` で弧長に戻すと
+`π/3 ≈ 1.047` 倍だけ損をするので、そのまま足す。予算は
+`(2π/3)(L/cos α) ≈ 2.094 (L/cos α)` から `2 (L/cos α)` に締まる。 -/
+theorem measuredToothThickness_within_arc_tolerance_of_actual
+    (g : GearProfile) (L : ℝ) (FR : ActualRightFlank g L) (FL : ActualLeftFlank g L)
+    (tR ΔR tL ΔL : ℝ)
+    (htR : tR ∈ Set.Icc 0 (involuteTMax g)) (htL : tL ∈ Set.Icc 0 (involuteTMax g))
+    (hqR : FR.γ tR = circularArcPoint (pitchRadius g) (pitchHalfAngle g + ΔR))
+    (hqL : FL.γ tL = circularArcPoint (pitchRadius g) (-(pitchHalfAngle g) - ΔL))
+    (hΔR : |ΔR| ≤ Real.tan g.pressureAngle) (hΔL : |ΔL| ≤ Real.tan g.pressureAngle)
+    (habR : Real.tan g.pressureAngle + |ΔR| ≤ 2)
+    (habL : Real.tan g.pressureAngle + |ΔL| ≤ 2)
+    (hloR : -2 ≤ Real.tan g.pressureAngle - ΔR - tR)
+    (hloL : -2 ≤ Real.tan g.pressureAngle - ΔL - tL)
+    (hp : 0 ≤ pitchRadius g) :
+    |measuredToothThickness (pitchRadius g) (pitchHalfAngle g + ΔR)
+        (-(pitchHalfAngle g) - ΔL) - pitchToothThickness g| ≤
+      2 * (L / Real.cos g.pressureAngle) := by
+  have hR : pitchRadius g * |ΔR| ≤ L / Real.cos g.pressureAngle := by
+    refine pitchCircle_shift_le_of_dist_le g ΔR tR L hp htR.1 hΔR habR hloR ?_
+    have h := FR.close tR htR
+    unfold nominalRightFlank at h
+    rwa [hqR] at h
+  have hL : pitchRadius g * |ΔL| ≤ L / Real.cos g.pressureAngle := by
+    refine pitchCircle_shift_le_of_dist_le_left g ΔL tL L hp htL.1 hΔL habL hloL ?_
+    have h := FL.close tL htL
+    rwa [hqL] at h
+  have hexp : measuredToothThickness (pitchRadius g) (pitchHalfAngle g + ΔR)
+      (-(pitchHalfAngle g) - ΔL) - pitchToothThickness g =
+      pitchRadius g * ΔR + pitchRadius g * ΔL := by
+    rw [← measuredToothThickness_at_pitch g]
+    unfold measuredToothThickness
+    ring
+  rw [hexp]
+  have h1 : |pitchRadius g * ΔR| ≤ L / Real.cos g.pressureAngle := by
+    rwa [abs_mul, abs_of_nonneg hp]
+  have h2 : |pitchRadius g * ΔL| ≤ L / Real.cos g.pressureAngle := by
+    rwa [abs_mul, abs_of_nonneg hp]
+  calc |pitchRadius g * ΔR + pitchRadius g * ΔL|
+      ≤ |pitchRadius g * ΔR| + |pitchRadius g * ΔL| := abs_add_le _ _
+    _ ≤ 2 * (L / Real.cos g.pressureAngle) := by linarith
+
 /-! ## 構造が空でないことの確認
 
 「設計の歯面から `L` 以内の連続曲線」という条件を満たすものが実際にあることを、

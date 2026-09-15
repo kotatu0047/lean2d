@@ -102,6 +102,52 @@ private def b20 : VerifySpec.AngleBounds := VerifySpec.angleBounds 20.0
 #guard b20.cosHi - b20.cosLo < 1.0e-5
 #guard b20.tanHi - b20.tanLo < 1.0e-5
 
+/-! ## JIS B 1702-1:2016 の許容値
+
+精度等級 5 級・`m = 2`・`d = 40` を手計算と突き合わせる。等級は `√2` の
+べき乗倍なので、2 級上がるとちょうど 2 倍になることも確かめる。 -/
+
+private def t5 : JisTolerances := jisTolerances 5 2.0 40.0
+
+-- `ffα = (0.55·2 + 5)·1 = 6.1`
+#guard near t5.ffAlpha 6.1
+-- `fHα = (0.4·2 + 0.001·40 + 4)·1 = 4.84`
+#guard near t5.fHAlpha 4.84
+-- `fp = (0.001·40 + 0.4·2 + 5)·1 = 5.84`
+#guard near t5.fp 5.84
+-- `Fp = (0.002·40 + 0.55·√40 + 0.7·2 + 12)·1 = 16.958505…`
+#guard near t5.Fp 16.958505 1.0e-5
+-- `Fr = 0.9 Fp`
+#guard near t5.Fr (0.9 * 16.958505) 1.0e-5
+
+-- 等級の公比は `√2`（2 級上がると 2 倍）
+#guard near (jisTolerances 7 2.0 40.0).ffAlpha (2.0 * 6.1)
+#guard near (jisTolerances 3 2.0 40.0).ffAlpha (0.5 * 6.1)
+#guard near (jisGradeFactor 5) 1.0
+#guard near (jisGradeFactor 6) (Float.sqrt 2.0)
+
+-- 歯形公差は帯の幅（`ffα + fHα`）をそのまま片側に当てる安全側
+#guard near (jisProfileTolerance t5) ((6.1 + 4.84) / 1000.0)
+#guard near (jisProfileToleranceCentered t5) ((6.1 + 4.84) / 2000.0)
+#guard near (jisCumulativePitch t5) (16.958505 / 1000.0) 1.0e-8
+
+-- 適用範囲
+#guard jisApplicable 7 2.0 40.0 20
+#guard !jisApplicable 12 2.0 40.0 20
+#guard !jisApplicable 7 0.4 40.0 20
+#guard !jisApplicable 7 2.0 40.0 4
+
+/-! ## Lean 側の係数との対応
+
+`GearCad.toothThicknessCoeff` は `GearMesh2D` の `curveToothThicknessBudgetTight`
+（`2π/3 · L`）に対応する。片方だけ変えると静かにずれるので、上界であること
+（判定が安全側に倒れること）と、無駄に緩くないことを両方見る。 -/
+
+-- `2π/3 = 2.0943951…` の上界であること
+#guard 2.0 * pi / 3.0 ≤ VerifySpec.toothThicknessCoeff
+-- ただし 6 桁以上は緩めていないこと
+#guard VerifySpec.toothThicknessCoeff - 2.0 * pi / 3.0 < 1.0e-6
+
 /-! ## 検証プランの形
 
 標準歯ペアではすべての義務に Lean のソースが付くこと（`·` が出ないこと）。 -/

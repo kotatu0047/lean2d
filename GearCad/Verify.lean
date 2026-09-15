@@ -1,4 +1,5 @@
 import GearCad.Diagnostics
+import GearCad.Jis
 
 /-!
 # 検証プラン（Lean で確かめる証明義務）
@@ -62,6 +63,12 @@ structure ProcessSpec where
   fp1 : Float := 0.0
   /-- 歯車 2 の累積ピッチ誤差 `F_p` [mm]。 -/
   fp2 : Float := 0.0
+  /-- JIS B 1702-1 の精度等級（1〜11）。`0` なら未指定。
+
+  指定すると `lProfile` と `fp` を規格の式から埋める（`GearCad/Jis.lean`）。
+  歯厚減少 `Δs`・中心距離 `Δa`・半径方向の公差 `L_radial` は規格の範囲外なので
+  手で与える。 -/
+  jisGrade : Nat := 0
   deriving Repr, Inhabited, BEq
 
 /-- `#mesh` に出す公差の欄 1 行分。
@@ -110,15 +117,45 @@ def spec2 (v : VerifySpec) : GearSpec :=
   { module := v.module, teeth := v.z2, pressureAngleDeg := v.degrees, profileShift := v.x2,
     toothThinning := v.thinning2 }
 
+/-- 基準円直径 `d = m z` [mm]。 -/
+def refDiameter (module : Float) (z : Nat) : Float := module * z.toFloat
+
+/-- `jisGrade` が指定されていれば、歯形公差と累積ピッチ誤差を JIS の式で埋める。
+
+歯厚減少・中心距離誤差・半径方向の公差は規格の範囲外なので触らない。 -/
+def withJis (v : VerifySpec) : VerifySpec :=
+  if v.process.jisGrade == 0 then v
+  else
+    let t1 := jisTolerances v.process.jisGrade v.module (refDiameter v.module v.z1)
+    let t2 := jisTolerances v.process.jisGrade v.module (refDiameter v.module v.z2)
+    { v with process := { v.process with
+        lProfile1 := jisProfileTolerance t1, lProfile2 := jisProfileTolerance t2,
+        fp1 := jisCumulativePitch t1, fp2 := jisCumulativePitch t2 } }
+
+/-- JIS 等級が適用範囲内か（歯車 1・2 の両方）。 -/
+def jisOk (v : VerifySpec) : Bool :=
+  v.process.jisGrade == 0 ||
+    (jisApplicable v.process.jisGrade v.module (refDiameter v.module v.z1) v.z1 &&
+      jisApplicable v.process.jisGrade v.module (refDiameter v.module v.z2) v.z2)
+
+/-- 適用範囲外のときの理由。 -/
+def jisNote (v : VerifySpec) : String :=
+  if v.process.jisGrade == 0 then ""
+  else
+    let n1 := jisRangeNote v.process.jisGrade v.module (refDiameter v.module v.z1) v.z1
+    if n1.isEmpty then jisRangeNote v.process.jisGrade v.module (refDiameter v.module v.z2) v.z2
+    else n1
+
 /-- 宣言された 2 枚の歯車と工程から検証仕様を作る。
 
 DSL 側（`GearDsl`）は `process` を構文のトークンにするので、フィールド名を
 直接書けない。ここで組み立てて渡す。 -/
 def ofSpecs (g₁ g₂ : GearSpec) (p : ProcessSpec) : VerifySpec :=
-  { module := g₁.module, z1 := g₁.teeth, z2 := g₂.teeth
-    degrees := g₁.pressureAngleDeg, x1 := g₁.profileShift, x2 := g₂.profileShift
-    thinning1 := g₁.toothThinning, thinning2 := g₂.toothThinning
-    process := p }
+  withJis
+    { module := g₁.module, z1 := g₁.teeth, z2 := g₂.teeth
+      degrees := g₁.pressureAngleDeg, x1 := g₁.profileShift, x2 := g₂.profileShift
+      thinning1 := g₁.toothThinning, thinning2 := g₂.toothThinning
+      process := p }
 
 def pair (v : VerifySpec) : PairSpec :=
   PairSpec.shortened { gear1 := v.spec1, gear2 := v.spec2 }
@@ -362,6 +399,10 @@ def radialToleranceMax (v : VerifySpec) : Float := v.module / 4.0
 
 /-- 円周方向に効く歯厚予算の係数 `2π/3` の上界。
 
+`GearMesh2D` 側の `curveToothThicknessBudgetTight L = 2π/3 · L` と対応する。
+片方だけ変えると静かにずれるので、`GearMesh2DTest/GearCadNumerics.lean` で
+`2π/3` の上界であることを検査している。
+
 `Tolerance/ToothThickness.lean` の `arc_le_of_dist_le_of_le_radius` により、
 弦が半径以下なら弧長の係数は `π/2` ではなく `π/3` になり、両フランクで `2π/3`。
 判定を安全側に倒すため `π < 3.141593` から上に丸める。 -/
@@ -375,6 +416,14 @@ def crossShift1 (v : VerifySpec) : Float := ceilTo 6 (v.process.lProfile1 / v.al
 
 def crossShift2 (v : VerifySpec) : Float := ceilTo 6 (v.process.lProfile2 / v.alphaB.cosLo)
 
+/-- 予算判定に使う `tan α` の界（`Δa` の符号で入れ替わる）。
+
+`Δa ≥ 0` なら `2Δa tanα` は正の寄与なので小さい側、`Δa < 0` なら負の寄与なので
+大きい側を取ると安全側に倒れる。判定（`backlashOk`）と表示（`profileToleranceBudget`）
+で基準を揃えるため、両方ともこれを使う。 -/
+def backlashTan (v : VerifySpec) : Float :=
+  if v.process.deltaAMin ≥ 0.0 then v.tanLo else v.tanHi
+
 /-- 円周方向の予算を **歯形公差** で表したもの
 `(Δs₁ + Δs₂ + 2Δa tanα − F_p₁ − F_p₂) · 3 cos α / (2π)`。
 
@@ -382,12 +431,8 @@ def crossShift2 (v : VerifySpec) : Float := ceilTo 6 (v.process.lProfile2 / v.al
 `L ≤ r_p` を使って締めた弧長の係数、`cos α` は歯面の法線方向から周方向への換算。 -/
 def profileToleranceBudget (v : VerifySpec) : Float :=
   let p := v.process
-  (v.thinning1 + v.thinning2 + 2.0 * p.deltaAMin * v.alphaB.tanLo - p.fp1 - p.fp2) * 3.0 *
+  (v.thinning1 + v.thinning2 + 2.0 * p.deltaAMin * v.backlashTan - p.fp1 - p.fp2) * 3.0 *
     v.alphaB.cosLo / (2.0 * pi)
-
-/-- 予算判定に使う `tan α` の界（`Δa` の符号で入れ替わる）。 -/
-def backlashTan (v : VerifySpec) : Float :=
-  if v.process.deltaAMin ≥ 0.0 then v.tanLo else v.tanHi
 
 /-- 半径方向の公差が `L_max` 以内か。 -/
 def radialToleranceOk (v : VerifySpec) : Bool :=
@@ -424,7 +469,7 @@ def hasProcess (v : VerifySpec) : Bool :=
   let p := v.process
   p.lRadial != 0.0 || p.lProfile1 != 0.0 || p.lProfile2 != 0.0 ||
     p.deltaAMin != 0.0 || p.fp1 != 0.0 || p.fp2 != 0.0 ||
-    v.thinning1 != 0.0 || v.thinning2 != 0.0
+    p.jisGrade != 0 || v.thinning1 != 0.0 || v.thinning2 != 0.0
 
 /-- 公差の欄（半径方向・歯形・中心距離の 3 本）。
 
@@ -1210,6 +1255,13 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
         detail := s!"L_radial = {fmtD pr.lRadial} ≤ {fmtD v.radialToleranceMax} mm（= m/4）"
         fix := if v.radialToleranceOk then ""
           else s!"L_radial を {fmtD v.radialToleranceMax} mm 以下にする" },
+      { label := "JIS 等級の適用範囲", statement := "1 ≤ A ≤ 11, 5 ≤ z, 0.5 ≤ m"
+        src := "", ok := v.jisOk
+        detail :=
+          if pr.jisGrade == 0 then "等級の指定なし（公差は手入力）"
+          else s!"{pr.jisGrade} 級, m = {fmtD v.module}, d = {fmtD (VerifySpec.refDiameter v.module v.z1)} \
+/ {fmtD (VerifySpec.refDiameter v.module v.z2)} mm"
+        fix := if v.jisOk then "" else s!"{v.jisNote}（規格は範囲外への外挿を禁じている）" },
       { label := "横断性", statement := "L_profile / cos α ≤ L_cross"
         src := s!"theorem verified_transversality :
     ({fmtR pr.lProfile1} : ℝ) / Real.cos α ≤ {fmtR v.crossShift1} ∧

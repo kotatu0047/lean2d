@@ -96,7 +96,11 @@ private def toleranceText (v : VerifySpec) : String :=
     let m := if !v.hasProcess then "·" else if t.ok then "✔" else "✘"
     let got := if !v.hasProcess then "" else s!"  （指定 {fmtMm t.value}）"
     acc ++ s!"  {pad t.label 10}{t.rel} {padL (fmtMm t.limit) 9} mm  {m}{got}\n"
-  s!"工程への要求（Δs₁ = {fmtMm v.thinning1}, Δs₂ = {fmtMm v.thinning2} から）\n" ++ lines
+  let jis :=
+    if v.process.jisGrade == 0 then ""
+    else s!"  JIS {v.process.jisGrade} 級 → L_profile {fmtMm v.process.lProfile1} / \
+{fmtMm v.process.lProfile2}, F_p {fmtMm v.process.fp1} / {fmtMm v.process.fp2} mm\n"
+  s!"工程への要求（Δs₁ = {fmtMm v.thinning1}, Δs₂ = {fmtMm v.thinning2} から）\n" ++ jis ++ lines
 
 private def mark (r : GoalResult) : String := r.mark
 
@@ -190,7 +194,8 @@ private def toleranceHtml (v : VerifySpec) : Html :=
         [("opacity", "0.7")]]
   .element "div" #[] #[
     .element "div" #[("style", sty [("opacity", "0.8"), ("paddingTop", "4px")])]
-      #[.text s!"工程への要求（Δs₁ = {fmtMm v.thinning1}, Δs₂ = {fmtMm v.thinning2} から）"],
+      #[.text s!"工程への要求（Δs₁ = {fmtMm v.thinning1}, Δs₂ = {fmtMm v.thinning2} から）\
+{if v.process.jisGrade == 0 then "" else s!" — JIS {v.process.jisGrade} 級"}"],
     .element "table" #[("style", sty [("borderCollapse", "collapse")])]
       #[.element "tbody" #[] rows]]
 

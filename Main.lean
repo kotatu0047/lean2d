@@ -40,12 +40,13 @@ def usage : String :=
   gearcad pair    --m 2 --z1 20 --z2 40 --alpha 20 [--x1 0] [--x2 0] [--theta 0]
                   [--a CENTER] [--root trochoid|radial] [--format svg|dxf] [--out FILE]
   gearcad check   --m 2 --z1 20 --z2 40 --alpha 20 [--x1 0] [--x2 0] [--a CENTER]
-                  [--ds 0.05] [--Lr 0.1] [--Lp 0.02] [--da -0.05] [--Fp 0.01]
+                  [--ds 0.05] [--Lr 0.1] [--Lp 0.02] [--da -0.05] [--Fp 0.01] [--grade 7]
                   [--format json]   -- UI 向けの JSON（諸元・証明義務・修正案・公差）
   gearcad verify  --m 2 --z1 20 --z2 40 --alpha 20 [--x1 0] [--x2 0] [--out FILE.lean]
                   [--ds 0.05]              -- 設計上の歯厚減少 Δs [mm]
                   [--Lr 0.1] [--Lp 0.02]   -- 半径方向 / 歯形の公差 [mm]
                   [--da -0.05] [--Fp 0.01] -- 中心距離の最悪側 / 累積ピッチ誤差 [mm]
+                  [--grade 7]              -- JIS B 1702-1 の精度等級（L_profile と F_p を引く）
   gearcad serve   [--root trochoid|radial]
                   -- 独自 UI 用の常駐サーバ（標準入出力で 1 行 1 JSON）
 
@@ -71,7 +72,8 @@ def procOf (opts : List (String × String)) : ProcessSpec :=
     lProfile2 := getFloat opts "Lp2" (getFloat opts "Lp" 0.0)
     deltaAMin := getFloat opts "da" 0.0
     fp1 := getFloat opts "Fp1" (getFloat opts "Fp" 0.0)
-    fp2 := getFloat opts "Fp2" (getFloat opts "Fp" 0.0) }
+    fp2 := getFloat opts "Fp2" (getFloat opts "Fp" 0.0)
+    jisGrade := getNat opts "grade" 0 }
 
 def rootStyle (opts : List (String × String)) : RootStyle :=
   if getStr opts "root" "trochoid" == "radial" then .radial else .trochoid
@@ -278,6 +280,7 @@ unsafe def main (args : List String) : IO UInt32 := do
           thinning1 := getFloat opts "ds1" (getFloat opts "ds" 0.0)
           thinning2 := getFloat opts "ds2" (getFloat opts "ds" 0.0)
           process := procOf opts }
+      let v := v.withJis
       emit opts (verifyFile v)
       return 0
     | _ => IO.println usage; return 1

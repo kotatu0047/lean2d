@@ -8,6 +8,8 @@ import Lean
 環境拡張に記録され、`#mesh` / `#draw` / `#gearinfo` から名前で参照できる。
 
 `process (L_radial = 0.1, …)` は設計とは別の**工程の誤差**を宣言する。
+`process (grade = 7, …)` と書けば歯形公差と累積ピッチ誤差を JIS B 1702-1 の
+式から引く。
 こちらはファイルにひとつだけ持ち、後に書いたものが前を上書きする。
 
 OpenSCAD のように「パラメータを書く → 形と検証結果が出る」流れを、Lean の
@@ -124,12 +126,15 @@ def elabProcessDecl : CommandElab := fun stx => do
     | "F_p" | "Fp" => p := { p with fp1 := v, fp2 := v }
     | "F_p1" | "Fp1" => p := { p with fp1 := v }
     | "F_p2" | "Fp2" => p := { p with fp2 := v }
+    | "grade" | "JIS" => p := { p with jisGrade := v.toUInt32.toNat }
     | k => throwErrorAt f[0]
-        "知らない項目 `{k}`（L_radial, L_profile, Δa, F_p のいずれか）"
+        "知らない項目 `{k}`（L_radial, L_profile, Δa, F_p, grade のいずれか）"
   if p.lRadial < 0.0 || p.lProfile1 < 0.0 || p.lProfile2 < 0.0 then
     throwErrorAt stx "公差 L は 0 以上にしてください"
   if p.fp1 < 0.0 || p.fp2 < 0.0 then
     throwErrorAt stx "累積ピッチ誤差 F_p は 0 以上にしてください"
+  if p.jisGrade != 0 && (p.jisGrade < 1 || p.jisGrade > 11) then
+    throwErrorAt stx "JIS の精度等級は 1〜11 級にしてください"
   setProcess p
 
 /-- 歯車の諸元を表示する。 -/
