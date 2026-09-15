@@ -1,0 +1,277 @@
+import GearMesh2D.Tolerance.PitchCrossingDeviation
+import GearMesh2D.Tolerance.BacklashGuarantee
+
+/-!
+# 現物の歯形 — 設計と製造物を分ける
+
+`Tolerance/PitchCrossingDeviation.lean` で見たとおり、`within_tolerance` は
+「実歯車も `GearProfile`（歯形フィールドが少し違う設計）」という形をしていて、
+`rightFlankγ` が `toothCurve` を使っていないために歯形の偏差がピッチ円交点に
+繋がらなかった。
+
+ここでは**モデルを分ける**。`GearProfile` は設計であって現物ではない。
+現物は「設計の歯面の近くにある連続曲線」として別に持つ（`ActualRightFlank` /
+`ActualLeftFlank`）。こうすると
+
+* 使われないフィールド（`toothCurve`）が要らない
+* 曲線の偏差がそのまま交点の位置に効く
+* 現物に `GearProfile` の不変条件（歯高が正、など）を課さなくてよい
+
+## 繋がった鎖
+
+1. 現物のフランクは必ずピッチ円と交わる（`exists_pitchCrossing`、中間値の定理）
+2. その交点は公称交点から `L / cos α` 以内（`dist_pitchCrossing_le_of_actual`、
+   `Tolerance/Transversality.lean` の平行曲線の評価）
+3. そこから測った歯厚は設計歯厚から `(2π/3)(L / cos α)` 以内
+   （`measuredToothThickness_within_tolerance_of_actual`）
+4. 予算条件を満たせばバックラッシュは正（`backlash_nonneg_of_actual_flanks`）
+
+`L` は歯面の法線方向の公差（JIS の歯形誤差、三次元測定機で測れる量）で、
+`1/cos α` が横断性、`2π/3` が弧長の係数。いずれも定理である。
+
+## 残る仮定
+
+`|Δ| ≤ tan α`（交点の角度のずれ）は精度の仮定ではなく、**どの歯のどちらの
+フランクを見ているか**の指定。`α = 20°` なら `tan α = 0.364 rad ≈ 20.9°` で、
+`z = 20` の 1 ピッチ 18° より広い。
+
+円周方向でまだ仮定なのは累積ピッチ誤差 `F_p` と中心距離の線形近似
+`2 Δa tan α` の 2 つだけ（`Tolerance/BacklashGuarantee.lean` を参照）。
+-/
+
+namespace GearMesh2D
+
+open GearProfile RigidTransform
+/-- 設計 `g` の右フランクの公称位置（involute 部分、パラメータ `t ∈ [0, t_max]`）。 -/
+noncomputable def nominalRightFlank (g : GearProfile) (t : ℝ) : Point2D :=
+  rotatePoint (toothHalfAngle g) (mirrorInvolutePoint (baseRadius g) t)
+
+theorem dist_nominalRightFlank_origin (g : GearProfile) (t : ℝ) (hb : 0 < baseRadius g) :
+    dist2D (nominalRightFlank g t) origin = baseRadius g * Real.sqrt (1 + t ^ 2) := by
+  unfold nominalRightFlank
+  rw [dist2D_origin, norm_rotatePoint, norm_mirrorInvolutePoint, norm_involutePoint _ _ hb]
+
+/-- 距離の三角不等式（`dist2D` 版）。 -/
+theorem abs_dist2D_sub_le (x y z : Point2D) : |dist2D x z - dist2D y z| ≤ dist2D x y :=
+  abs_dist_sub_le x y z
+
+/-- **実際に削り出された右フランク**。設計の歯形から `L` 以内にある連続曲線。
+
+`GearProfile` は設計であって現物ではない。現物は「設計の歯面の近くにある曲線」
+として別に持つ。こうすると `toothCurve` のような使われないフィールドが要らず、
+曲線の偏差が交点の位置にそのまま効く。 -/
+structure ActualRightFlank (g : GearProfile) (L : ℝ) where
+  /-- 現物の歯面（involute 部分に対応するパラメータ付け）。 -/
+  γ : ℝ → Point2D
+  /-- 連続であること（交点の存在に要る）。 -/
+  cont : ContinuousOn γ (Set.Icc 0 (involuteTMax g))
+  /-- 設計の歯面から `L` 以内であること。 -/
+  close : ∀ t ∈ Set.Icc 0 (involuteTMax g), dist2D (γ t) (nominalRightFlank g t) ≤ L
+
+/-- **現物の歯面はピッチ円と必ず交わる。**
+
+歯底側では基円（`r_b < r_p`）、歯先側では歯頂円（`r_a > r_p`）にいるので、
+中間値の定理から途中でピッチ円を横切る。 -/
+theorem exists_pitchCrossing (g : GearProfile) (L : ℝ) (F : ActualRightFlank g L)
+    (hb : 0 < baseRadius g) (htm : 0 ≤ involuteTMax g)
+    (htip : baseRadius g * Real.sqrt (1 + involuteTMax g ^ 2) = addendumRadius g)
+    (hlo : baseRadius g + L < pitchRadius g)
+    (hhi : pitchRadius g < addendumRadius g - L) :
+    ∃ t ∈ Set.Icc 0 (involuteTMax g), dist2D (F.γ t) origin = pitchRadius g := by
+  have hcont : ContinuousOn (fun t => dist2D (F.γ t) origin) (Set.Icc 0 (involuteTMax g)) := by
+    simp only [dist2D_origin]
+    exact continuous_norm.comp_continuousOn F.cont
+  have h0mem : (0 : ℝ) ∈ Set.Icc 0 (involuteTMax g) := ⟨le_rfl, htm⟩
+  have hTmem : involuteTMax g ∈ Set.Icc 0 (involuteTMax g) := ⟨htm, le_rfl⟩
+  have hr0 : dist2D (nominalRightFlank g 0) origin = baseRadius g := by
+    rw [dist_nominalRightFlank_origin g 0 hb]
+    norm_num
+  have hrT : dist2D (nominalRightFlank g (involuteTMax g)) origin = addendumRadius g := by
+    rw [dist_nominalRightFlank_origin g _ hb, htip]
+  have hf0 : dist2D (F.γ 0) origin ≤ baseRadius g + L := by
+    have h1 := abs_le.mp (abs_dist2D_sub_le (F.γ 0) (nominalRightFlank g 0) origin)
+    have hc := F.close 0 h0mem
+    linarith [h1.2, hc, hr0.ge, hr0.le]
+  have hfT : addendumRadius g - L ≤ dist2D (F.γ (involuteTMax g)) origin := by
+    have h1 := abs_le.mp
+      (abs_dist2D_sub_le (nominalRightFlank g (involuteTMax g)) (F.γ (involuteTMax g)) origin)
+    have hc := F.close (involuteTMax g) hTmem
+    have hsym : dist2D (nominalRightFlank g (involuteTMax g)) (F.γ (involuteTMax g)) =
+        dist2D (F.γ (involuteTMax g)) (nominalRightFlank g (involuteTMax g)) := dist2D_comm _ _
+    linarith [h1.2, hc, hrT.ge, hrT.le, hsym.le, hsym.ge]
+  have hmem : pitchRadius g ∈ Set.Icc (dist2D (F.γ 0) origin)
+      (dist2D (F.γ (involuteTMax g)) origin) := ⟨by linarith, by linarith⟩
+  obtain ⟨t, ht, hval⟩ := intermediate_value_Icc htm hcont hmem
+  exact ⟨t, ht, hval⟩
+
+
+
+/-- **現物の交点はノミナル交点から `L / cos α` 以内。**
+
+`hΔ : |Δ| ≤ tan α` は「同じ歯の同じフランクを見ている」という条件。
+`α = 20°` なら `tan α = 0.364 rad ≈ 20.9°` で、`z = 20` の 1 ピッチ 18° より
+広い。精度の仮定ではなく、どの歯を見ているかの指定である。 -/
+theorem dist_pitchCrossing_le_of_actual (g : GearProfile) (L : ℝ) (F : ActualRightFlank g L)
+    (t₀ Δ : ℝ) (ht₀ : t₀ ∈ Set.Icc 0 (involuteTMax g))
+    (hq : F.γ t₀ = circularArcPoint (pitchRadius g) (pitchHalfAngle g + Δ))
+    (hΔ : |Δ| ≤ Real.tan g.pressureAngle)
+    (hab : Real.tan g.pressureAngle + |Δ| ≤ 2)
+    (hlo : -2 ≤ Real.tan g.pressureAngle - Δ - t₀)
+    (hp : 0 ≤ pitchRadius g) (hb : 0 < baseRadius g)
+    (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g) :
+    dist2D (F.γ t₀) (g.rightFlankγ (rightFlankPitchParam g)) ≤ L / Real.cos g.pressureAngle := by
+  have hd : dist2D (circularArcPoint (pitchRadius g) (pitchHalfAngle g + Δ))
+      (rotatePoint (toothHalfAngle g) (mirrorInvolutePoint (baseRadius g) t₀)) ≤ L := by
+    have h := F.close t₀ ht₀
+    unfold nominalRightFlank at h
+    rwa [hq] at h
+  rw [hq]
+  exact dist_pitchCrossing_le_of_dist_flank_le g Δ t₀ L hp ht₀.1 hΔ hab hlo hb hpa htm hd
+
+
+
+theorem mirrorPoint_mirrorPoint (p : Point2D) : mirrorPoint (mirrorPoint p) = p := by
+  unfold mirrorPoint
+  ext i
+  fin_cases i <;> simp [mkPoint]
+
+/-- 設計 `g` の左フランクの公称位置（involute 部分）。 -/
+noncomputable def nominalLeftFlank (g : GearProfile) (t : ℝ) : Point2D :=
+  rotatePoint (-(toothHalfAngle g)) (involutePoint (baseRadius g) t)
+
+theorem nominalLeftFlank_eq_mirror (g : GearProfile) (t : ℝ) :
+    nominalLeftFlank g t = mirrorPoint (nominalRightFlank g t) := by
+  unfold nominalLeftFlank nominalRightFlank
+  rw [← mirrorPoint_involutePoint, mirrorPoint_rotatePoint, mirrorPoint_mirrorPoint]
+
+theorem dist_nominalLeftFlank_origin (g : GearProfile) (t : ℝ) (hb : 0 < baseRadius g) :
+    dist2D (nominalLeftFlank g t) origin = baseRadius g * Real.sqrt (1 + t ^ 2) := by
+  unfold nominalLeftFlank
+  rw [dist2D_origin, norm_rotatePoint, norm_involutePoint _ _ hb]
+
+/-- **実際に削り出された左フランク。** -/
+structure ActualLeftFlank (g : GearProfile) (L : ℝ) where
+  γ : ℝ → Point2D
+  cont : ContinuousOn γ (Set.Icc 0 (involuteTMax g))
+  close : ∀ t ∈ Set.Icc 0 (involuteTMax g), dist2D (γ t) (nominalLeftFlank g t) ≤ L
+
+theorem exists_pitchCrossing_left (g : GearProfile) (L : ℝ) (F : ActualLeftFlank g L)
+    (hb : 0 < baseRadius g) (htm : 0 ≤ involuteTMax g)
+    (htip : baseRadius g * Real.sqrt (1 + involuteTMax g ^ 2) = addendumRadius g)
+    (hlo : baseRadius g + L < pitchRadius g)
+    (hhi : pitchRadius g < addendumRadius g - L) :
+    ∃ t ∈ Set.Icc 0 (involuteTMax g), dist2D (F.γ t) origin = pitchRadius g := by
+  have hcont : ContinuousOn (fun t => dist2D (F.γ t) origin) (Set.Icc 0 (involuteTMax g)) := by
+    simp only [dist2D_origin]
+    exact continuous_norm.comp_continuousOn F.cont
+  have h0mem : (0 : ℝ) ∈ Set.Icc 0 (involuteTMax g) := ⟨le_rfl, htm⟩
+  have hTmem : involuteTMax g ∈ Set.Icc 0 (involuteTMax g) := ⟨htm, le_rfl⟩
+  have hr0 : dist2D (nominalLeftFlank g 0) origin = baseRadius g := by
+    rw [dist_nominalLeftFlank_origin g 0 hb]; norm_num
+  have hrT : dist2D (nominalLeftFlank g (involuteTMax g)) origin = addendumRadius g := by
+    rw [dist_nominalLeftFlank_origin g _ hb, htip]
+  have hf0 : dist2D (F.γ 0) origin ≤ baseRadius g + L := by
+    have h1 := abs_le.mp (abs_dist2D_sub_le (F.γ 0) (nominalLeftFlank g 0) origin)
+    have hc := F.close 0 h0mem
+    linarith [h1.2, hc, hr0.ge, hr0.le]
+  have hfT : addendumRadius g - L ≤ dist2D (F.γ (involuteTMax g)) origin := by
+    have h1 := abs_le.mp
+      (abs_dist2D_sub_le (nominalLeftFlank g (involuteTMax g)) (F.γ (involuteTMax g)) origin)
+    have hc := F.close (involuteTMax g) hTmem
+    have hsym : dist2D (nominalLeftFlank g (involuteTMax g)) (F.γ (involuteTMax g)) =
+        dist2D (F.γ (involuteTMax g)) (nominalLeftFlank g (involuteTMax g)) := dist2D_comm _ _
+    linarith [h1.2, hc, hrT.ge, hrT.le, hsym.le, hsym.ge]
+  have hmem : pitchRadius g ∈ Set.Icc (dist2D (F.γ 0) origin)
+      (dist2D (F.γ (involuteTMax g)) origin) := ⟨by linarith, by linarith⟩
+  obtain ⟨t, ht, hval⟩ := intermediate_value_Icc htm hcont hmem
+  exact ⟨t, ht, hval⟩
+
+/-- 左フランク版。右フランクの主張を鏡像で移したもの。 -/
+theorem dist_pitchCrossing_le_of_actual_left (g : GearProfile) (L : ℝ) (F : ActualLeftFlank g L)
+    (t₀ Δ : ℝ) (ht₀ : t₀ ∈ Set.Icc 0 (involuteTMax g))
+    (hq : F.γ t₀ = circularArcPoint (pitchRadius g) (-(pitchHalfAngle g) - Δ))
+    (hΔ : |Δ| ≤ Real.tan g.pressureAngle)
+    (hab : Real.tan g.pressureAngle + |Δ| ≤ 2)
+    (hlo : -2 ≤ Real.tan g.pressureAngle - Δ - t₀)
+    (hp : 0 ≤ pitchRadius g) (hb : 0 < baseRadius g)
+    (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g) :
+    dist2D (F.γ t₀) (g.leftFlankγ (leftFlankPitchParam g)) ≤ L / Real.cos g.pressureAngle := by
+  -- 鏡像に移すと右フランクの状況になる
+  have hmq : mirrorPoint (F.γ t₀) =
+      circularArcPoint (pitchRadius g) (pitchHalfAngle g + Δ) := by
+    rw [hq, mirrorPoint_circularArcPoint]
+    congr 1
+    ring
+  have hd : dist2D (circularArcPoint (pitchRadius g) (pitchHalfAngle g + Δ))
+      (rotatePoint (toothHalfAngle g) (mirrorInvolutePoint (baseRadius g) t₀)) ≤ L := by
+    have h := F.close t₀ ht₀
+    rw [nominalLeftFlank_eq_mirror, ← dist2D_mirrorPoint, mirrorPoint_mirrorPoint, hmq] at h
+    unfold nominalRightFlank at h
+    exact h
+  have hkey := dist_pitchCrossing_le_of_dist_flank_le g Δ t₀ L hp ht₀.1 hΔ hab hlo hb hpa htm hd
+  rw [rightFlank_pitchPoint g hb hpa htm] at hkey
+  rw [leftFlank_pitchPoint g hb hpa htm, ← dist2D_mirrorPoint, hmq,
+    mirrorPoint_circularArcPoint, neg_neg]
+  exact hkey
+
+
+
+/-- **製造された歯形の偏差から実測歯厚の保証まで。**
+
+現物の両フランクが設計から `L` 以内なら、そのピッチ円交点から測った歯厚は
+設計歯厚から `(2π/3)(L / cos α)` 以内に収まる。`L` は歯面の法線方向の公差
+（JIS の歯形誤差）で、`1/cos α` が横断性、`2π/3` が弧長の係数。 -/
+theorem measuredToothThickness_within_tolerance_of_actual
+    (g : GearProfile) (L : ℝ) (FR : ActualRightFlank g L) (FL : ActualLeftFlank g L)
+    (tR ΔR tL ΔL : ℝ)
+    (htR : tR ∈ Set.Icc 0 (involuteTMax g)) (htL : tL ∈ Set.Icc 0 (involuteTMax g))
+    (hqR : FR.γ tR = circularArcPoint (pitchRadius g) (pitchHalfAngle g + ΔR))
+    (hqL : FL.γ tL = circularArcPoint (pitchRadius g) (-(pitchHalfAngle g) - ΔL))
+    (hΔR : |ΔR| ≤ Real.tan g.pressureAngle) (hΔL : |ΔL| ≤ Real.tan g.pressureAngle)
+    (habR : Real.tan g.pressureAngle + |ΔR| ≤ 2)
+    (habL : Real.tan g.pressureAngle + |ΔL| ≤ 2)
+    (hloR : -2 ≤ Real.tan g.pressureAngle - ΔR - tR)
+    (hloL : -2 ≤ Real.tan g.pressureAngle - ΔL - tL)
+    (hr : 0 < pitchRadius g) (hb : 0 < baseRadius g)
+    (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g)
+    (hLr : L / Real.cos g.pressureAngle ≤ pitchRadius g) :
+    ∃ θR θL : ℝ, FR.γ tR = circularArcPoint (pitchRadius g) θR ∧
+      FL.γ tL = circularArcPoint (pitchRadius g) θL ∧
+      |measuredToothThickness (pitchRadius g) θR θL - pitchToothThickness g| ≤
+        curveToothThicknessBudgetTight (L / Real.cos g.pressureAngle) := by
+  have hpR : dist2D (FR.γ tR) origin = pitchRadius g := by
+    rw [hqR, dist2D_origin, norm_circularArcPoint _ _ hr.le]
+  have hpL : dist2D (FL.γ tL) origin = pitchRadius g := by
+    rw [hqL, dist2D_origin, norm_circularArcPoint _ _ hr.le]
+  have hdR := dist_pitchCrossing_le_of_actual g L FR tR ΔR htR hqR hΔR habR hloR
+    hr.le hb hpa htm
+  have hdL := dist_pitchCrossing_le_of_actual_left g L FL tL ΔL htL hqL hΔL habL hloL
+    hr.le hb hpa htm
+  exact measuredToothThickness_within_tolerance_tight g (L / Real.cos g.pressureAngle)
+    hr hLr hb hpa htm hpR hpL hdR hdL
+
+
+/-- **現物の歯形の偏差からバックラッシュの保証まで（円周方向の全体像）。**
+
+`hF₁` / `hF₂` は `measuredToothThickness_within_tolerance_of_actual` が出す形。
+`F_p` と `2 Δa tan α` は導出ではなく仮定（`Tolerance/BacklashGuarantee.lean`）。 -/
+theorem backlash_nonneg_of_actual_flanks (g₁ g₂ : GearProfile) (a s₁ s₂ L₁ L₂ Fp₁ Fp₂ Δa : ℝ)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (hF₁ : |s₁ - pitchToothThickness g₁| ≤
+      curveToothThicknessBudgetTight (L₁ / Real.cos g₁.pressureAngle))
+    (hF₂ : |s₂ - pitchToothThickness g₂| ≤
+      curveToothThicknessBudgetTight (L₂ / Real.cos g₂.pressureAngle))
+    (hFp₁ : 0 ≤ Fp₁) (hFp₂ : 0 ≤ Fp₂)
+    (ha : standardCenterDistance g₁ g₂ + Δa ≤ a)
+    (htan : 0 ≤ Real.tan g₁.pressureAngle)
+    (hbudget : 2 * Real.pi / 3 *
+        (L₁ / Real.cos g₁.pressureAngle + L₂ / Real.cos g₂.pressureAngle) + Fp₁ + Fp₂ ≤
+      g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle) :
+    0 ≤ backlashAt g₁ g₂ a s₁ s₂ :=
+  backlash_nonneg_of_profile_and_pitch_error_tight g₁ g₂ a s₁ s₂
+    (L₁ / Real.cos g₁.pressureAngle) (L₂ / Real.cos g₂.pressureAngle) Fp₁ Fp₂ Δa
+    hm hx₁ hx₂ (by linarith) (by linarith) ha htan hbudget
+
+end GearMesh2D
+

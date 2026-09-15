@@ -46,7 +46,8 @@ GearMesh2D/
 │                      involute 関数、三角関数の多項式評価、SE(2)
 ├── Tolerance/      -- within_tolerance（半径方向/歯形の 2 チャンネル）、Hausdorff 公差、
 │                      実測歯厚、横断性（1/cos α）、ピッチ円交点の偏差、
-│                      バックラッシュ、バックラッシュ保証、クリアランス
+│                      現物の歯形（設計と製造物の分離）、バックラッシュ、
+│                      バックラッシュ保証、クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、歯元干渉、
 │                      ラック・内歯車・遊星歯車、伝達比、運動学
 ├── Extrusion/      -- 3D 押し出し、平歯車の立体、はすば歯車、重なりかみあい率、
@@ -687,6 +688,11 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `sub_sin_le_mul_one_sub_cos` / `sin_sub_mul_cos_le` | 同上 | 射影を評価する 1 変数の不等式（凸側・凹側） |
 | `pitchCircle_shift_le_of_dist_le` | 同上 | **横断性の係数 `1/cos α` を証明**（線形近似なし） |
 | `dist_pitchCrossing_le_of_dist_flank_le` | `Tolerance/PitchCrossingDeviation.lean` | 歯形の偏差 `L` から交点の移動量 `L/cos α` を出す（`hdR` の導出） |
+| `ActualRightFlank` / `ActualLeftFlank` | `Tolerance/ActualFlank.lean` | **現物の歯面**（設計の歯面から `L` 以内にある連続曲線）。設計 `GearProfile` とは別の型 |
+| `exists_pitchCrossing` | 同上 | 現物の歯面は必ずピッチ円と交わる（中間値の定理） |
+| `dist_pitchCrossing_le_of_actual` | 同上 | 現物の交点は公称交点から `L / cos α` 以内 |
+| `measuredToothThickness_within_tolerance_of_actual` | 同上 | **現物の歯形の偏差 `L` から実測歯厚の保証 `(2π/3)(L/cos α)` まで** |
+| `backlash_nonneg_of_actual_flanks` | 同上 | 同、バックラッシュが正であることまで |
 | `transversalityFactor` | 同上 | 法線方向の偏差 → 円周方向のずれの倍率 `1/cos α` |
 | `curveWithinTolerance_hausdorff` | `Tolerance/Hausdorff.lean` | パラメータごとの公差 ⇒ Hausdorff 公差 |
 | `hausdorffDist_image_le` | 同上 | `Metric.hausdorffDist` による上界 |

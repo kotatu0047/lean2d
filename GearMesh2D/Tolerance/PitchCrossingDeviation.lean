@@ -45,17 +45,20 @@ involute に乗るので、ノミナル歯形から `L` 以内なら `r_b |Δ| �
 
 このファイルの `dist_pitchCrossing_le_of_dist_flank_le` がその形で `hdR` を出す。
 
-## まだ残っている隙間
+## 隙間の埋め方: 設計と現物を分ける
 
-残るのは**配管**であって係数ではない。
+`within_tolerance` の `curve_le` が縛る `toothCurve` はフランクの幾何に繋がって
+いないので、この構造のままでは歯形の偏差を交点に届けられない。`rightFlankγ` を
+`toothCurve` 経由に書き換える手もあるが、`Geometry/ClosedTooth.lean` 以下の
+広い書き換えになるうえ、**現物を `GearProfile` で表すこと自体**が筋が悪い
+（現物に「歯高が正」のような設計の不変条件を課す理由はない）。
 
-1. `rightFlankγ` が `toothCurve` を経由していないので、`within_tolerance` の
-   `curve_le`（`toothCurve` の偏差）が「実フランクがノミナルから `L` 以内」に
-   繋がらない。これを直すと `Geometry/ClosedTooth.lean` 以下の広い書き換えになる。
-2. 実フランクとピッチ円の交点の存在と一意性（実曲線の連続性が要る）。
+`Tolerance/ActualFlank.lean` ではモデルを分けた。`GearProfile` は設計、現物は
+「設計の歯面の近くにある連続曲線」。そちらで交点の存在（中間値の定理）から
+歯厚の保証まで繋がっている。
 
-つまり「`L` を入れたら `hdR` が出る」の `L` 側の定義が繋がっていないだけで、
-**変換の係数そのものはもう仮定ではない**。
+したがってこのファイルの内容は、**`within_tolerance` という構造の限界を
+記録したもの**として読めばよい。
 -/
 
 namespace GearMesh2D
