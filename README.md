@@ -693,6 +693,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `dist_pitchCrossing_le_of_actual` | 同上 | 現物の交点は公称交点から `L / cos α` 以内 |
 | `measuredToothThickness_within_tolerance_of_actual` | 同上 | **現物の歯形の偏差 `L` から実測歯厚の保証 `(2π/3)(L/cos α)` まで** |
 | `backlash_nonneg_of_actual_flanks` | 同上 | 同、バックラッシュが正であることまで |
+| `ActualRightFlank.nominal` | 同上 | ノミナル歯形そのものが `L = 0` の現物（構造が空でないことの確認） |
 | `transversalityFactor` | 同上 | 法線方向の偏差 → 円周方向のずれの倍率 `1/cos α` |
 | `curveWithinTolerance_hausdorff` | `Tolerance/Hausdorff.lean` | パラメータごとの公差 ⇒ Hausdorff 公差 |
 | `hausdorffDist_image_le` | 同上 | `Metric.hausdorffDist` による上界 |

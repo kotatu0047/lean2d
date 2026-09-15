@@ -251,6 +251,77 @@ theorem measuredToothThickness_within_tolerance_of_actual
     hr hLr hb hpa htm hpR hpL hdR hdL
 
 
+/-! ## 構造が空でないことの確認
+
+「設計の歯面から `L` 以内の連続曲線」という条件を満たすものが実際にあることを、
+ノミナル歯形そのもの（`L = 0`）で確かめておく。これがないと、上の定理はすべて
+空虚に真であっても気づけない。 -/
+
+theorem continuous_mkPoint {f h : ℝ → ℝ} (hf : Continuous f) (hh : Continuous h) :
+    Continuous fun t => mkPoint (f t) (h t) := by
+  unfold mkPoint
+  fun_prop
+
+theorem nominalRightFlank_eq_mkPoint (g : GearProfile) (t : ℝ) :
+    nominalRightFlank g t =
+      mkPoint
+        (Real.cos (toothHalfAngle g) * (baseRadius g * (Real.cos t + t * Real.sin t)) +
+          Real.sin (toothHalfAngle g) * (baseRadius g * (Real.sin t - t * Real.cos t)))
+        (Real.sin (toothHalfAngle g) * (baseRadius g * (Real.cos t + t * Real.sin t)) -
+          Real.cos (toothHalfAngle g) * (baseRadius g * (Real.sin t - t * Real.cos t))) := by
+  unfold nominalRightFlank mirrorInvolutePoint involutePoint
+  rw [rotatePoint_mkPoint]
+  ext i
+  fin_cases i
+  · simp [mkPoint]
+  · simp [mkPoint]
+    ring
+
+theorem continuous_nominalRightFlank (g : GearProfile) : Continuous (nominalRightFlank g) := by
+  have : nominalRightFlank g = fun t =>
+      mkPoint
+        (Real.cos (toothHalfAngle g) * (baseRadius g * (Real.cos t + t * Real.sin t)) +
+          Real.sin (toothHalfAngle g) * (baseRadius g * (Real.sin t - t * Real.cos t)))
+        (Real.sin (toothHalfAngle g) * (baseRadius g * (Real.cos t + t * Real.sin t)) -
+          Real.cos (toothHalfAngle g) * (baseRadius g * (Real.sin t - t * Real.cos t))) :=
+    funext (nominalRightFlank_eq_mkPoint g)
+  rw [this]
+  exact continuous_mkPoint (by fun_prop) (by fun_prop)
+
+/-- ノミナル歯形そのものが `L = 0` の現物（構造が空でないことの確認）。 -/
+noncomputable def ActualRightFlank.nominal (g : GearProfile) : ActualRightFlank g 0 where
+  γ := nominalRightFlank g
+  cont := (continuous_nominalRightFlank g).continuousOn
+  close := fun _ _ => le_of_eq (dist2D_self _)
+
+theorem nominalLeftFlank_eq_mkPoint (g : GearProfile) (t : ℝ) :
+    nominalLeftFlank g t =
+      mkPoint
+        (Real.cos (toothHalfAngle g) * (baseRadius g * (Real.cos t + t * Real.sin t)) +
+          Real.sin (toothHalfAngle g) * (baseRadius g * (Real.sin t - t * Real.cos t)))
+        (-(Real.sin (toothHalfAngle g)) * (baseRadius g * (Real.cos t + t * Real.sin t)) +
+          Real.cos (toothHalfAngle g) * (baseRadius g * (Real.sin t - t * Real.cos t))) := by
+  unfold nominalLeftFlank involutePoint
+  rw [rotatePoint_mkPoint]
+  ext i
+  fin_cases i <;> simp [mkPoint, Real.cos_neg, Real.sin_neg]
+
+theorem continuous_nominalLeftFlank (g : GearProfile) : Continuous (nominalLeftFlank g) := by
+  have h : nominalLeftFlank g = fun t =>
+      mkPoint
+        (Real.cos (toothHalfAngle g) * (baseRadius g * (Real.cos t + t * Real.sin t)) +
+          Real.sin (toothHalfAngle g) * (baseRadius g * (Real.sin t - t * Real.cos t)))
+        (-(Real.sin (toothHalfAngle g)) * (baseRadius g * (Real.cos t + t * Real.sin t)) +
+          Real.cos (toothHalfAngle g) * (baseRadius g * (Real.sin t - t * Real.cos t))) :=
+    funext (nominalLeftFlank_eq_mkPoint g)
+  rw [h]
+  exact continuous_mkPoint (by fun_prop) (by fun_prop)
+
+noncomputable def ActualLeftFlank.nominal (g : GearProfile) : ActualLeftFlank g 0 where
+  γ := nominalLeftFlank g
+  cont := (continuous_nominalLeftFlank g).continuousOn
+  close := fun _ _ => le_of_eq (dist2D_self _)
+
 /-- **現物の歯形の偏差からバックラッシュの保証まで（円周方向の全体像）。**
 
 `hF₁` / `hF₂` は `measuredToothThickness_within_tolerance_of_actual` が出す形。
