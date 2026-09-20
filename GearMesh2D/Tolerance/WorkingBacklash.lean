@@ -31,7 +31,7 @@ import GearMesh2D.Tolerance.ActualFlank
 書けない。数値で挟めばよく、`Float` 側（`GearCad`）は既に角度の `inv` を
 6 桁で上下から挟む仕組みを持っている（`angleBlock`）。
 
-したがって **円周方向で残る仮定は累積ピッチ誤差 `F_p` だけ** になる。
+したがって **円周方向で残る仮定は単一ピッチ誤差 `f_p` だけ** になる。
 
 ## 一次近似との違い（向きに注意）
 
@@ -304,64 +304,64 @@ theorem le_workingBacklash_of_budget (g₁ g₂ : GearProfile)
 
 /-- **現物の歯形と `inv α_w` の下界から、バックラッシュの下界。** -/
 theorem le_workingBacklash_of_actual_flanks
-    (g₁ g₂ : GearProfile) {L₁ L₂ : ℝ} (a αw s₁ s₂ Fp₁ Fp₂ I : ℝ)
+    (g₁ g₂ : GearProfile) {L₁ L₂ : ℝ} (a αw s₁ s₂ fp₁ fp₂ I : ℝ)
     (d₁ : PitchCrossingData g₁ L₁) (d₂ : PitchCrossingData g₂ L₂)
     (hm : g₁.module = g₂.module)
     (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
-    (hp₁ : |s₁ - d₁.thickness| ≤ Fp₁) (hp₂ : |s₂ - d₂.thickness| ≤ Fp₂)
+    (hp₁ : |s₁ - d₁.thickness| ≤ fp₁) (hp₂ : |s₂ - d₂.thickness| ≤ fp₂)
     (hr₁ : 0 ≤ pitchRadius g₁) (hr₂ : 0 ≤ pitchRadius g₂)
     (hI : I ≤ involuteFunction αw - involuteFunction g₁.pressureAngle)
     (ha : 0 ≤ a) (hratio : 0 ≤ a / standardCenterDistance g₁ g₂) :
     a / standardCenterDistance g₁ g₂ *
         (g₁.toothThinning + g₂.toothThinning -
-          (2 * (L₁ / Real.cos g₁.pressureAngle) + Fp₁ +
-            (2 * (L₂ / Real.cos g₂.pressureAngle) + Fp₂))) + 2 * a * I ≤
+          (2 * (L₁ / Real.cos g₁.pressureAngle) + fp₁ +
+            (2 * (L₂ / Real.cos g₂.pressureAngle) + fp₂))) + 2 * a * I ≤
       workingBacklash g₁ g₂ a αw s₁ s₂ := by
   refine le_workingBacklash g₁ g₂ a αw s₁ s₂ _ _ I hm hx₁ hx₂ ?_ ?_ hI ha hratio
   · calc |s₁ - pitchToothThickness g₁|
         ≤ |s₁ - d₁.thickness| + |d₁.thickness - pitchToothThickness g₁| := by
           have := abs_add_le (s₁ - d₁.thickness) (d₁.thickness - pitchToothThickness g₁)
           simpa using this
-      _ ≤ Fp₁ + 2 * (L₁ / Real.cos g₁.pressureAngle) :=
+      _ ≤ fp₁ + 2 * (L₁ / Real.cos g₁.pressureAngle) :=
           add_le_add hp₁ (d₁.abs_thickness_sub_le hr₁)
-      _ = 2 * (L₁ / Real.cos g₁.pressureAngle) + Fp₁ := by ring
+      _ = 2 * (L₁ / Real.cos g₁.pressureAngle) + fp₁ := by ring
   · calc |s₂ - pitchToothThickness g₂|
         ≤ |s₂ - d₂.thickness| + |d₂.thickness - pitchToothThickness g₂| := by
           have := abs_add_le (s₂ - d₂.thickness) (d₂.thickness - pitchToothThickness g₂)
           simpa using this
-      _ ≤ Fp₂ + 2 * (L₂ / Real.cos g₂.pressureAngle) :=
+      _ ≤ fp₂ + 2 * (L₂ / Real.cos g₂.pressureAngle) :=
           add_le_add hp₂ (d₂.abs_thickness_sub_le hr₂)
-      _ = 2 * (L₂ / Real.cos g₂.pressureAngle) + Fp₂ := by ring
+      _ = 2 * (L₂ / Real.cos g₂.pressureAngle) + fp₂ := by ring
 
 /-- **同じ材料での上界。** -/
 theorem workingBacklash_le_of_actual_flanks
-    (g₁ g₂ : GearProfile) {L₁ L₂ : ℝ} (a αw s₁ s₂ Fp₁ Fp₂ J : ℝ)
+    (g₁ g₂ : GearProfile) {L₁ L₂ : ℝ} (a αw s₁ s₂ fp₁ fp₂ J : ℝ)
     (d₁ : PitchCrossingData g₁ L₁) (d₂ : PitchCrossingData g₂ L₂)
     (hm : g₁.module = g₂.module)
     (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
-    (hp₁ : |s₁ - d₁.thickness| ≤ Fp₁) (hp₂ : |s₂ - d₂.thickness| ≤ Fp₂)
+    (hp₁ : |s₁ - d₁.thickness| ≤ fp₁) (hp₂ : |s₂ - d₂.thickness| ≤ fp₂)
     (hr₁ : 0 ≤ pitchRadius g₁) (hr₂ : 0 ≤ pitchRadius g₂)
     (hJ : involuteFunction αw - involuteFunction g₁.pressureAngle ≤ J)
     (ha : 0 ≤ a) (hratio : 0 ≤ a / standardCenterDistance g₁ g₂) :
     workingBacklash g₁ g₂ a αw s₁ s₂ ≤
       a / standardCenterDistance g₁ g₂ *
         (g₁.toothThinning + g₂.toothThinning +
-          (2 * (L₁ / Real.cos g₁.pressureAngle) + Fp₁ +
-            (2 * (L₂ / Real.cos g₂.pressureAngle) + Fp₂))) + 2 * a * J := by
+          (2 * (L₁ / Real.cos g₁.pressureAngle) + fp₁ +
+            (2 * (L₂ / Real.cos g₂.pressureAngle) + fp₂))) + 2 * a * J := by
   refine workingBacklash_le g₁ g₂ a αw s₁ s₂ _ _ J hm hx₁ hx₂ ?_ ?_ hJ ha hratio
   · calc |s₁ - pitchToothThickness g₁|
         ≤ |s₁ - d₁.thickness| + |d₁.thickness - pitchToothThickness g₁| := by
           have := abs_add_le (s₁ - d₁.thickness) (d₁.thickness - pitchToothThickness g₁)
           simpa using this
-      _ ≤ Fp₁ + 2 * (L₁ / Real.cos g₁.pressureAngle) :=
+      _ ≤ fp₁ + 2 * (L₁ / Real.cos g₁.pressureAngle) :=
           add_le_add hp₁ (d₁.abs_thickness_sub_le hr₁)
-      _ = 2 * (L₁ / Real.cos g₁.pressureAngle) + Fp₁ := by ring
+      _ = 2 * (L₁ / Real.cos g₁.pressureAngle) + fp₁ := by ring
   · calc |s₂ - pitchToothThickness g₂|
         ≤ |s₂ - d₂.thickness| + |d₂.thickness - pitchToothThickness g₂| := by
           have := abs_add_le (s₂ - d₂.thickness) (d₂.thickness - pitchToothThickness g₂)
           simpa using this
-      _ ≤ Fp₂ + 2 * (L₂ / Real.cos g₂.pressureAngle) :=
+      _ ≤ fp₂ + 2 * (L₂ / Real.cos g₂.pressureAngle) :=
           add_le_add hp₂ (d₂.abs_thickness_sub_le hr₂)
-      _ = 2 * (L₂ / Real.cos g₂.pressureAngle) + Fp₂ := by ring
+      _ = 2 * (L₂ / Real.cos g₂.pressureAngle) + fp₂ := by ring
 
 end GearMesh2D

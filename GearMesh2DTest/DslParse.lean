@@ -89,9 +89,10 @@ private def vJis : VerifySpec :=
   | .mesh _ _ _ v _ => v
   | _ => {}
 
--- `ofSpecs` が JIS の式で公差を埋めている（`ffα + fHα = 12.2 + 9.68 = 21.88 μm`）
-#guard (vJis.process.lProfile1 - 0.02188).abs < 1.0e-8
-#guard (vJis.process.fp1 - 0.033917010).abs < 1.0e-7
+-- `ofSpecs` が JIS の式で公差を埋めている。既定は歯厚を測って合わせる工程なので
+-- 歯形は形状分 `ffα = 12.2 μm` だけ、ピッチは単一ピッチ誤差 `f_p`
+#guard (vJis.process.lProfile1 - 0.0122).abs < 1.0e-8
+#guard (vJis.process.fp1 - 0.0116).abs < 1.0e-4
 #guard vJis.jisOk
 #guard vJis.backlashOk
 

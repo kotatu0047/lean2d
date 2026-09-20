@@ -407,30 +407,31 @@ private def pitchStarvedCount (cum : Bool) : Nat :=
 予算を決める「JIS の読み方」が可否をそのまま決める。
 
 旧 JIS B 1703 の帯（`m = 2`, `z = 20/40` で `0.110 〜 0.410` mm）に対し、
-8 級の保守側（`ffα + fHα`, `F_p`）は予算 `0.232` mm で入らない。
-校正側（`ffα`, `f_p`）は `0.107` mm で入る。 -/
+8 級・歯厚を測って合わせる工程（`ffα`）なら予算 `0.107` mm で入る。歯厚を
+測らない工程（`ffα + fHα`、3D プリントなど）では `0.165` mm になり、入らない。 -/
 
-private def bl (grade reading : Nat) : VerifySpec :=
+private def bl (grade : Nat) (controlled : Bool) : VerifySpec :=
   ({ module := 2.0, z1 := 20, z2 := 40, degrees := 20.0,
      thinning1 := 0.115, thinning2 := 0.115,
      process := { lRadial := 0.1, deltaAMin := -0.005, deltaAMax := 0.02,
-                  jisGrade := grade, jisReading := reading, backlashTable := 1703 } }
+                  jisGrade := grade, thicknessControlled := controlled,
+                  backlashTable := 1703 } }
     : VerifySpec).withJis.withBacklashTable
 
--- 保守側は 8 級でも解が存在しない（不足はちょうど予算の差の 2 倍ぶん）
-#guard !(bl 8 0).thinningFeasible
-#guard near (bl 8 0).toothThicknessBudget 0.232191 1.0e-5
--- 校正側なら入る。しかも指定した Δs = 0.115 + 0.115 が区間の中にある
-#guard (bl 8 1).thinningFeasible
-#guard near (bl 8 1).toothThicknessBudget 0.106593 1.0e-5
-#guard (bl 8 1).thinningRequired ≤ 0.230 && 0.230 ≤ (bl 8 1).thinningAllowed
-#guard (bl 8 1).backlashOk && (bl 8 1).backlashMaxOk
+-- 歯厚を測らない工程は 8 級でも解が存在しない（不足はちょうど予算の差の 2 倍ぶん）
+#guard !(bl 8 false).thinningFeasible
+#guard near (bl 8 false).toothThicknessBudget 0.165107 1.0e-5
+-- 測って合わせる工程なら入る。しかも指定した Δs = 0.115 + 0.115 が区間の中にある
+#guard (bl 8 true).thinningFeasible
+#guard near (bl 8 true).toothThicknessBudget 0.106593 1.0e-5
+#guard (bl 8 true).thinningRequired ≤ 0.230 && 0.230 ≤ (bl 8 true).thinningAllowed
+#guard (bl 8 true).backlashOk && (bl 8 true).backlashMaxOk
 -- 区間の幅は予算の 2 倍で効く: 予算を d/2 下げると不足 d がちょうど埋まる
-#guard near ((bl 8 1).thinningAllowed - (bl 8 1).thinningRequired -
-  ((bl 8 0).thinningAllowed - (bl 8 0).thinningRequired))
-  (2.0 * ((bl 8 0).toothThicknessBudget - (bl 8 1).toothThicknessBudget)) 1.0e-5
+#guard near ((bl 8 true).thinningAllowed - (bl 8 true).thinningRequired -
+  ((bl 8 false).thinningAllowed - (bl 8 false).thinningRequired))
+  (2.0 * ((bl 8 false).toothThicknessBudget - (bl 8 true).toothThicknessBudget)) 1.0e-5
 -- 上界を課さなければ常に成立する（挟まれない）
-#guard ({ bl 8 0 with process := { (bl 8 0).process with backlashMax := 0.0 } }
+#guard ({ bl 8 false with process := { (bl 8 false).process with backlashMax := 0.0 } }
   : VerifySpec).thinningFeasible
 
 end GearCad

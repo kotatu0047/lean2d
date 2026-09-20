@@ -105,7 +105,10 @@ def jisRangeNote (grade : Nat) (mn d : Float) (z : Nat) : String :=
   else if mn < 0.5 || mn > 70.0 then "モジュールは 0.5〜70 mm"
   else ""
 
-/-- 歯形公差 `L_profile` [mm]（安全側: 帯の幅をそのまま片側に当てる）。 -/
+/-- 歯形公差 `L_profile` [mm]、**勾配 `fHα` を含める版**（`ffα + fHα`）。
+
+歯厚を測って直さない工程（3D プリントなど）で使う。`ProcessSpec` の
+`thicknessControlled := false` がこちらを選ぶ。 -/
 def jisProfileTolerance (t : JisTolerances) : Float :=
   (t.ffAlpha + t.fHAlpha) / 1000.0
 
@@ -113,20 +116,28 @@ def jisProfileTolerance (t : JisTolerances) : Float :=
 def jisProfileToleranceCentered (t : JisTolerances) : Float :=
   (t.ffAlpha + t.fHAlpha) / 2000.0
 
-/-- **歯形形状誤差だけを取る版** [mm]（`ffα`、勾配 `fHα` を含めない）。
+/-- **歯形形状誤差だけを取る版** [mm]（`ffα`、勾配 `fHα` を含めない）。**既定。**
 
 勾配誤差 `fHα` は歯形の平均線の傾きで、ピッチ円上の歯厚を系統的にずらす。
-しかし歯厚は工具の切り込みで**設定する量**（歯厚マイクロメータやオーバーピンで
-測って合わせる）なので、系統分は設計上の歯厚減少 `Δs` に吸収される。ピッチ点で
-残る未制御の偏差は形状誤差 `ffα` だけ、という読み。
+しかし歯厚をまたぎ歯厚やオーバーピンで測って工具の切り込みを合わせる工程
+（ホブ切り、研削）では、その系統分は設計上の歯厚減少 `Δs` に吸収される。
+傾きが効くのは歯先寄り・歯元寄りで、そこはバックラッシュに効かない。
+ピッチ円で残る未制御の偏差は形状誤差 `ffα` だけ。
 
-廃止された旧 JIS B 1703 のバックラッシュ表との突き合わせは、この読みを支持する
-（`GearMesh2DTest/GearCadNumerics.lean` の検算を参照）。ただし裏付けは
-`m = 2`, `z = 20/40`, N8 級の 1 点だけなので、既定値は保守側の
-`jisProfileTolerance` のままにしてある。 -/
+したがってこれは「攻めた読み」ではなく、**ピッチ円で測る量としては正しい読み**
+である。成り立たないのは歯厚を測って直さない工程（3D プリント）で、そのときは
+`thicknessControlled := false` にして `jisProfileTolerance` を使う。
+
+廃止された旧 JIS B 1703 のバックラッシュ表との突き合わせ（69 通り、
+`GearMesh2DTest/GearCadNumerics.lean`）もこの読みを支持する。 -/
 def jisProfileToleranceForm (t : JisTolerances) : Float := t.ffAlpha / 1000.0
 
-/-- 累積ピッチ誤差 `F_p` [mm]。 -/
+/-- 累積ピッチ誤差 `F_p` [mm]。
+
+**歯厚の予算には使わない。**`F_p` が支配するのは伝達誤差（出力角が理想から
+どれだけずれるか）で、バックラッシュではない。バックラッシュは特定の歯対の
+局所量なので、効くのは隣接ピッチ誤差 `jisSinglePitch` のほう。回転精度を
+評価したいときのために残してある。 -/
 def jisCumulativePitch (t : JisTolerances) : Float := t.Fp / 1000.0
 
 /-- 単一ピッチ誤差 `f_p` [mm]（隣接歯との相対位置）。 -/

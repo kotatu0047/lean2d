@@ -150,17 +150,18 @@ private def applyProcessField (p : ProcessSpec) (k : String) (v : Float) :
   | "L_profile1" | "Lp1" => .ok { p with lProfile1 := v }
   | "L_profile2" | "Lp2" => .ok { p with lProfile2 := v }
   | "Δa" | "da" => .ok { p with deltaAMin := v }
-  | "F_p" | "Fp" => .ok { p with fp1 := v, fp2 := v }
-  | "F_p1" | "Fp1" => .ok { p with fp1 := v }
-  | "F_p2" | "Fp2" => .ok { p with fp2 := v }
+  | "f_p" | "fp" | "F_p" | "Fp" => .ok { p with fp1 := v, fp2 := v }
+  | "f_p1" | "fp1" | "F_p1" | "Fp1" => .ok { p with fp1 := v }
+  | "f_p2" | "fp2" | "F_p2" | "Fp2" => .ok { p with fp2 := v }
   | "grade" | "JIS" => .ok { p with jisGrade := v.toUInt32.toNat }
   | "Δa_max" | "daMax" => .ok { p with deltaAMax := v }
   | "j_min" | "jmin" => .ok { p with backlashMin := v }
   | "j_max" | "jmax" => .ok { p with backlashMax := v }
   | "backlash" => .ok { p with backlashTable := v.toUInt32.toNat }
-  | "reading" | "読み" => .ok { p with jisReading := v.toUInt32.toNat }
-  | k => .error s!"知らない項目 `{k}`（L_radial, L_profile, Δa, Δa_max, F_p, grade, \
-j_min, j_max, backlash, reading のいずれか）"
+  | "thickness_controlled" | "歯厚補正" =>
+      .ok { p with thicknessControlled := v != 0.0 }
+  | k => .error s!"知らない項目 `{k}`（L_radial, L_profile, Δa, Δa_max, f_p, grade, \
+j_min, j_max, backlash, thickness_controlled のいずれか）"
 
 private def parseProcess (ln : Nat) (s : String) : Except Diag ProcessSpec := do
   let err (m : String) : Diag := ⟨ln, 0, "error", m⟩
@@ -185,7 +186,7 @@ private def parseProcess (ln : Nat) (s : String) : Except Diag ProcessSpec := do
   if p.lRadial < 0.0 || p.lProfile1 < 0.0 || p.lProfile2 < 0.0 then
     throw (err "公差 `L` は 0 以上にしてください")
   if p.fp1 < 0.0 || p.fp2 < 0.0 then
-    throw (err "累積ピッチ誤差 `F_p` は 0 以上にしてください")
+    throw (err "単一ピッチ誤差 `f_p` は 0 以上にしてください")
   if p.jisGrade != 0 && (p.jisGrade < 1 || p.jisGrade > 11) then
     throw (err "JIS の精度等級は 1〜11 級にしてください")
   if p.backlashMin < 0.0 || p.backlashMax < 0.0 then
@@ -194,8 +195,6 @@ private def parseProcess (ln : Nat) (s : String) : Except Diag ProcessSpec := do
     throw (err "`j_max` は `j_min` 以上にしてください")
   if p.backlashTable != 0 && p.backlashTable != 1703 then
     throw (err "`backlash` に書けるのは 1703（旧 JIS B 1703 の表）だけです")
-  if p.jisReading > 1 then
-    throw (err "`reading` に書けるのは 0（保守側: ffα + fHα と F_p）か 1（校正側: ffα と f_p）だけです")
   return p
 
 /-! ## ソース全体 -/

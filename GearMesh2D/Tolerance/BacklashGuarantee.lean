@@ -18,11 +18,11 @@ import GearMesh2D.Tolerance.MeasuredToothThickness
 | 記号 | 出どころ | 扱い |
 |---|---|---|
 | `π L_profile` | 歯廓曲線の偏差 | `curveToothThicknessBudget`（幾何から導出） |
-| `F_p` | 累積ピッチ誤差 | **仮定**（JIS は精度等級から直接与える。ここでは導出しない） |
+| `f_p` | ピッチ誤差 | **仮定**（JIS は精度等級から直接与える。ここでは導出しない） |
 | `2 Δa tan α` | 中心距離の誤差 | **一次近似**（厳密形は `Tolerance/WorkingBacklash.lean`） |
 
-`F_p` は `GearProfile` の対称性（`z` 回対称）の中では導出できない。書かずに
-済ませると **暗黙に `F_p = 0` を主張することになる** ので、仮定として明示的に
+`f_p` は `GearProfile` の対称性（`z` 回対称）の中では導出できない。書かずに
+済ませると **暗黙に `f_p = 0` を主張することになる** ので、仮定として明示的に
 受け取る形にした。
 
 中心距離の項は `Tolerance/WorkingBacklash.lean` で作用ピッチ円の幾何から
@@ -144,7 +144,7 @@ theorem backlashAt_le (g₁ g₂ : GearProfile) (a s₁ s₂ B₁ B₂ Δa : ℝ
 
 /-- **円周方向の主定理: 歯厚減少が誤差予算以上ならバックラッシュは正。**
 
-`B₁`, `B₂` には歯形公差の寄与 `π L_profile` と累積ピッチ誤差 `F_p` を
+`B₁`, `B₂` には歯形公差の寄与 `π L_profile` と単一ピッチ誤差 `f_p` を
 まとめて入れる。中心距離は最悪側 `Δa`（負なら噛み込む向き）で評価する。 -/
 theorem backlash_nonneg_of_budget (g₁ g₂ : GearProfile) (a s₁ s₂ B₁ B₂ Δa : ℝ)
     (hm : g₁.module = g₂.module)
@@ -159,19 +159,19 @@ theorem backlash_nonneg_of_budget (g₁ g₂ : GearProfile) (a s₁ s₂ B₁ B�
   have := le_backlashAt g₁ g₂ a s₁ s₂ B₁ B₂ Δa hm hx₁ hx₂ h₁ h₂ ha htan
   linarith
 
-/-- **歯形公差と累積ピッチ誤差に分けた版（設計で使う形）。**
+/-- **歯形公差とピッチ誤差に分けた版（設計で使う形）。**
 
-`Δs₁ + Δs₂ + 2 Δa tan α ≥ π(L₁ + L₂) + F_p₁ + F_p₂` なら噛み込まない。
-`F_p` は精度等級から与える仮定で、定理からは導かれない。 -/
+`Δs₁ + Δs₂ + 2 Δa tan α ≥ π(L₁ + L₂) + f_p₁ + f_p₂` なら噛み込まない。
+`f_p` は精度等級から与える仮定で、定理からは導かれない。 -/
 theorem backlash_nonneg_of_profile_and_pitch_error
-    (g₁ g₂ : GearProfile) (a s₁ s₂ L₁ L₂ Fp₁ Fp₂ Δa : ℝ)
+    (g₁ g₂ : GearProfile) (a s₁ s₂ L₁ L₂ fp₁ fp₂ Δa : ℝ)
     (hm : g₁.module = g₂.module)
     (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
-    (h₁ : |s₁ - pitchToothThickness g₁| ≤ curveToothThicknessBudget L₁ + Fp₁)
-    (h₂ : |s₂ - pitchToothThickness g₂| ≤ curveToothThicknessBudget L₂ + Fp₂)
+    (h₁ : |s₁ - pitchToothThickness g₁| ≤ curveToothThicknessBudget L₁ + fp₁)
+    (h₂ : |s₂ - pitchToothThickness g₂| ≤ curveToothThicknessBudget L₂ + fp₂)
     (ha : standardCenterDistance g₁ g₂ + Δa ≤ a)
     (htan : 0 ≤ Real.tan g₁.pressureAngle)
-    (hbudget : Real.pi * (L₁ + L₂) + Fp₁ + Fp₂ ≤
+    (hbudget : Real.pi * (L₁ + L₂) + fp₁ + fp₂ ≤
       g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle) :
     0 ≤ backlashAt g₁ g₂ a s₁ s₂ := by
   refine backlash_nonneg_of_budget g₁ g₂ a s₁ s₂ _ _ Δa hm hx₁ hx₂ h₁ h₂ ha htan ?_
@@ -184,14 +184,14 @@ theorem backlash_nonneg_of_profile_and_pitch_error
 弦が半径以下なら中心角が `π/3` に制限されて予算が 1.5 倍に広がる。
 歯車では `L ≤ r_p` は自明なので、実務ではこちらを使う。 -/
 theorem backlash_nonneg_of_profile_and_pitch_error_tight
-    (g₁ g₂ : GearProfile) (a s₁ s₂ L₁ L₂ Fp₁ Fp₂ Δa : ℝ)
+    (g₁ g₂ : GearProfile) (a s₁ s₂ L₁ L₂ fp₁ fp₂ Δa : ℝ)
     (hm : g₁.module = g₂.module)
     (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
-    (h₁ : |s₁ - pitchToothThickness g₁| ≤ curveToothThicknessBudgetTight L₁ + Fp₁)
-    (h₂ : |s₂ - pitchToothThickness g₂| ≤ curveToothThicknessBudgetTight L₂ + Fp₂)
+    (h₁ : |s₁ - pitchToothThickness g₁| ≤ curveToothThicknessBudgetTight L₁ + fp₁)
+    (h₂ : |s₂ - pitchToothThickness g₂| ≤ curveToothThicknessBudgetTight L₂ + fp₂)
     (ha : standardCenterDistance g₁ g₂ + Δa ≤ a)
     (htan : 0 ≤ Real.tan g₁.pressureAngle)
-    (hbudget : 2 * Real.pi / 3 * (L₁ + L₂) + Fp₁ + Fp₂ ≤
+    (hbudget : 2 * Real.pi / 3 * (L₁ + L₂) + fp₁ + fp₂ ≤
       g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle) :
     0 ≤ backlashAt g₁ g₂ a s₁ s₂ := by
   refine backlash_nonneg_of_budget g₁ g₂ a s₁ s₂ _ _ Δa hm hx₁ hx₂ h₁ h₂ ha htan ?_
@@ -233,20 +233,20 @@ theorem backlash_mem_of_budget (g₁ g₂ : GearProfile) (a s₁ s₂ B₁ B₂ 
   ⟨le_backlashAt g₁ g₂ a s₁ s₂ B₁ B₂ Δamin hm hx₁ hx₂ h₁ h₂ halo htan,
     backlashAt_le g₁ g₂ a s₁ s₂ B₁ B₂ Δamax hm hx₁ hx₂ h₁ h₂ hahi htan⟩
 
-/-- 歯形公差と累積ピッチ誤差に分けた両側版（`L ≤ r_p` で締めた係数）。 -/
+/-- 歯形公差とピッチ誤差に分けた両側版（`L ≤ r_p` で締めた係数）。 -/
 theorem backlash_mem_of_profile_and_pitch_error_tight
-    (g₁ g₂ : GearProfile) (a s₁ s₂ L₁ L₂ Fp₁ Fp₂ Δamin Δamax jmin jmax : ℝ)
+    (g₁ g₂ : GearProfile) (a s₁ s₂ L₁ L₂ fp₁ fp₂ Δamin Δamax jmin jmax : ℝ)
     (hm : g₁.module = g₂.module)
     (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
-    (h₁ : |s₁ - pitchToothThickness g₁| ≤ curveToothThicknessBudgetTight L₁ + Fp₁)
-    (h₂ : |s₂ - pitchToothThickness g₂| ≤ curveToothThicknessBudgetTight L₂ + Fp₂)
+    (h₁ : |s₁ - pitchToothThickness g₁| ≤ curveToothThicknessBudgetTight L₁ + fp₁)
+    (h₂ : |s₂ - pitchToothThickness g₂| ≤ curveToothThicknessBudgetTight L₂ + fp₂)
     (halo : standardCenterDistance g₁ g₂ + Δamin ≤ a)
     (hahi : a ≤ standardCenterDistance g₁ g₂ + Δamax)
     (htan : 0 ≤ Real.tan g₁.pressureAngle)
     (hlo : jmin ≤ g₁.toothThinning + g₂.toothThinning -
-      (2 * Real.pi / 3 * (L₁ + L₂) + Fp₁ + Fp₂) + 2 * Δamin * Real.tan g₁.pressureAngle)
+      (2 * Real.pi / 3 * (L₁ + L₂) + fp₁ + fp₂) + 2 * Δamin * Real.tan g₁.pressureAngle)
     (hhi : g₁.toothThinning + g₂.toothThinning +
-      (2 * Real.pi / 3 * (L₁ + L₂) + Fp₁ + Fp₂) +
+      (2 * Real.pi / 3 * (L₁ + L₂) + fp₁ + fp₂) +
         2 * Δamax * Real.tan g₁.pressureAngle ≤ jmax) :
     jmin ≤ backlashAt g₁ g₂ a s₁ s₂ ∧ backlashAt g₁ g₂ a s₁ s₂ ≤ jmax := by
   obtain ⟨hL, hH⟩ := backlash_mem_of_budget g₁ g₂ a s₁ s₂ _ _ Δamin Δamax
@@ -256,16 +256,16 @@ theorem backlash_mem_of_profile_and_pitch_error_tight
 
 /-- **歯形公差の上限（円周方向の `L_max`）。**
 
-歯厚減少・中心距離・累積ピッチ誤差が決まれば、許せる歯形公差が決まる。
+歯厚減少・中心距離・ピッチ誤差が決まれば、許せる歯形公差が決まる。
 半径方向の `L_max = m/4` と並べて読むための形。 -/
-noncomputable def profileToleranceBudget (g₁ g₂ : GearProfile) (Fp₁ Fp₂ Δa : ℝ) : ℝ :=
-  (g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle - Fp₁ - Fp₂) /
+noncomputable def profileToleranceBudget (g₁ g₂ : GearProfile) (fp₁ fp₂ Δa : ℝ) : ℝ :=
+  (g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle - fp₁ - fp₂) /
     Real.pi
 
 /-- `L₁ + L₂ ≤ profileToleranceBudget` なら予算条件が満たされる。 -/
-theorem budget_of_le_profileToleranceBudget (g₁ g₂ : GearProfile) (L₁ L₂ Fp₁ Fp₂ Δa : ℝ)
-    (h : L₁ + L₂ ≤ profileToleranceBudget g₁ g₂ Fp₁ Fp₂ Δa) :
-    Real.pi * (L₁ + L₂) + Fp₁ + Fp₂ ≤
+theorem budget_of_le_profileToleranceBudget (g₁ g₂ : GearProfile) (L₁ L₂ fp₁ fp₂ Δa : ℝ)
+    (h : L₁ + L₂ ≤ profileToleranceBudget g₁ g₂ fp₁ fp₂ Δa) :
+    Real.pi * (L₁ + L₂) + fp₁ + fp₂ ≤
       g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle := by
   have hpi := Real.pi_pos
   unfold profileToleranceBudget at h
@@ -273,13 +273,13 @@ theorem budget_of_le_profileToleranceBudget (g₁ g₂ : GearProfile) (L₁ L₂
   nlinarith [h, hpi]
 
 /-- 締めた版の歯形公差の上限（`profileToleranceBudget` の 1.5 倍）。 -/
-noncomputable def profileToleranceBudgetTight (g₁ g₂ : GearProfile) (Fp₁ Fp₂ Δa : ℝ) : ℝ :=
-  (g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle - Fp₁ - Fp₂) * 3 /
+noncomputable def profileToleranceBudgetTight (g₁ g₂ : GearProfile) (fp₁ fp₂ Δa : ℝ) : ℝ :=
+  (g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle - fp₁ - fp₂) * 3 /
     (2 * Real.pi)
 
-theorem budget_of_le_profileToleranceBudgetTight (g₁ g₂ : GearProfile) (L₁ L₂ Fp₁ Fp₂ Δa : ℝ)
-    (h : L₁ + L₂ ≤ profileToleranceBudgetTight g₁ g₂ Fp₁ Fp₂ Δa) :
-    2 * Real.pi / 3 * (L₁ + L₂) + Fp₁ + Fp₂ ≤
+theorem budget_of_le_profileToleranceBudgetTight (g₁ g₂ : GearProfile) (L₁ L₂ fp₁ fp₂ Δa : ℝ)
+    (h : L₁ + L₂ ≤ profileToleranceBudgetTight g₁ g₂ fp₁ fp₂ Δa) :
+    2 * Real.pi / 3 * (L₁ + L₂) + fp₁ + fp₂ ≤
       g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle := by
   have hpi := Real.pi_pos
   unfold profileToleranceBudgetTight at h
@@ -287,10 +287,10 @@ theorem budget_of_le_profileToleranceBudgetTight (g₁ g₂ : GearProfile) (L₁
   nlinarith [h, hpi]
 
 /-- 締めた上限は元の上限の 1.5 倍（予算が正のとき）。 -/
-theorem profileToleranceBudget_le_tight (g₁ g₂ : GearProfile) (Fp₁ Fp₂ Δa : ℝ)
+theorem profileToleranceBudget_le_tight (g₁ g₂ : GearProfile) (fp₁ fp₂ Δa : ℝ)
     (h : 0 ≤ g₁.toothThinning + g₂.toothThinning + 2 * Δa * Real.tan g₁.pressureAngle -
-      Fp₁ - Fp₂) :
-    profileToleranceBudget g₁ g₂ Fp₁ Fp₂ Δa ≤ profileToleranceBudgetTight g₁ g₂ Fp₁ Fp₂ Δa := by
+      fp₁ - fp₂) :
+    profileToleranceBudget g₁ g₂ fp₁ fp₂ Δa ≤ profileToleranceBudgetTight g₁ g₂ fp₁ fp₂ Δa := by
   have hpi := Real.pi_pos
   unfold profileToleranceBudget profileToleranceBudgetTight
   rw [div_le_div_iff₀ hpi (by linarith)]
@@ -310,7 +310,7 @@ noncomputable def thinned (g : GearProfile) : GearProfile := g.withToothThinning
 
 theorem toothThinning_thinned (g : GearProfile) : (thinned g).toothThinning = 0.05 := rfl
 
-/-- 中心距離が設計どおり・累積ピッチ誤差 0 のとき、歯形公差の予算は `0.1 / π` mm。
+/-- 中心距離が設計どおり・ピッチ誤差 0 のとき、歯形公差の予算は `0.1 / π` mm。
 
 半径方向の `L_max = m/4 = 0.5` mm に対して **約 16 分の 1**。 -/
 theorem profileToleranceBudget_thinned (g₁ g₂ : GearProfile) :

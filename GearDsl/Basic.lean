@@ -123,22 +123,23 @@ def elabProcessDecl : CommandElab := fun stx => do
     | "L_profile1" | "Lp1" => p := { p with lProfile1 := v }
     | "L_profile2" | "Lp2" => p := { p with lProfile2 := v }
     | "Δa" | "da" => p := { p with deltaAMin := v }
-    | "F_p" | "Fp" => p := { p with fp1 := v, fp2 := v }
-    | "F_p1" | "Fp1" => p := { p with fp1 := v }
-    | "F_p2" | "Fp2" => p := { p with fp2 := v }
+    | "f_p" | "fp" | "F_p" | "Fp" => p := { p with fp1 := v, fp2 := v }
+    | "f_p1" | "fp1" | "F_p1" | "Fp1" => p := { p with fp1 := v }
+    | "f_p2" | "fp2" | "F_p2" | "Fp2" => p := { p with fp2 := v }
     | "grade" | "JIS" => p := { p with jisGrade := v.toUInt32.toNat }
     | "Δa_max" | "daMax" => p := { p with deltaAMax := v }
     | "j_min" | "jmin" => p := { p with backlashMin := v }
     | "j_max" | "jmax" => p := { p with backlashMax := v }
     | "backlash" => p := { p with backlashTable := v.toUInt32.toNat }
-    | "reading" | "読み" => p := { p with jisReading := v.toUInt32.toNat }
+    | "thickness_controlled" | "歯厚補正" =>
+        p := { p with thicknessControlled := v != 0.0 }
     | k => throwErrorAt f[0]
-        "知らない項目 `{k}`（L_radial, L_profile, Δa, Δa_max, F_p, grade, \
-j_min, j_max, backlash, reading のいずれか）"
+        "知らない項目 `{k}`（L_radial, L_profile, Δa, Δa_max, f_p, grade, \
+j_min, j_max, backlash, thickness_controlled のいずれか）"
   if p.lRadial < 0.0 || p.lProfile1 < 0.0 || p.lProfile2 < 0.0 then
     throwErrorAt stx "公差 L は 0 以上にしてください"
   if p.fp1 < 0.0 || p.fp2 < 0.0 then
-    throwErrorAt stx "累積ピッチ誤差 F_p は 0 以上にしてください"
+    throwErrorAt stx "単一ピッチ誤差 f_p は 0 以上にしてください"
   if p.jisGrade != 0 && (p.jisGrade < 1 || p.jisGrade > 11) then
     throwErrorAt stx "JIS の精度等級は 1〜11 級にしてください"
   if p.backlashMin < 0.0 || p.backlashMax < 0.0 then
@@ -147,8 +148,6 @@ j_min, j_max, backlash, reading のいずれか）"
     throwErrorAt stx "j_max は j_min 以上にしてください"
   if p.backlashTable != 0 && p.backlashTable != 1703 then
     throwErrorAt stx "backlash に書けるのは 1703（旧 JIS B 1703 の表）だけです"
-  if p.jisReading > 1 then
-    throwErrorAt stx "reading に書けるのは 0（保守側: ffα + fHα と F_p）か 1（校正側: ffα と f_p）だけです"
   setProcess p
 
 /-- 歯車の諸元を表示する。 -/

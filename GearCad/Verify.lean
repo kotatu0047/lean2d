@@ -60,9 +60,14 @@ structure ProcessSpec where
   lProfile2 : Float := 0.0
   /-- 中心距離の最悪側 `Δa_min` [mm]（負なら噛み込む向き）。 -/
   deltaAMin : Float := 0.0
-  /-- 歯車 1 の累積ピッチ誤差 `F_p` [mm]（JIS 精度等級から与える仮定）。 -/
+  /-- 歯車 1 の単一ピッチ誤差 `f_p` [mm]（JIS 精度等級から与える仮定）。
+
+  **累積ピッチ誤差 `F_p` ではない。**バックラッシュは特定の歯対の局所量で、
+  かみ合っている歯の反対側の隙間は相手の隣り合う 2 歯が作る歯溝幅で決まる。
+  これは隣接ピッチの管轄であり、全周の累積 `F_p` が支配するのは伝達誤差
+  （出力角が理想からどれだけずれるか）という別の量である。 -/
   fp1 : Float := 0.0
-  /-- 歯車 2 の累積ピッチ誤差 `F_p` [mm]。 -/
+  /-- 歯車 2 の単一ピッチ誤差 `f_p` [mm]。 -/
   fp2 : Float := 0.0
   /-- 中心距離の最良側 `Δa_max` [mm]（正なら穴が広い側）。ガタの上限に効く。 -/
   deltaAMax : Float := 0.0
@@ -73,13 +78,17 @@ structure ProcessSpec where
   /-- 旧 JIS B 1703（1999 年廃止）の表からバックラッシュの範囲を引く。
   `1703` を指定したときだけ有効で、`j_min` / `j_max` を上書きする。 -/
   backlashTable : Nat := 0
-  /-- JIS の許容値の読み方。`0` = 保守側（歯形は `ffα + fHα`、ピッチは `F_p`）、
-  `1` = 校正側（歯形は `ffα` のみ、ピッチは単一ピッチ誤差 `f_p`）。
+  /-- **歯厚を測って合わせる工程か。**
 
-  どちらを取るかで結論が一桁変わる。`1` は旧 JIS B 1703 のバックラッシュ表と
-  2 つの独立な検算（釣り合う等級、帯幅に収まるか）で支持される読み方。
-  既定は保守側のままにしてある。 -/
-  jisReading : Nat := 0
+  真なら歯形誤差はピッチ円での形状分 `ffα` だけを取る。歯形勾配誤差 `fHα` は
+  歯形の平均線の傾きで、ピッチ円上の歯厚を系統的にずらすが、歯厚を
+  またぎ歯厚やオーバーピンで測って工具の切り込みを合わせる工程（ホブ切り、
+  研削）ではその系統分は設計上の歯厚減少 `Δs` に吸収される。傾きが効くのは
+  歯先寄り・歯元寄りで、そこはバックラッシュに効かない。
+
+  偽なら `ffα + fHα` を取る。**3D プリントのように出てきたものをそのまま使う
+  工程では歯厚を測って直さない**ので、勾配の系統分が残る。 -/
+  thicknessControlled : Bool := true
   /-- JIS B 1702-1 の精度等級（1〜11）。`0` なら未指定。
 
   指定すると `lProfile` と `fp` を規格の式から埋める（`GearCad/Jis.lean`）。
@@ -145,14 +154,11 @@ def withJis (v : VerifySpec) : VerifySpec :=
   else
     let t1 := jisTolerances v.process.jisGrade v.module (refDiameter v.module v.z1)
     let t2 := jisTolerances v.process.jisGrade v.module (refDiameter v.module v.z2)
-    if v.process.jisReading == 1 then
-      { v with process := { v.process with
-          lProfile1 := jisProfileToleranceForm t1, lProfile2 := jisProfileToleranceForm t2,
-          fp1 := jisSinglePitch t1, fp2 := jisSinglePitch t2 } }
-    else
-      { v with process := { v.process with
-          lProfile1 := jisProfileTolerance t1, lProfile2 := jisProfileTolerance t2,
-          fp1 := jisCumulativePitch t1, fp2 := jisCumulativePitch t2 } }
+    let prof := if v.process.thicknessControlled then jisProfileToleranceForm
+      else jisProfileTolerance
+    { v with process := { v.process with
+        lProfile1 := prof t1, lProfile2 := prof t2,
+        fp1 := jisSinglePitch t1, fp2 := jisSinglePitch t2 } }
 
 /-- `backlashTable = 1703` なら旧 JIS B 1703 の表から `j_min` / `j_max` を埋める。 -/
 def withBacklashTable (v : VerifySpec) : VerifySpec :=
@@ -556,7 +562,7 @@ def backlashTanHi (v : VerifySpec) : Float :=
   if v.process.deltaAMax ≥ 0.0 then v.tanHi else v.tanLo
 
 /-- 円周方向の予算を **歯形公差** で表したもの
-`(Δs₁ + Δs₂ + 2Δa tanα − F_p₁ − F_p₂) · 3 cos α / (2π)`。
+`(Δs₁ + Δs₂ + 2Δa tanα − f_p₁ − f_p₂) · 3 cos α / (2π)`。
 
 `L₁ + L₂` がこれ以下ならバックラッシュは正（噛み込まない）。係数 `2` は左右の
 フランクの寄与、`cos α` は歯面の法線方向から周方向への換算（横断性）。 -/
@@ -574,7 +580,7 @@ def radialToleranceOk (v : VerifySpec) : Bool :=
 def profileLeRadiusOk (v : VerifySpec) : Bool :=
   v.crossShift1 ≤ v.spec1.pitchRadius && v.crossShift2 ≤ v.spec2.pitchRadius
 
-/-- 誤差予算 `2·(L₁+L₂)/cos α + F_p₁ + F_p₂`（歯厚に効く分の和）。 -/
+/-- 誤差予算 `2·(L₁+L₂)/cos α + f_p₁ + f_p₂`（歯厚に効く分の和）。 -/
 def toothThicknessBudget (v : VerifySpec) : Float :=
   let p := v.process
   toothThicknessCoeff * (v.crossShift1 + v.crossShift2) + p.fp1 + p.fp2
@@ -629,7 +635,7 @@ def backlashMaxOk (v : VerifySpec) : Bool :=
 
 /-- 許せる中心距離の最悪側 `Δa_min`。
 
-`2 Δa tanα ≥ π(L₁+L₂) + F_p₁ + F_p₂ - Δs₁ - Δs₂` を `Δa` について解いた値で、
+`2 Δa tanα ≥ π(L₁+L₂) + f_p₁ + f_p₂ - Δs₁ - Δs₂` を `Δa` について解いた値で、
 指定した `Δa_min` がこれ以上なら噛み込まない。右辺の符号で `tan α` の界を
 入れ替える（安全側に倒すため）。 -/
 def centerDistanceBudget (v : VerifySpec) : Float :=
@@ -659,10 +665,10 @@ def toleranceLines (v : VerifySpec) : Array ToleranceLine :=
       value := p.lRadial, ok := v.radialToleranceOk, note := "m/4" },
     { label := "L_profile", rel := "≤", limit := v.profileToleranceBudget
       value := p.lProfile1 + p.lProfile2, ok := v.backlashOk
-      note := "(Δs + 2Δa tanα − F_p − j_min)·cos α/2" },
+      note := "(Δs + 2Δa tanα − f_p − j_min)·cos α/2" },
     { label := "Δa_min", rel := "≥", limit := v.centerDistanceBudget
       value := p.deltaAMin, ok := v.centerDistanceOk
-      note := "(2·L_profile/cos α + F_p + j_min − Δs)/(2 tanα)" },
+      note := "(2·L_profile/cos α + f_p + j_min − Δs)/(2 tanα)" },
     { label := "j（下界）", rel := "≥", limit := p.backlashMin
       value := v.backlashLoBound, ok := v.backlashOk
       note := "Δs − 予算 + 2Δa_min tanα" }] ++
@@ -1607,7 +1613,7 @@ r_p = {fmtD v.spec1.pitchRadius} / {fmtD v.spec2.pitchRadius} mm（実測歯厚�
 （Δs = {fmtD v.thinning1} + {fmtD v.thinning2}, 予算 = {fmtD v.toothThicknessBudget}, \
 中心距離の項 = {fmtD v.centerDistanceTermLo}, a/a₀ ≥ {fmtD v.centerRatioLo}）"
         fix := if v.backlashOk then ""
-          else "歯厚減少 Δs を増やすか、歯形公差・中心距離誤差・F_p を減らす" }] ++
+          else "歯厚減少 Δs を増やすか、歯形公差・中心距離誤差・f_p を減らす" }] ++
     (if pr.backlashMax == 0.0 then #[] else
       #[{ label := "バックラッシュの上界"
           statement := "(a/a₀)(Δs + 予算) + 2a(inv α_w − inv α) ≤ j_max"
@@ -1847,7 +1853,7 @@ def verifyFile (v : VerifySpec) : String :=
     if v.hasProcess then
       s!"\n工程: `Δs₁ = {fmtR v.thinning1}`, `Δs₂ = {fmtR v.thinning2}`,
 `L_radial = {fmtR pr.lRadial}`, `L_profile = {fmtR pr.lProfile1}` / `{fmtR pr.lProfile2}`,
-`Δa_min = {fmtD pr.deltaAMin}`, `F_p = {fmtR pr.fp1}` / `{fmtR pr.fp2}`\n"
+`Δa_min = {fmtD pr.deltaAMin}`, `f_p = {fmtR pr.fp1}` / `{fmtR pr.fp2}`\n"
     else ""
   let notes := (pl.goals.filterMap (fun g =>
       if g.ok && g.fix.isEmpty then none

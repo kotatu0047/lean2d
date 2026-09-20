@@ -112,7 +112,7 @@ private def infeasibleNote (v : VerifySpec) : String :=
   let band := v.process.backlashMax - v.process.backlashMin
   s!"  ⚠ Δs をどう選んでも上下の j を両立できない（{fmtMm gap} mm 不足）\n" ++
     s!"     円周方向の予算 {fmtMm v.toothThicknessBudget} mm を {fmtMm want} mm 以下に" ++
-    s!"（歯形公差か F_p を下げる）か、j の帯 {fmtMm band} mm を広げる\n"
+    s!"（歯形公差か f_p を下げる）か、j の帯 {fmtMm band} mm を広げる\n"
 
 /-- 設計から決まる「工程への要求」の欄。
 
@@ -130,7 +130,7 @@ private def toleranceText (v : VerifySpec) : String :=
   let jis :=
     if v.process.jisGrade == 0 then ""
     else s!"  JIS {v.process.jisGrade} 級 → L_profile {fmtMm v.process.lProfile1} / \
-{fmtMm v.process.lProfile2}, F_p {fmtMm v.process.fp1} / {fmtMm v.process.fp2} mm\n"
+{fmtMm v.process.lProfile2}, f_p {fmtMm v.process.fp1} / {fmtMm v.process.fp2} mm\n"
   s!"工程への要求（Δs₁ = {fmtMm v.thinning1}, Δs₂ = {fmtMm v.thinning2} から）\n"
     ++ jis ++ bl ++ lines ++ infeasibleNote v
 
