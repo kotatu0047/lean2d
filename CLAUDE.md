@@ -1,34 +1,31 @@
 # Claude Code — project context
 
-<!-- cloude-code-toolbox:mcp-skills-awareness-begin -->
+Lean 4 + Mathlib で 2D 歯車（involute 歯形）の噛み合いを形式化するリポジトリ。
+証明側（`GearMesh2D`、`ℝ`）に対応する Float の計算モデル（`GearCad`）と、
+CLI（`gearcad`）・Lean 上の DSL（`GearDsl`）を併せ持つ。
 
-### MCP & Skills awareness (Cloude Code ToolBox)
+## ビルドと検査
 
-_Last synced: 2026-09-20T15:11:54.122Z._
+- `lake build` — 本体と `GearMesh2DTest` を通す。後者は `sorry` 不在の検査、
+  Float モデルと DSL パーサの回帰検査、`gearcad verify` の出力そのものを含む
+- `./scripts/regen-verified.sh` — 証明義務の生成側（`GearCad/Verify.lean`）を
+  変えたら必ず実行し、`GearMesh2DTest/Verified*.lean` を作り直す
+- `lake env lean GearDsl/Demo.lean` — DSL の動く例。`#mesh` の出力が見られる
 
-- **Full report:** `.claude/cloude-code-toolbox-mcp-skills-awareness.md` in this workspace (auto-overwritten on each scan). Use it as ground truth for configured servers and skill folders.
-- **MCP:** For **live tools** in Claude Code, enable the matching server via `/mcp`. Servers are configured in `~/.claude.json` (user) and `.mcp.json` (project).
-- **When the user’s task matches a server** (e.g. Confluence work and a **Confluence** / **Atlassian** MCP is listed), **prefer that server id** and plan on tool use—not only file search.
-- **Skills:** Folders below contain `SKILL.md`; attach or cite paths in chat when relevant.
+## 守っている不変条件
 
-#### Workspace MCP
+- **`sorry` と独自公理を使わない。** `GearMesh2DTest/NoSorry.lean` が
+  `GearMesh2D` 名前空間の全宣言について依存を検査する
+- **Float は結論を出さない。** Float 側は数値の上下界を外向きに丸めて提案し、
+  結論は Lean が `ℝ` 上で出す。`#mesh` の `✔` は Lean が通ったときだけ付き、
+  Float の判定しかない項目（`·`）は総合判定を通さない
+- **設計・工程・現物を混ぜない。** `GearProfile`（設計）、`ProcessSpec`（工程の
+  誤差）、`ActualRightFlank`（現物 ＝ 設計の歯面の近くにある連続曲線）は別の型。
+  現物にモジュールや転位係数は存在しない
+- **仮定は仮定と書く。** 円周方向でまだ導出していないのは累積ピッチ誤差 `F_p` と
+  中心距離の線形近似 `2 Δa tan α` の 2 つで、どちらもモジュール説明に明記してある
 
-- `/home/yamam/repo/lean2d/.mcp.json` _(workspace: lean2d)_ — _file missing_
+## 読む順番
 
-_No active workspace servers in mcp.json._
-
-#### User MCP
-
-- `/home/yamam/.claude.json` — _no servers defined_
-
-_No active user-scoped servers in mcp.json._
-
-#### Project skills
-
-_None found (or no workspace open)._
-
-#### User skills
-
-_None found._
-
-<!-- cloude-code-toolbox:mcp-skills-awareness-end -->
+`README.md` が全体像と定理の一覧。`gear_mesh_2d_prototype.md` が目的・スコープ・
+実装ステータスと、当初の想定から変わった点。
