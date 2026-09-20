@@ -73,6 +73,13 @@ structure ProcessSpec where
   /-- 旧 JIS B 1703（1999 年廃止）の表からバックラッシュの範囲を引く。
   `1703` を指定したときだけ有効で、`j_min` / `j_max` を上書きする。 -/
   backlashTable : Nat := 0
+  /-- JIS の許容値の読み方。`0` = 保守側（歯形は `ffα + fHα`、ピッチは `F_p`）、
+  `1` = 校正側（歯形は `ffα` のみ、ピッチは単一ピッチ誤差 `f_p`）。
+
+  どちらを取るかで結論が一桁変わる。`1` は旧 JIS B 1703 のバックラッシュ表と
+  2 つの独立な検算（釣り合う等級、帯幅に収まるか）で支持される読み方。
+  既定は保守側のままにしてある。 -/
+  jisReading : Nat := 0
   /-- JIS B 1702-1 の精度等級（1〜11）。`0` なら未指定。
 
   指定すると `lProfile` と `fp` を規格の式から埋める（`GearCad/Jis.lean`）。
@@ -138,9 +145,14 @@ def withJis (v : VerifySpec) : VerifySpec :=
   else
     let t1 := jisTolerances v.process.jisGrade v.module (refDiameter v.module v.z1)
     let t2 := jisTolerances v.process.jisGrade v.module (refDiameter v.module v.z2)
-    { v with process := { v.process with
-        lProfile1 := jisProfileTolerance t1, lProfile2 := jisProfileTolerance t2,
-        fp1 := jisCumulativePitch t1, fp2 := jisCumulativePitch t2 } }
+    if v.process.jisReading == 1 then
+      { v with process := { v.process with
+          lProfile1 := jisProfileToleranceForm t1, lProfile2 := jisProfileToleranceForm t2,
+          fp1 := jisSinglePitch t1, fp2 := jisSinglePitch t2 } }
+    else
+      { v with process := { v.process with
+          lProfile1 := jisProfileTolerance t1, lProfile2 := jisProfileTolerance t2,
+          fp1 := jisCumulativePitch t1, fp2 := jisCumulativePitch t2 } }
 
 /-- `backlashTable = 1703` なら旧 JIS B 1703 の表から `j_min` / `j_max` を埋める。 -/
 def withBacklashTable (v : VerifySpec) : VerifySpec :=
@@ -586,6 +598,26 @@ def backlashLoBound (v : VerifySpec) : Float :=
 def backlashHiBound (v : VerifySpec) : Float :=
   v.centerRatioHi * v.thicknessBracketHi + v.centerDistanceTermHi
 
+/-- 下界を満たすのに要る歯厚減少の合計 `Δs₁ + Δs₂` の最小値。
+
+`ratio_lo (Δs − 予算) + 中心距離の項 ≥ j_min` を `Δs` について解いたもの。 -/
+def thinningRequired (v : VerifySpec) : Float :=
+  v.toothThicknessBudget +
+    (v.process.backlashMin - v.centerDistanceTermLo) / v.centerRatioLo
+
+/-- 上界を満たせる歯厚減少の合計の最大値（`j_max` 未指定なら上限なし）。 -/
+def thinningAllowed (v : VerifySpec) : Float :=
+  if v.process.backlashMax == 0.0 then 1.0e9
+  else (v.process.backlashMax - v.centerDistanceTermHi) / v.centerRatioHi -
+    v.toothThicknessBudget
+
+/-- **上下の条件を同時に満たす `Δs` が存在するか。**
+
+存在しなければ、歯厚減少をどう選んでも設計は成立しない。条件は実質
+`2 × 予算 ≤ j_max − j_min`（比と中心距離の項の差を除けば）。 -/
+def thinningFeasible (v : VerifySpec) : Bool :=
+  v.thinningRequired ≤ v.thinningAllowed
+
 /-- 円周方向の下側の条件（既定では `j ≥ 0`、噛み込まないこと）。 -/
 def backlashOk (v : VerifySpec) : Bool :=
   v.profileLeRadiusOk && 0.0 ≤ v.thicknessBracketLo &&
@@ -637,7 +669,10 @@ def toleranceLines (v : VerifySpec) : Array ToleranceLine :=
     (if p.backlashMax == 0.0 then #[] else
       #[{ label := "j（上界）", rel := "≤", limit := p.backlashMax
           value := v.backlashHiBound, ok := v.backlashMaxOk
-          note := "Δs + 予算 + 2Δa_max tanα" }])
+          note := "Δs + 予算 + 2Δa_max tanα" },
+        { label := "Δs の可能域", rel := "≤", limit := v.thinningAllowed
+          value := v.thinningRequired, ok := v.thinningFeasible
+          note := "下界に要る Δs ≤ 上界が許す Δs" }])
 
 /-- 標準中心距離 `a₀ = m(z₁+z₂)/2`。 -/
 def centerDist (v : VerifySpec) : Float := v.module * (v.z1 + v.z2).toFloat / 2.0

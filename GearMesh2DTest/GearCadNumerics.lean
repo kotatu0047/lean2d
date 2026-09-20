@@ -316,4 +316,37 @@ private def planShift : VerifyPlan :=
 #guard planShift.goals.all (·.ok)
 #guard planShift.goals.size == 16
 
+/-! ## 上下のバックラッシュが両立するか
+
+`j` に上下の限界があると `Δs` は両側から挟まれる。区間が空なら `Δs` を
+どう選んでも設計は成立しない。区間の幅は円周方向の予算の 2 倍で効くので、
+予算を決める「JIS の読み方」が可否をそのまま決める。
+
+旧 JIS B 1703 の帯（`m = 2`, `z = 20/40` で `0.110 〜 0.410` mm）に対し、
+8 級の保守側（`ffα + fHα`, `F_p`）は予算 `0.232` mm で入らない。
+校正側（`ffα`, `f_p`）は `0.107` mm で入る。 -/
+
+private def bl (grade reading : Nat) : VerifySpec :=
+  ({ module := 2.0, z1 := 20, z2 := 40, degrees := 20.0,
+     thinning1 := 0.115, thinning2 := 0.115,
+     process := { lRadial := 0.1, deltaAMin := -0.005, deltaAMax := 0.02,
+                  jisGrade := grade, jisReading := reading, backlashTable := 1703 } }
+    : VerifySpec).withJis.withBacklashTable
+
+-- 保守側は 8 級でも解が存在しない（不足はちょうど予算の差の 2 倍ぶん）
+#guard !(bl 8 0).thinningFeasible
+#guard near (bl 8 0).toothThicknessBudget 0.232191 1.0e-5
+-- 校正側なら入る。しかも指定した Δs = 0.115 + 0.115 が区間の中にある
+#guard (bl 8 1).thinningFeasible
+#guard near (bl 8 1).toothThicknessBudget 0.106593 1.0e-5
+#guard (bl 8 1).thinningRequired ≤ 0.230 && 0.230 ≤ (bl 8 1).thinningAllowed
+#guard (bl 8 1).backlashOk && (bl 8 1).backlashMaxOk
+-- 区間の幅は予算の 2 倍で効く: 予算を d/2 下げると不足 d がちょうど埋まる
+#guard near ((bl 8 1).thinningAllowed - (bl 8 1).thinningRequired -
+  ((bl 8 0).thinningAllowed - (bl 8 0).thinningRequired))
+  (2.0 * ((bl 8 0).toothThicknessBudget - (bl 8 1).toothThicknessBudget)) 1.0e-5
+-- 上界を課さなければ常に成立する（挟まれない）
+#guard ({ bl 8 0 with process := { (bl 8 0).process with backlashMax := 0.0 } }
+  : VerifySpec).thinningFeasible
+
 end GearCad

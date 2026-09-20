@@ -73,8 +73,21 @@ private def centerNote (v : VerifySpec) (p : PairSpec) : String :=
   else s!"（標準 {fmt6 p.standardCenterDistance}, α_w = \
 {fmt6 (p.workingPressureAngle * 180.0 / GearCad.pi)}°, Δy = {fmt6 p.addendumShorteningFactor}）"
 
+/-- 端末に出したときの桁数。全角（CJK・全角記号）は 2 桁として数える。
+
+`String.length` は符号点の数なので、`Δs の可能域` のような全角混じりの
+ラベルだと表の桁がずれる。 -/
+private def displayWidth (s : String) : Nat :=
+  s.foldl (init := 0) fun w c =>
+    let n := c.toNat
+    if (0x1100 ≤ n && n ≤ 0x115F) || (0x2E80 ≤ n && n ≤ 0xA4CF)
+      || (0xAC00 ≤ n && n ≤ 0xD7A3) || (0xF900 ≤ n && n ≤ 0xFAFF)
+      || (0xFE30 ≤ n && n ≤ 0xFE6F) || (0xFF00 ≤ n && n ≤ 0xFF60)
+      || (0xFFE0 ≤ n && n ≤ 0xFFE6) then w + 2 else w + 1
+
 private def pad (s : String) (n : Nat) : String :=
-  if s.length ≥ n then s ++ " " else s ++ "".pushn ' ' (n - s.length)
+  let w := displayWidth s
+  if w ≥ n then s ++ " " else s ++ "".pushn ' ' (n - w)
 
 private def padL (s : String) (n : Nat) : String :=
   if s.length ≥ n then s else "".pushn ' ' (n - s.length) ++ s
@@ -87,6 +100,20 @@ private def fmtMm (x : Float) : String :=
   let body := s!"{n / 10000}.{"".pushn '0' (4 - frac.length)}{frac}"
   if neg then "-" ++ body else body
 
+/-- `j` の上下界を同時に満たす `Δs` が無いときの診断。
+
+これは個々の項目の未達とは質が違う。どの `Δs` を選んでも成立しないので、
+歯厚をいじっても直らず、予算（歯形公差・ピッチ誤差）か `j` の帯のどちらかを
+動かすしかない。予算を `gap/2` 減らせば閉じる（`Δs` の可能域の幅は予算の 2 倍で効く）。 -/
+private def infeasibleNote (v : VerifySpec) : String :=
+  if !v.hasProcess || v.process.backlashMax == 0.0 || v.thinningFeasible then "" else
+  let gap := v.thinningRequired - v.thinningAllowed
+  let want := v.toothThicknessBudget - gap / 2.0
+  let band := v.process.backlashMax - v.process.backlashMin
+  s!"  ⚠ Δs をどう選んでも上下の j を両立できない（{fmtMm gap} mm 不足）\n" ++
+    s!"     円周方向の予算 {fmtMm v.toothThicknessBudget} mm を {fmtMm want} mm 以下に" ++
+    s!"（歯形公差か F_p を下げる）か、j の帯 {fmtMm band} mm を広げる\n"
+
 /-- 設計から決まる「工程への要求」の欄。
 
 `Δs` を決めると円周方向の予算が決まり、`L_profile` と `Δa_min` が
@@ -95,7 +122,7 @@ private def toleranceText (v : VerifySpec) : String :=
   let lines := v.toleranceLines.foldl (init := "") fun acc t =>
     let m := if !v.hasProcess then "·" else if t.ok then "✔" else "✘"
     let got := if !v.hasProcess then "" else s!"  （指定 {fmtMm t.value}）"
-    acc ++ s!"  {pad t.label 10}{t.rel} {padL (fmtMm t.limit) 9} mm  {m}{got}\n"
+    acc ++ s!"  {pad t.label 12}{t.rel} {padL (fmtMm t.limit) 9} mm  {m}{got}\n"
   let bl :=
     if v.process.backlashTable != 1703 then ""
     else s!"  旧 JIS B 1703（廃止）の表 → j = {fmtMm v.process.backlashMin} 〜 \
@@ -104,7 +131,8 @@ private def toleranceText (v : VerifySpec) : String :=
     if v.process.jisGrade == 0 then ""
     else s!"  JIS {v.process.jisGrade} 級 → L_profile {fmtMm v.process.lProfile1} / \
 {fmtMm v.process.lProfile2}, F_p {fmtMm v.process.fp1} / {fmtMm v.process.fp2} mm\n"
-  s!"工程への要求（Δs₁ = {fmtMm v.thinning1}, Δs₂ = {fmtMm v.thinning2} から）\n" ++ jis ++ bl ++ lines
+  s!"工程への要求（Δs₁ = {fmtMm v.thinning1}, Δs₂ = {fmtMm v.thinning2} から）\n"
+    ++ jis ++ bl ++ lines ++ infeasibleNote v
 
 private def mark (r : GoalResult) : String := r.mark
 
@@ -207,7 +235,15 @@ private def toleranceHtml (v : VerifySpec) : Html :=
       #[.text s!"工程への要求（Δs₁ = {fmtMm v.thinning1}, Δs₂ = {fmtMm v.thinning2} から）\
 {if v.process.jisGrade == 0 then "" else s!" — JIS {v.process.jisGrade} 級"}"],
     .element "table" #[("style", sty [("borderCollapse", "collapse")])]
-      #[.element "tbody" #[] rows]]
+      #[.element "tbody" #[] rows],
+    if v.hasProcess && v.process.backlashMax != 0.0 && !v.thinningFeasible then
+      .element "div" #[("style", sty [("padding", "2px 12px"),
+        ("color", "var(--vscode-editorError-foreground, #c62828)")])]
+        #[.text (s!"⚠ Δs をどう選んでも上下の j を両立できない（予算 " ++
+          s!"{fmtMm v.toothThicknessBudget} mm を " ++
+          s!"{fmtMm (v.toothThicknessBudget - (v.thinningRequired - v.thinningAllowed) / 2.0)}" ++
+          " mm 以下に）")]
+    else .text ""]
 
 /-- 検査結果を色付きの HTML にする（infoview 用）。 -/
 def reportHtml (v : VerifySpec) (extra : Array GoalResult) (rs : Array GoalResult) : Html :=
