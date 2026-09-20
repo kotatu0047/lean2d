@@ -819,7 +819,9 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `backlash_mem_of_budget` | 同上 | **両側 `j ∈ [j_min, j_max]`**（廃止された旧 JIS B 1703 の表と同じ形） |
 | `involutePoint_at_pressureAngle` | `Tolerance/WorkingBacklash.lean` | involute 上で圧力角 `θ` になる点は半径 `r_b/cos θ`・極角 `inv θ` |
 | `workingBacklash_eq` | 同上 | **中心距離 `a` でのバックラッシュを作用ピッチ円の幾何から導出**（`2Δa tanα` の厳密形） |
-| `le_workingBacklash` | 同上 | `inv α_w` を数値で挟めば下界が出る（線形近似を使わない） |
+| `le_workingBacklash` / `workingBacklash_le` | 同上 | `inv α_w` を数値で挟めば上下界が出る（線形近似を使わない） |
+| `involuteFunction_le_of_cos_le` | 同上 | `cos α_w` の界から `inv α_w` の界へ（`cos` の減少性と `inv` の単調性） |
+| `le_workingBacklash_of_actual_flanks` | 同上 | **現物の歯形から厳密なバックラッシュの上下界まで** |
 | `backlash_nonneg_of_profile_and_pitch_error` | 同上 | 同、予算を `π(L₁+L₂) + F_p₁ + F_p₂` に分けた版 |
 | `backlash_nonneg_of_profile_and_pitch_error_tight` | 同上 | 同、`L ≤ r_p` を使って係数を `2π/3` に締めた版（実務で使う形） |
 | `profileToleranceBudget` | 同上 | **円周方向の `L_max`**。`(Δs₁+Δs₂+2Δa tanα−F_p₁−F_p₂)/π` |

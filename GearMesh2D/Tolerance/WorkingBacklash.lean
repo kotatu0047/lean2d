@@ -1,4 +1,4 @@
-import GearMesh2D.Tolerance.BacklashGuarantee
+import GearMesh2D.Tolerance.ActualFlank
 
 /-!
 # 中心距離を変えたときのバックラッシュ（厳密）
@@ -32,6 +32,22 @@ import GearMesh2D.Tolerance.BacklashGuarantee
 6 桁で上下から挟む仕組みを持っている（`angleBlock`）。
 
 したがって **円周方向で残る仮定は累積ピッチ誤差 `F_p` だけ** になる。
+
+## 一次近似との違い（向きに注意）
+
+数値で見ると `2 Δa tan α ≤ 2 a (inv α_w − inv α)` が両側で成り立ち、一次近似は
+厳密値を**下から**押さえる（`m = 2`, `α = 20°`, `Δa = ±0.05` で相対 0.4%）。
+下界（噛み込まない側）では安全側、**上界（ガタの側）では楽観的**。
+
+## 厳密形は中心距離の両側の界を要求する
+
+一次近似 `2 Δa tan α` は `Δa` だけの式なので、下界を出すのに `a ≥ a₀ + Δa_min`
+だけあれば足りた。厳密形 `2 a (inv α_w − inv α)` は `a` と `α_w` の積で、
+`Δa < 0` のときこの項は負なので、**下界を出すのに `a` の上界が要る**。
+
+つまり厳密形に移ると「中心距離は `[a₀ + Δa_min, a₀ + Δa_max]` にある」という
+両側の情報が必須になる。`ProcessSpec` は既に `Δa_min` と `Δa_max` の両方を
+持っているので入力は足りているが、生成する定理の仮定はひとつ増える。
 -/
 
 namespace GearMesh2D
@@ -191,6 +207,76 @@ theorem le_workingBacklash (g₁ g₂ : GearProfile) (a αw s₁ s₂ B₁ B₂ 
   unfold workingBacklash
   linarith
 
+/-- **`inv α_w` を上から挟めばバックラッシュの上界が出る。** -/
+theorem workingBacklash_le (g₁ g₂ : GearProfile) (a αw s₁ s₂ B₁ B₂ J : ℝ)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (h₁ : |s₁ - pitchToothThickness g₁| ≤ B₁)
+    (h₂ : |s₂ - pitchToothThickness g₂| ≤ B₂)
+    (hJ : involuteFunction αw - involuteFunction g₁.pressureAngle ≤ J)
+    (ha : 0 ≤ a) (hratio : 0 ≤ a / standardCenterDistance g₁ g₂) :
+    workingBacklash g₁ g₂ a αw s₁ s₂ ≤
+      a / standardCenterDistance g₁ g₂ *
+        (g₁.toothThinning + g₂.toothThinning + (B₁ + B₂)) + 2 * a * J := by
+  have hs₁ : pitchToothThickness g₁ = Real.pi * g₁.module / 2 - g₁.toothThinning := by
+    unfold pitchToothThickness; rw [hx₁]; ring
+  have hs₂ : pitchToothThickness g₂ = Real.pi * g₁.module / 2 - g₂.toothThinning := by
+    unfold pitchToothThickness; rw [hx₂, ← hm]; ring
+  have hb₁ := (abs_le.mp h₁).1
+  have hb₂ := (abs_le.mp h₂).1
+  rw [hs₁] at hb₁
+  rw [hs₂] at hb₂
+  have hcb : circumferentialBacklash g₁ s₁ s₂ ≤
+      g₁.toothThinning + g₂.toothThinning + (B₁ + B₂) := by
+    unfold circumferentialBacklash circularPitch
+    linarith
+  have h1 : a / standardCenterDistance g₁ g₂ * circumferentialBacklash g₁ s₁ s₂ ≤
+      a / standardCenterDistance g₁ g₂ *
+        (g₁.toothThinning + g₂.toothThinning + (B₁ + B₂)) :=
+    mul_le_mul_of_nonneg_left hcb hratio
+  have h2 : 2 * a * (involuteFunction αw - involuteFunction g₁.pressureAngle) ≤
+      2 * a * J := by nlinarith [hJ, ha]
+  unfold workingBacklash
+  linarith
+
+/-! ## 数値の橋渡し
+
+`α_w` 自体は閉じた式では書けないが、`cos α_w = a₀ cos α / a` の値を数値で挟めば
+`α_w` が挟まり、`inv` の単調性で `inv α_w` も挟まる。 -/
+
+/-- `cos` は `[0, π]` で減少するので、`cos α_w ≤ cos γ` なら `γ ≤ α_w`。
+そこに `inv` の単調性を重ねて `inv γ ≤ inv α_w` を得る。 -/
+theorem involuteFunction_le_of_cos_le {γ αw : ℝ}
+    (hγ0 : 0 ≤ γ) (hγ1 : γ < Real.pi / 2)
+    (hw0 : 0 ≤ αw) (hw1 : αw < Real.pi / 2)
+    (hcos : Real.cos αw ≤ Real.cos γ) :
+    involuteFunction γ ≤ involuteFunction αw := by
+  have hpi := Real.pi_pos
+  have hle : γ ≤ αw := by
+    by_contra hgt
+    rw [not_le] at hgt
+    have := Real.cos_lt_cos_of_nonneg_of_le_pi hw0 (by linarith) hgt
+    linarith
+  rcases hle.eq_or_lt with h | h
+  · rw [h]
+  · exact (strictMonoOn_involuteFunction ⟨hγ0, hγ1⟩ ⟨hw0, hw1⟩ h).le
+
+/-- 逆向き。`cos β ≤ cos α_w` なら `α_w ≤ β` で、`inv α_w ≤ inv β`。 -/
+theorem involuteFunction_le_of_le_cos {β αw : ℝ}
+    (hβ0 : 0 ≤ β) (hβ1 : β < Real.pi / 2)
+    (hw0 : 0 ≤ αw) (hw1 : αw < Real.pi / 2)
+    (hcos : Real.cos β ≤ Real.cos αw) :
+    involuteFunction αw ≤ involuteFunction β := by
+  have hpi := Real.pi_pos
+  have hle : αw ≤ β := by
+    by_contra hgt
+    rw [not_le] at hgt
+    have := Real.cos_lt_cos_of_nonneg_of_le_pi hβ0 (by linarith) hgt
+    linarith
+  rcases hle.eq_or_lt with h | h
+  · rw [h]
+  · exact (strictMonoOn_involuteFunction ⟨hw0, hw1⟩ ⟨hβ0, hβ1⟩ h).le
+
 /-- 予算条件を満たせばバックラッシュは `j_min` 以上。 -/
 theorem le_workingBacklash_of_budget (g₁ g₂ : GearProfile)
     (a αw s₁ s₂ B₁ B₂ I R jmin : ℝ)
@@ -210,5 +296,72 @@ theorem le_workingBacklash_of_budget (g₁ g₂ : GearProfile)
         (g₁.toothThinning + g₂.toothThinning - (B₁ + B₂)) :=
     mul_le_mul_of_nonneg_right hR hpos
   linarith
+
+/-! ## 現物の歯形から厳密なバックラッシュまで
+
+`Tolerance/ActualFlank.lean` の `PitchCrossingData`（現物のフランクとその
+ピッチ円交点）を、線形近似を使わない `workingBacklash` に繋ぐ。 -/
+
+/-- **現物の歯形と `inv α_w` の下界から、バックラッシュの下界。** -/
+theorem le_workingBacklash_of_actual_flanks
+    (g₁ g₂ : GearProfile) {L₁ L₂ : ℝ} (a αw s₁ s₂ Fp₁ Fp₂ I : ℝ)
+    (d₁ : PitchCrossingData g₁ L₁) (d₂ : PitchCrossingData g₂ L₂)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (hp₁ : |s₁ - d₁.thickness| ≤ Fp₁) (hp₂ : |s₂ - d₂.thickness| ≤ Fp₂)
+    (hr₁ : 0 ≤ pitchRadius g₁) (hr₂ : 0 ≤ pitchRadius g₂)
+    (hI : I ≤ involuteFunction αw - involuteFunction g₁.pressureAngle)
+    (ha : 0 ≤ a) (hratio : 0 ≤ a / standardCenterDistance g₁ g₂) :
+    a / standardCenterDistance g₁ g₂ *
+        (g₁.toothThinning + g₂.toothThinning -
+          (2 * (L₁ / Real.cos g₁.pressureAngle) + Fp₁ +
+            (2 * (L₂ / Real.cos g₂.pressureAngle) + Fp₂))) + 2 * a * I ≤
+      workingBacklash g₁ g₂ a αw s₁ s₂ := by
+  refine le_workingBacklash g₁ g₂ a αw s₁ s₂ _ _ I hm hx₁ hx₂ ?_ ?_ hI ha hratio
+  · calc |s₁ - pitchToothThickness g₁|
+        ≤ |s₁ - d₁.thickness| + |d₁.thickness - pitchToothThickness g₁| := by
+          have := abs_add_le (s₁ - d₁.thickness) (d₁.thickness - pitchToothThickness g₁)
+          simpa using this
+      _ ≤ Fp₁ + 2 * (L₁ / Real.cos g₁.pressureAngle) :=
+          add_le_add hp₁ (d₁.abs_thickness_sub_le hr₁)
+      _ = 2 * (L₁ / Real.cos g₁.pressureAngle) + Fp₁ := by ring
+  · calc |s₂ - pitchToothThickness g₂|
+        ≤ |s₂ - d₂.thickness| + |d₂.thickness - pitchToothThickness g₂| := by
+          have := abs_add_le (s₂ - d₂.thickness) (d₂.thickness - pitchToothThickness g₂)
+          simpa using this
+      _ ≤ Fp₂ + 2 * (L₂ / Real.cos g₂.pressureAngle) :=
+          add_le_add hp₂ (d₂.abs_thickness_sub_le hr₂)
+      _ = 2 * (L₂ / Real.cos g₂.pressureAngle) + Fp₂ := by ring
+
+/-- **同じ材料での上界。** -/
+theorem workingBacklash_le_of_actual_flanks
+    (g₁ g₂ : GearProfile) {L₁ L₂ : ℝ} (a αw s₁ s₂ Fp₁ Fp₂ J : ℝ)
+    (d₁ : PitchCrossingData g₁ L₁) (d₂ : PitchCrossingData g₂ L₂)
+    (hm : g₁.module = g₂.module)
+    (hx₁ : g₁.profileShift = 0) (hx₂ : g₂.profileShift = 0)
+    (hp₁ : |s₁ - d₁.thickness| ≤ Fp₁) (hp₂ : |s₂ - d₂.thickness| ≤ Fp₂)
+    (hr₁ : 0 ≤ pitchRadius g₁) (hr₂ : 0 ≤ pitchRadius g₂)
+    (hJ : involuteFunction αw - involuteFunction g₁.pressureAngle ≤ J)
+    (ha : 0 ≤ a) (hratio : 0 ≤ a / standardCenterDistance g₁ g₂) :
+    workingBacklash g₁ g₂ a αw s₁ s₂ ≤
+      a / standardCenterDistance g₁ g₂ *
+        (g₁.toothThinning + g₂.toothThinning +
+          (2 * (L₁ / Real.cos g₁.pressureAngle) + Fp₁ +
+            (2 * (L₂ / Real.cos g₂.pressureAngle) + Fp₂))) + 2 * a * J := by
+  refine workingBacklash_le g₁ g₂ a αw s₁ s₂ _ _ J hm hx₁ hx₂ ?_ ?_ hJ ha hratio
+  · calc |s₁ - pitchToothThickness g₁|
+        ≤ |s₁ - d₁.thickness| + |d₁.thickness - pitchToothThickness g₁| := by
+          have := abs_add_le (s₁ - d₁.thickness) (d₁.thickness - pitchToothThickness g₁)
+          simpa using this
+      _ ≤ Fp₁ + 2 * (L₁ / Real.cos g₁.pressureAngle) :=
+          add_le_add hp₁ (d₁.abs_thickness_sub_le hr₁)
+      _ = 2 * (L₁ / Real.cos g₁.pressureAngle) + Fp₁ := by ring
+  · calc |s₂ - pitchToothThickness g₂|
+        ≤ |s₂ - d₂.thickness| + |d₂.thickness - pitchToothThickness g₂| := by
+          have := abs_add_le (s₂ - d₂.thickness) (d₂.thickness - pitchToothThickness g₂)
+          simpa using this
+      _ ≤ Fp₂ + 2 * (L₂ / Real.cos g₂.pressureAngle) :=
+          add_le_add hp₂ (d₂.abs_thickness_sub_le hr₂)
+      _ = 2 * (L₂ / Real.cos g₂.pressureAngle) + Fp₂ := by ring
 
 end GearMesh2D
