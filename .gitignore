@@ -1,1 +1,5 @@
 /.lake
+
+# Cloude Code ToolBox がスキャンのたびに上書きする生成物。
+# 中身はタイムスタンプしか変わらないので追跡しない（各自の環境で再生成される）。
+/.claude/cloude-code-toolbox-mcp-skills-awareness.md
