@@ -745,8 +745,7 @@ open GearMesh2D GearMesh2D.GearProfile in
 theorem verified_tipNotPointed₁ : ToothTipNotPointed G₁ := by
   refine toothTipNotPointed_of_bounds_shift' G₁ (T := 0.660856) (B := 0.104361) (Q := 3.141592)
     (by norm_num) (by norm_num) ?_ ?_ (by linarith [Real.pi_gt_d6]) (by norm_num)
-  · refine involuteTMax_le_of_sq_le G₁ (by norm_num) ?_ ?_
-    · rw [hRb₁]; nlinarith [hα_cos_lo]
+  · refine involuteTMax_le_of_sq_le G₁ (by norm_num) ?_
     · have hsq : addendumRadius G₁ ^ 2 ≤ (22.526990 : ℝ) ^ 2 := by
         nlinarith [hRa₁_hi, hRa₁_lo]
       rw [hRb₁]
@@ -763,8 +762,7 @@ open GearMesh2D GearMesh2D.GearProfile in
 theorem verified_tipNotPointed₂ : ToothTipNotPointed G₂ := by
   refine toothTipNotPointed_of_bounds_shift' G₂ (T := 0.529230) (B := 0.059631) (Q := 3.141592)
     (by norm_num) (by norm_num) ?_ ?_ (by linarith [Real.pi_gt_d6]) (by norm_num)
-  · refine involuteTMax_le_of_sq_le G₂ (by norm_num) ?_ ?_
-    · rw [hRb₂]; nlinarith [hα_cos_lo]
+  · refine involuteTMax_le_of_sq_le G₂ (by norm_num) ?_
     · have hsq : addendumRadius G₂ ^ 2 ≤ (42.526990 : ℝ) ^ 2 := by
         nlinarith [hRa₂_hi, hRa₂_lo]
       rw [hRb₂]

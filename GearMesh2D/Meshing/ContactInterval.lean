@@ -98,9 +98,10 @@ theorem dist_lineOfActionPoint_center₂ (r₁ r₂ a αw s : ℝ)
 `Meshing/ContactRatio.lean` の `approachLength` が「歯先円と作用線の交点までの
 距離」であることの証明。 -/
 theorem dist_lineOfActionPoint_eq_addendumRadius_iff (g : GearProfile) (αw s : ℝ)
-    (hb : 0 < baseRadius g) (hab : baseRadius g ≤ addendumRadius g) (hs : 0 ≤ s) :
+    (hab : baseRadius g ≤ addendumRadius g) (hs : 0 ≤ s) :
     dist2D (lineOfActionPoint (baseRadius g) αw s) origin = addendumRadius g ↔
       s = approachLength g := by
+  have hb := baseRadius_pos g
   have hra : 0 ≤ addendumRadius g := le_trans hb.le hab
   have hdiff : 0 ≤ addendumRadius g ^ 2 - baseRadius g ^ 2 := by nlinarith
   rw [dist_lineOfActionPoint_origin, show addendumRadius g = Real.sqrt (addendumRadius g ^ 2) from
@@ -116,10 +117,10 @@ theorem dist_lineOfActionPoint_eq_addendumRadius_iff (g : GearProfile) (αw s : 
 
 /-- 歯先円と作用線の交点は `s = approachLength g` の位置にある。 -/
 theorem dist_lineOfActionPoint_approachLength (g : GearProfile) (αw : ℝ)
-    (hb : 0 < baseRadius g) (hab : baseRadius g ≤ addendumRadius g) :
+    (hab : baseRadius g ≤ addendumRadius g) :
     dist2D (lineOfActionPoint (baseRadius g) αw (approachLength g)) origin =
       addendumRadius g :=
-  (dist_lineOfActionPoint_eq_addendumRadius_iff g αw _ hb hab (approachLength_nonneg g)).mpr rfl
+  (dist_lineOfActionPoint_eq_addendumRadius_iff g αw _ hab (approachLength_nonneg g)).mpr rfl
 
 /-- 区間の下端 `s = 0` は基円との接点。 -/
 theorem dist_lineOfActionPoint_zero (r₁ αw : ℝ) (hr : 0 ≤ r₁) :
@@ -131,10 +132,11 @@ theorem dist_lineOfActionPoint_zero (r₁ αw : ℝ) (hr : 0 ≤ r₁) :
 
 `flankRange₁` の定義（`[0, √(r_a²-r_b²)]`）が幾何的に何を意味するかの特定。 -/
 theorem flankRange₁_eq_setOf (g : GearProfile) (αw : ℝ)
-    (hb : 0 < baseRadius g) (hab : baseRadius g ≤ addendumRadius g) :
+    (hab : baseRadius g ≤ addendumRadius g) :
     flankRange₁ g =
       {s : ℝ | 0 ≤ s ∧ dist2D (lineOfActionPoint (baseRadius g) αw s) origin ≤
         addendumRadius g} := by
+  have hb := baseRadius_pos g
   have hra : 0 ≤ addendumRadius g := le_trans hb.le hab
   have hdiff : 0 ≤ addendumRadius g ^ 2 - baseRadius g ^ 2 := by nlinarith
   ext s
@@ -154,11 +156,12 @@ theorem flankRange₁_eq_setOf (g : GearProfile) (αw : ℝ)
 
 /-- **歯車 2 のフランクが覆う区間も、作用線のうち相手の歯先円の内側にある部分。** -/
 theorem flankRange₂_eq_setOf (g₂ : GearProfile) (r₁ a αw : ℝ)
-    (hb : 0 < baseRadius g₂) (hab : baseRadius g₂ ≤ addendumRadius g₂)
+    (hab : baseRadius g₂ ≤ addendumRadius g₂)
     (hcos : a * Real.cos αw = r₁ + baseRadius g₂) :
     flankRange₂ g₂ a αw =
       {s : ℝ | s ≤ a * Real.sin αw ∧
         dist2D (lineOfActionPoint r₁ αw s) (mkPoint a 0) ≤ addendumRadius g₂} := by
+  have hb := baseRadius_pos g₂
   have hra : 0 ≤ addendumRadius g₂ := le_trans hb.le hab
   have hdiff : 0 ≤ addendumRadius g₂ ^ 2 - baseRadius g₂ ^ 2 := by nlinarith
   ext s
@@ -186,15 +189,15 @@ theorem flankRange₂_eq_setOf (g₂ : GearProfile) (r₁ a αw : ℝ)
 `lengthOfAction_eq_contactInterval_length` と合わせて、かみあい長さが
 「作用線が両歯先円で切り取られる線分の長さ」であることが確定する。 -/
 theorem flankRange_inter_eq_setOf (g₁ g₂ : GearProfile) (a αw : ℝ)
-    (hb₁ : 0 < baseRadius g₁) (hab₁ : baseRadius g₁ ≤ addendumRadius g₁)
-    (hb₂ : 0 < baseRadius g₂) (hab₂ : baseRadius g₂ ≤ addendumRadius g₂)
+    (hab₁ : baseRadius g₁ ≤ addendumRadius g₁)
+    (hab₂ : baseRadius g₂ ≤ addendumRadius g₂)
     (hcos : a * Real.cos αw = baseRadius g₁ + baseRadius g₂) :
     flankRange₁ g₁ ∩ flankRange₂ g₂ a αw =
       {s : ℝ | 0 ≤ s ∧ s ≤ a * Real.sin αw ∧
         dist2D (lineOfActionPoint (baseRadius g₁) αw s) origin ≤ addendumRadius g₁ ∧
         dist2D (lineOfActionPoint (baseRadius g₁) αw s) (mkPoint a 0) ≤ addendumRadius g₂} := by
-  rw [flankRange₁_eq_setOf g₁ αw hb₁ hab₁,
-    flankRange₂_eq_setOf g₂ (baseRadius g₁) a αw hb₂ hab₂ hcos]
+  rw [flankRange₁_eq_setOf g₁ αw hab₁,
+    flankRange₂_eq_setOf g₂ (baseRadius g₁) a αw hab₂ hcos]
   ext s
   simp only [Set.mem_inter_iff, Set.mem_ofPred_eq]
   tauto
@@ -202,17 +205,19 @@ theorem flankRange_inter_eq_setOf (g₁ g₂ : GearProfile) (a αw : ℝ)
 /-! ## 接触パラメータと区間の端 -/
 
 /-- 接触位置が区間の上端に達するのは、フランクのパラメータが上限 `t_max` のとき。 -/
-theorem contactPos_eq_approachLength_iff (g : GearProfile) (αw θ : ℝ) (hb : 0 < baseRadius g) :
+theorem contactPos_eq_approachLength_iff (g : GearProfile) (αw θ : ℝ) :
     contactPos (baseRadius g) αw θ = approachLength g ↔ contactParam αw θ = involuteTMax g := by
-  rw [contactPos_eq_mul, approachLength_eq_baseRadius_mul_involuteTMax g hb]
+  have hb := baseRadius_pos g
+  rw [contactPos_eq_mul, approachLength_eq_baseRadius_mul_involuteTMax g]
   exact ⟨fun h => mul_left_cancel₀ hb.ne' h, fun h => by rw [h]⟩
 
 /-- 歯車 2 側も同様に、区間の下端はパラメータの上限に対応する。 -/
 theorem contactPos₂_eq_sub_approachLength_iff (g : GearProfile) (a αw θ₂ : ℝ)
-    (hb : 0 < baseRadius g) :
+    :
     contactPos₂ (baseRadius g) a αw θ₂ = a * Real.sin αw - approachLength g ↔
       contactParam₂ αw θ₂ = involuteTMax g := by
-  rw [contactPos₂_eq_sub, approachLength_eq_baseRadius_mul_involuteTMax g hb]
+  have hb := baseRadius_pos g
+  rw [contactPos₂_eq_sub, approachLength_eq_baseRadius_mul_involuteTMax g]
   constructor
   · intro h
     exact mul_left_cancel₀ hb.ne' (by linarith)
@@ -221,15 +226,16 @@ theorem contactPos₂_eq_sub_approachLength_iff (g : GearProfile) (a αw θ₂ :
 
 /-- **接触点が歯先円上にあること ⟺ 接触位置が区間の端にあること。** -/
 theorem dist_contactPoint_eq_addendumRadius_iff (g : GearProfile) (αw θ : ℝ)
-    (hb : 0 < baseRadius g) (hab : baseRadius g ≤ addendumRadius g)
+    (hab : baseRadius g ≤ addendumRadius g)
     (ht : 0 ≤ contactParam αw θ) :
     dist2D (contactPoint (baseRadius g) αw θ) origin = addendumRadius g ↔
       contactParam αw θ = involuteTMax g := by
+  have hb := baseRadius_pos g
   have hs : 0 ≤ contactPos (baseRadius g) αw θ := by
     rw [contactPos_eq_mul]; positivity
   rw [contactPoint_eq_lineOfActionPoint,
-    dist_lineOfActionPoint_eq_addendumRadius_iff g αw _ hb hab hs,
-    contactPos_eq_approachLength_iff g αw θ hb]
+    dist_lineOfActionPoint_eq_addendumRadius_iff g αw _ hab hs,
+    contactPos_eq_approachLength_iff g αw θ]
 
 /-! ## 閉曲線歯廓のパラメータとの対応
 
@@ -289,26 +295,28 @@ theorem contactPoint_eq_rotate_rightFlank (g : GearProfile) (αw θ : ℝ)
 残っていた「接触区間の端が歯先円と作用線の交点であることを閉曲線歯廓の
 パラメータで特定する」課題への解答。 -/
 theorem contactPoint_tip (g : GearProfile) (αw θ : ℝ)
-    (hb : 0 < baseRadius g) (hab : baseRadius g ≤ addendumRadius g)
+    (hab : baseRadius g ≤ addendumRadius g)
     (htm : 0 < involuteTMax g) (htip : contactParam αw θ = involuteTMax g) :
     contactPoint (baseRadius g) αw θ =
         rotatePoint (θ - toothHalfAngle g) (g.rightFlankγ 1) ∧
       contactPos (baseRadius g) αw θ = approachLength g ∧
       dist2D (contactPoint (baseRadius g) αw θ) origin = addendumRadius g := by
+  have hb := baseRadius_pos g
   refine ⟨?_, ?_, ?_⟩
   · rw [contactPoint_eq_rotate_rightFlank g αw θ htm (by rw [htip]; exact htm), htip,
       rightFlankParam_involuteTMax g htm]
-  · exact (contactPos_eq_approachLength_iff g αw θ hb).mpr htip
-  · exact (dist_contactPoint_eq_addendumRadius_iff g αw θ hb hab (by rw [htip]; exact htm.le)).mpr
+  · exact (contactPos_eq_approachLength_iff g αw θ).mpr htip
+  · exact (dist_contactPoint_eq_addendumRadius_iff g αw θ hab (by rw [htip]; exact htm.le)).mpr
       htip
 
 /-- **かみあい区間の下端（歯車 1 側）は歯廓の基円端（`u = 1/5`）で、基円との接点。** -/
-theorem contactPoint_base (g : GearProfile) (αw θ : ℝ) (hb : 0 < baseRadius g)
+theorem contactPoint_base (g : GearProfile) (αw θ : ℝ)
     (hbase : contactParam αw θ = 0) :
     contactPoint (baseRadius g) αw θ =
         rotatePoint (θ - toothHalfAngle g) (g.rightFlankγ (1 / 5)) ∧
       contactPos (baseRadius g) αw θ = 0 ∧
       dist2D (contactPoint (baseRadius g) αw θ) origin = baseRadius g := by
+  have hb := baseRadius_pos g
   have hmirror : mirrorInvolutePoint (baseRadius g) 0 = involutePoint (baseRadius g) 0 := by
     unfold mirrorInvolutePoint
     ext i

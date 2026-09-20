@@ -113,14 +113,15 @@ theorem leftFlankFilletγ_form (g : GearProfile) (h : ℝ) :
   norm_num
 
 /-- 左フランクの歯底端（`u = 1`）は歯底円上、極角 `-(π/(2z) + φ_min)`。 -/
-theorem leftFlankFilletγ_one (g : GearProfile) (h : ℝ) (hb : 0 < baseRadius g) :
+theorem leftFlankFilletγ_one (g : GearProfile) (h : ℝ) :
     leftFlankFilletγ g h 1 =
       circularArcPoint (pitchRadius g - h) (-filletRootAngle g h) := by
+  have hb := baseRadius_pos g
   have hnot : ¬(1 : ℝ) ≤ 4 / 5 := by norm_num
   unfold leftFlankFilletγ
   rw [ite_eq_right hnot]
   norm_num
-  rw [filletTrochoid_min g h hb, rotatePoint_circularArc]
+  rw [filletTrochoid_min g h, rotatePoint_circularArc]
   congr 1
   unfold filletRootAngle
   ring
@@ -137,11 +138,12 @@ theorem rightFlankFilletγ_one (g : GearProfile) (h : ℝ) :
   norm_num
 
 /-- 右フランクの歯底端（`u = 0`）。 -/
-theorem rightFlankFilletγ_zero (g : GearProfile) (h : ℝ) (hb : 0 < baseRadius g) :
+theorem rightFlankFilletγ_zero (g : GearProfile) (h : ℝ) :
     rightFlankFilletγ g h 0 =
       circularArcPoint (pitchRadius g - h) (filletRootAngle g h) := by
+  have hb := baseRadius_pos g
   unfold rightFlankFilletγ
-  rw [show (1 : ℝ) - 0 = 1 by norm_num, leftFlankFilletγ_one g h hb,
+  rw [show (1 : ℝ) - 0 = 1 by norm_num, leftFlankFilletγ_one g h,
     mirrorPoint_circularArcPoint, neg_neg]
 
 theorem rootGapArcFilletγ_zero (g : GearProfile) (h : ℝ) :
@@ -159,10 +161,11 @@ theorem rootGapArcFilletγ_one (g : GearProfile) (h : ℝ) :
 
 /-! ## 閉性と C⁰ 連続 -/
 
-theorem closedToothFillet_start (g : GearProfile) (h : ℝ) (hb : 0 < baseRadius g) :
+theorem closedToothFillet_start (g : GearProfile) (h : ℝ) :
     (closedToothFilletCurve g h).γ 0 =
       circularArcPoint (pitchRadius g - h) (filletRootAngle g h) := by
-  simp [closedToothFilletCurve, piecewiseCurve4, rightFlankFilletγ_zero g h hb]
+  have hb := baseRadius_pos g
+  simp [closedToothFilletCurve, piecewiseCurve4, rightFlankFilletγ_zero g h]
 
 theorem closedToothFillet_end (g : GearProfile) (h : ℝ) :
     (closedToothFilletCurve g h).γ 4 =
@@ -172,9 +175,10 @@ theorem closedToothFillet_end (g : GearProfile) (h : ℝ) :
   exact rootGapArcFilletγ_one g h
 
 /-- **歯元トロコイド付きの歯廓も閉曲線。** -/
-theorem closedToothFillet_is_closed (g : GearProfile) (h : ℝ) (hb : 0 < baseRadius g) :
+theorem closedToothFillet_is_closed (g : GearProfile) (h : ℝ) :
     (closedToothFilletCurve g h).γ 4 = (closedToothFilletCurve g h).γ 0 := by
-  rw [closedToothFillet_end, closedToothFillet_start g h hb]
+  have hb := baseRadius_pos g
+  rw [closedToothFillet_end, closedToothFillet_start g h]
 
 /-- 区間 0/1 接続点（右フランクの歯先 → 歯頂アーク）。 -/
 theorem closedToothFillet_join_at_one (g : GearProfile) (h : ℝ)
@@ -191,14 +195,16 @@ theorem closedToothFillet_join_at_two (g : GearProfile) (h : ℝ)
   exact addendum_left_flank_join g hyp
 
 /-- **区間 2/3 接続点（左フランクの歯底端 → 歯底溝アーク）。** -/
-theorem closedToothFillet_join_at_three (g : GearProfile) (h : ℝ) (hb : 0 < baseRadius g) :
+theorem closedToothFillet_join_at_three (g : GearProfile) (h : ℝ) :
     leftFlankFilletγ g h 1 = rootGapArcFilletγ g h 0 := by
-  rw [leftFlankFilletγ_one g h hb, rootGapArcFilletγ_zero]
+  have hb := baseRadius_pos g
+  rw [leftFlankFilletγ_one g h, rootGapArcFilletγ_zero]
 
 /-- 歯底溝アークの終点は右フランクの始点（閉曲線の端点一致）。 -/
-theorem closedToothFillet_root_join (g : GearProfile) (h : ℝ) (hb : 0 < baseRadius g) :
+theorem closedToothFillet_root_join (g : GearProfile) (h : ℝ) :
     rootGapArcFilletγ g h 1 = rightFlankFilletγ g h 0 := by
-  rw [rootGapArcFilletγ_one, rightFlankFilletγ_zero g h hb]
+  have hb := baseRadius_pos g
+  rw [rootGapArcFilletγ_one, rightFlankFilletγ_zero g h]
 
 /-! ## 半径範囲 -/
 
@@ -222,10 +228,10 @@ theorem filletγ_norm_le (g : GearProfile) (h : ℝ) (hyp : FilletHypotheses g h
     {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
     ‖filletγ g h u‖ ≤ addendumRadius g := by
   have hb := hyp.base.base_pos
-  have hmono := dist_filletγ_le g h u hb hyp.h_nonneg hu0 hu1
+  have hmono := dist_filletγ_le g h u hyp.h_nonneg hu0 hu1
   rw [dist2D_origin, dist2D_origin] at hmono
   refine le_trans hmono ?_
-  rw [filletγ_one, filletTrochoid_cornerContact_eq_involute g h hb, norm_rotatePoint]
+  rw [filletγ_one, filletTrochoid_cornerContact_eq_involute g h, norm_rotatePoint]
   exact involute_norm_le_addendum g hyp.base hyp.form_nonneg hyp.form_le_tip
 
 /-- 歯元弧上の点は歯底円の外側。 -/
@@ -311,10 +317,11 @@ theorem closedToothFillet_norm_ge (g : GearProfile) (h : ℝ) (hyp : FilletHypot
   · rw [rootGapArcFillet_norm g h hyp]
 
 /-- **フォーム点でのつなぎ目**: 歯元トロコイドの端が involute 歯面の端に一致する。 -/
-theorem fillet_form_join (g : GearProfile) (h : ℝ) (hb : 0 < baseRadius g) :
+theorem fillet_form_join (g : GearProfile) (h : ℝ) :
     rotatePoint (-(pitchHalfAngle g)) (filletγ g h 1) =
       rotatePoint (-toothHalfAngle g) (involutePoint (baseRadius g) (formParam g h)) := by
-  rw [filletγ_one, filletTrochoid_cornerContact_eq_involute g h hb, rotatePoint_rotatePoint]
+  have hb := baseRadius_pos g
+  rw [filletγ_one, filletTrochoid_cornerContact_eq_involute g h, rotatePoint_rotatePoint]
   congr 1
   unfold toothHalfAngle pitchHalfAngle
   ring

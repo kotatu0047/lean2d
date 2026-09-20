@@ -328,36 +328,39 @@ noncomputable def tipHalfAngle (g : GearProfile) : ℝ :=
   toothHalfAngle g - involuteAngleShift (involuteTMax g)
 
 /-- 基円半径と歯先円半径の関係（`t = t_max` の involute 点は歯先円上）。 -/
-theorem baseRadius_mul_sqrt_tMax (g : GearProfile) (hb : 0 < baseRadius g)
+theorem baseRadius_mul_sqrt_tMax (g : GearProfile)
     (hlt : baseRadius g < addendumRadius g) :
     baseRadius g * Real.sqrt (1 + involuteTMax g ^ 2) = addendumRadius g := by
+  have hb := baseRadius_pos g
   rw [← involutePoint_dist_origin (baseRadius g) (involuteTMax g) hb]
   exact involutePoint_tMax_dist g hb hlt
 
 /-- **歯廓の歯先（右フランクの端 `u = 1`）は極角 `ψ_a` にある。** -/
-theorem rightFlank_tipPoint (g : GearProfile) (hb : 0 < baseRadius g)
+theorem rightFlank_tipPoint (g : GearProfile)
     (hlt : baseRadius g < addendumRadius g) :
     g.rightFlankγ 1 = circularArcPoint (addendumRadius g) (tipHalfAngle g) := by
+  have hb := baseRadius_pos g
   have hnot : ¬(1 : ℝ) ≤ 1 / 5 := by norm_num
   have hparam : ((1 : ℝ) - 1 / 5) / (4 / 5) * involuteTMax g = involuteTMax g := by
     norm_num
   simp only [rightFlankγ]
   rw [ite_eq_right hnot, hparam, mirrorInvolutePoint_eq_circularArcPoint_polar,
-    baseRadius_mul_sqrt_tMax g hb hlt, rotatePoint_circularArc]
+    baseRadius_mul_sqrt_tMax g hlt, rotatePoint_circularArc]
   congr 1
   unfold tipHalfAngle involuteAngleShift
   ring
 
 /-- **歯廓の歯先（左フランクの端 `u = 0`）は極角 `-ψ_a` にある。** -/
-theorem leftFlank_tipPoint (g : GearProfile) (hb : 0 < baseRadius g)
+theorem leftFlank_tipPoint (g : GearProfile)
     (hlt : baseRadius g < addendumRadius g) :
     g.leftFlankγ 0 = circularArcPoint (addendumRadius g) (-tipHalfAngle g) := by
+  have hb := baseRadius_pos g
   have hle : (0 : ℝ) ≤ 4 / 5 := by norm_num
   have hparam : (1 - (0 : ℝ) / (4 / 5)) * involuteTMax g = involuteTMax g := by
     norm_num
   simp only [leftFlankγ]
   rw [ite_eq_left hle, hparam, involutePoint_eq_circularArcPoint_polar,
-    baseRadius_mul_sqrt_tMax g hb hlt, rotatePoint_circularArc]
+    baseRadius_mul_sqrt_tMax g hlt, rotatePoint_circularArc]
   congr 1
   unfold tipHalfAngle involuteAngleShift
   ring
@@ -463,7 +466,7 @@ theorem involuteAngleShift_sub_le {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
 
 歯先での極角の増分 `φ(t_max) - inv α` を `(t_max - tan α) · t_max²/(1+t_max²)` で
 抑える。`t_max³/3` による評価と違って歯数が大きい側でも有効。 -/
-theorem toothTipNotPointed_of_increment_lt (g : GearProfile) (hb : 0 < baseRadius g)
+theorem toothTipNotPointed_of_increment_lt (g : GearProfile)
     (hpa : pitchRadius g ≤ addendumRadius g)
     (h : (involuteTMax g - Real.tan g.pressureAngle) *
         (involuteTMax g ^ 2 / (1 + involuteTMax g ^ 2)) <
@@ -473,7 +476,7 @@ theorem toothTipNotPointed_of_increment_lt (g : GearProfile) (hb : 0 < baseRadiu
     (Real.tan_pos_of_pos_of_lt_pi_div_two g.pressureAngle_pos
       g.pressureAngle_lt_pi_div_two).le
   have htan : Real.tan g.pressureAngle ≤ involuteTMax g :=
-    tan_pressureAngle_le_involuteTMax g hb hpa
+    tan_pressureAngle_le_involuteTMax g hpa
   have hkey := involuteAngleShift_sub_le htan0 htan
   have hphi : involuteAngleShift (Real.tan g.pressureAngle) = involuteFunction g.pressureAngle := by
     rw [involuteAngleShift_eq_involuteFunction,
@@ -485,10 +488,10 @@ theorem toothTipNotPointed_of_increment_lt (g : GearProfile) (hb : 0 < baseRadiu
   linarith
 
 /-- 歯先が尖らなければ、歯頂アークは潰れず両端が異なる極角に張られる。 -/
-theorem addendumArc_endpoints (g : GearProfile) (hb : 0 < baseRadius g)
+theorem addendumArc_endpoints (g : GearProfile)
     (hlt : baseRadius g < addendumRadius g) :
     g.rightFlankγ 1 = circularArcPoint (addendumRadius g) (tipHalfAngle g) ∧
       g.leftFlankγ 0 = circularArcPoint (addendumRadius g) (-tipHalfAngle g) :=
-  ⟨rightFlank_tipPoint g hb hlt, leftFlank_tipPoint g hb hlt⟩
+  ⟨rightFlank_tipPoint g hlt, leftFlank_tipPoint g hlt⟩
 
 end GearMesh2D

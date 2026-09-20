@@ -85,9 +85,9 @@ theorem involute_arcLength (r_b T : ℝ) (hr : 0 ≤ r_b) (hT : 0 ≤ T) :
   ring
 
 /-- 歯車のインボリュート・フランクの弧長は `r_b t_max² / 2`。 -/
-theorem gear_involute_flank_arcLength (g : GearProfile) (hb : 0 ≤ baseRadius g) :
+theorem gear_involute_flank_arcLength (g : GearProfile) :
     ∫ t in (0 : ℝ)..involuteTMax g, ‖involuteVelocity (baseRadius g) t‖ =
       baseRadius g * involuteTMax g ^ 2 / 2 :=
-  involute_arcLength _ _ hb (involuteTMax_nonneg g)
+  involute_arcLength _ _ (baseRadius_pos g).le (involuteTMax_nonneg g)
 
 end GearMesh2D

@@ -38,8 +38,9 @@ noncomputable def cornerContactRollAngle (g : GearProfile) (h : ℝ) : ℝ :=
 noncomputable def filletMinRollAngle (g : GearProfile) (h : ℝ) : ℝ :=
   h * Real.tan g.pressureAngle / pitchRadius g
 
-theorem pitchRadius_pos_of_baseRadius_pos (g : GearProfile) (hb : 0 < baseRadius g) :
+theorem pitchRadius_pos_of_baseRadius_pos (g : GearProfile) :
     0 < pitchRadius g := by
+  have hb := baseRadius_pos g
   have hcos : 0 < Real.cos g.pressureAngle :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
       g.pressureAngle_lt_pi_div_two⟩
@@ -49,15 +50,16 @@ theorem pitchRadius_pos_of_baseRadius_pos (g : GearProfile) (hb : 0 < baseRadius
 /-! ## フォーム点での接続 -/
 
 /-- **工具コーナーが接触点に来る瞬間、トロコイドは接触点そのもの。** -/
-theorem filletTrochoid_cornerContact (g : GearProfile) (h : ℝ) (hb : 0 < baseRadius g) :
+theorem filletTrochoid_cornerContact (g : GearProfile) (h : ℝ) :
     filletTrochoid g h (cornerContactRollAngle g h) =
       rotatePoint (-(cornerContactRollAngle g h))
         (rackContactPoint g (cornerContactRollAngle g h)) := by
+  have hb := baseRadius_pos g
   have hcos : 0 < Real.cos g.pressureAngle :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
       g.pressureAngle_lt_pi_div_two⟩
   have hsin := sin_pressureAngle_pos g
-  have hp := pitchRadius_pos_of_baseRadius_pos g hb
+  have hp := pitchRadius_pos_of_baseRadius_pos g
   set φ := cornerContactRollAngle g h with hφ
   have hdepth : baseRadius g * φ * Real.sin g.pressureAngle = h := by
     rw [hφ, cornerContactRollAngle]
@@ -78,12 +80,13 @@ theorem filletTrochoid_cornerContact (g : GearProfile) (h : ℝ) (hb : 0 < baseR
 
 これで歯元曲線と歯面が 1 本につながることが保証される。 -/
 theorem filletTrochoid_cornerContact_eq_involute (g : GearProfile) (h : ℝ)
-    (hb : 0 < baseRadius g) :
+    :
     filletTrochoid g h (cornerContactRollAngle g h) =
       rotatePoint (-involuteFunction g.pressureAngle)
         (involutePoint (baseRadius g)
           (Real.tan g.pressureAngle - cornerContactRollAngle g h)) := by
-  rw [filletTrochoid_cornerContact g h hb, rotatePoint_rackContactPoint]
+  have hb := baseRadius_pos g
+  rw [filletTrochoid_cornerContact g h, rotatePoint_rackContactPoint]
 
 /-! ## 最深点と半径 -/
 
@@ -96,10 +99,11 @@ theorem dist_filletTrochoid (g : GearProfile) (h φ : ℝ) :
   ring
 
 /-- **最深点はちょうど `φ_min`**、そこでの半径は `r_p - h`。 -/
-theorem filletTrochoid_min (g : GearProfile) (h : ℝ) (hb : 0 < baseRadius g) :
+theorem filletTrochoid_min (g : GearProfile) (h : ℝ) :
     filletTrochoid g h (filletMinRollAngle g h) =
       circularArcPoint (pitchRadius g - h) (-filletMinRollAngle g h) := by
-  have hp := pitchRadius_pos_of_baseRadius_pos g hb
+  have hb := baseRadius_pos g
+  have hp := pitchRadius_pos_of_baseRadius_pos g
   have hzero : filletCornerOffset g h + pitchRadius g * filletMinRollAngle g h = 0 := by
     rw [filletCornerOffset, filletMinRollAngle]
     field_simp
@@ -114,10 +118,11 @@ theorem filletTrochoid_min (g : GearProfile) (h : ℝ) (hb : 0 < baseRadius g) :
   congr 1
   ring
 
-theorem dist_filletTrochoid_min (g : GearProfile) (h : ℝ) (hb : 0 < baseRadius g)
+theorem dist_filletTrochoid_min (g : GearProfile) (h : ℝ)
     (hh : 0 ≤ pitchRadius g - h) :
     dist2D (filletTrochoid g h (filletMinRollAngle g h)) origin = pitchRadius g - h := by
-  rw [filletTrochoid_min g h hb, dist2D_origin, norm_circularArcPoint _ _ hh]
+  have hb := baseRadius_pos g
+  rw [filletTrochoid_min g h, dist2D_origin, norm_circularArcPoint _ _ hh]
 
 /-- 歯元トロコイドは半径 `r_p - h` の円の外側。 -/
 theorem dist_filletTrochoid_ge (g : GearProfile) (h φ : ℝ) (hh : 0 ≤ pitchRadius g - h) :
@@ -126,13 +131,14 @@ theorem dist_filletTrochoid_ge (g : GearProfile) (h φ : ℝ) (hh : 0 ≤ pitchR
 
 /-- `φ_min ≤ φ_c`（最深点はフォーム点より手前）。 -/
 theorem filletMinRollAngle_le_cornerContactRollAngle (g : GearProfile) (h : ℝ)
-    (hb : 0 < baseRadius g) (hh : 0 ≤ h) :
+    (hh : 0 ≤ h) :
     filletMinRollAngle g h ≤ cornerContactRollAngle g h := by
+  have hb := baseRadius_pos g
   have hcos : 0 < Real.cos g.pressureAngle :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
       g.pressureAngle_lt_pi_div_two⟩
   have hsin := sin_pressureAngle_pos g
-  have hp := pitchRadius_pos_of_baseRadius_pos g hb
+  have hp := pitchRadius_pos_of_baseRadius_pos g
   have hsin1 : Real.sin g.pressureAngle ^ 2 ≤ 1 := by
     nlinarith [Real.sin_sq_add_cos_sq g.pressureAngle, sq_nonneg (Real.cos g.pressureAngle)]
   have hdiff : cornerContactRollAngle g h - filletMinRollAngle g h =
@@ -146,10 +152,11 @@ theorem filletMinRollAngle_le_cornerContactRollAngle (g : GearProfile) (h : ℝ)
   linarith
 
 /-- **`φ_min` から先では半径は単調増加。** -/
-theorem dist_filletTrochoid_mono (g : GearProfile) (h : ℝ) (hb : 0 < baseRadius g)
+theorem dist_filletTrochoid_mono (g : GearProfile) (h : ℝ)
     {φ₁ φ₂ : ℝ} (h1 : filletMinRollAngle g h ≤ φ₁) (h12 : φ₁ ≤ φ₂) :
     dist2D (filletTrochoid g h φ₁) origin ≤ dist2D (filletTrochoid g h φ₂) origin := by
-  have hp := pitchRadius_pos_of_baseRadius_pos g hb
+  have hb := baseRadius_pos g
+  have hp := pitchRadius_pos_of_baseRadius_pos g
   have hkey : ∀ φ : ℝ, filletMinRollAngle g h ≤ φ →
       0 ≤ pitchRadius g * φ - h * Real.tan g.pressureAngle := by
     intro φ hφ
@@ -188,12 +195,13 @@ theorem dist_filletγ_ge (g : GearProfile) (h u : ℝ) (hh : 0 ≤ pitchRadius g
   dist_filletTrochoid_ge g h _ hh
 
 /-- 歯元弧の半径はフォーム点での半径以下。 -/
-theorem dist_filletγ_le (g : GearProfile) (h u : ℝ) (hb : 0 < baseRadius g) (hh : 0 ≤ h)
+theorem dist_filletγ_le (g : GearProfile) (h u : ℝ) (hh : 0 ≤ h)
     (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
     dist2D (filletγ g h u) origin ≤ dist2D (filletγ g h 1) origin := by
-  have hle := filletMinRollAngle_le_cornerContactRollAngle g h hb hh
+  have hb := baseRadius_pos g
+  have hle := filletMinRollAngle_le_cornerContactRollAngle g h hh
   rw [filletγ_one]
-  refine dist_filletTrochoid_mono g h hb ?_ ?_
+  refine dist_filletTrochoid_mono g h ?_ ?_
   · nlinarith [hu0, hle]
   · nlinarith [hu1, hle]
 

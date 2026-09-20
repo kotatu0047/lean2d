@@ -20,12 +20,6 @@ def conjugateInvolutePair (g₁ g₂ : GearProfile) : Prop :=
   g₁.pressureAngle = g₂.pressureAngle ∧
   g₁.baseRadius / g₁.pitchRadius = g₂.baseRadius / g₂.pitchRadius
 
-theorem pitchRadius_ne_zero (g : GearProfile) : pitchRadius g ≠ 0 := by
-  unfold pitchRadius
-  apply div_ne_zero
-  · exact mul_ne_zero (ne_of_gt g.module_pos) (Nat.cast_ne_zero.mpr g.teeth_pos.ne')
-  · norm_num
-
 theorem baseRadius_div_pitchRadius (g : GearProfile) :
     baseRadius g / pitchRadius g = Real.cos g.pressureAngle := by
   rw [div_eq_iff (pitchRadius_ne_zero g)]

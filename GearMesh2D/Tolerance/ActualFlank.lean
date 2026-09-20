@@ -46,8 +46,9 @@ open GearProfile RigidTransform
 noncomputable def nominalRightFlank (g : GearProfile) (t : ℝ) : Point2D :=
   rotatePoint (toothHalfAngle g) (mirrorInvolutePoint (baseRadius g) t)
 
-theorem dist_nominalRightFlank_origin (g : GearProfile) (t : ℝ) (hb : 0 < baseRadius g) :
+theorem dist_nominalRightFlank_origin (g : GearProfile) (t : ℝ) :
     dist2D (nominalRightFlank g t) origin = baseRadius g * Real.sqrt (1 + t ^ 2) := by
+  have hb := baseRadius_pos g
   unfold nominalRightFlank
   rw [dist2D_origin, norm_rotatePoint, norm_mirrorInvolutePoint, norm_involutePoint _ _ hb]
 
@@ -73,7 +74,6 @@ structure ActualRightFlank (g : GearProfile) (L : ℝ) where
 歯底側では基円（`r_b < r_p`）、歯先側では歯頂円（`r_a > r_p`）にいるので、
 中間値の定理から途中でピッチ円を横切る。 -/
 theorem exists_pitchCrossing (g : GearProfile) (L : ℝ) (F : ActualRightFlank g L)
-    (hb : 0 < baseRadius g) (htm : 0 ≤ involuteTMax g)
     (htip : baseRadius g * Real.sqrt (1 + involuteTMax g ^ 2) = addendumRadius g)
     (hlo : baseRadius g + L < pitchRadius g)
     (hhi : pitchRadius g < addendumRadius g - L) :
@@ -81,13 +81,14 @@ theorem exists_pitchCrossing (g : GearProfile) (L : ℝ) (F : ActualRightFlank g
   have hcont : ContinuousOn (fun t => dist2D (F.γ t) origin) (Set.Icc 0 (involuteTMax g)) := by
     simp only [dist2D_origin]
     exact continuous_norm.comp_continuousOn F.cont
+  have htm := involuteTMax_nonneg g
   have h0mem : (0 : ℝ) ∈ Set.Icc 0 (involuteTMax g) := ⟨le_rfl, htm⟩
   have hTmem : involuteTMax g ∈ Set.Icc 0 (involuteTMax g) := ⟨htm, le_rfl⟩
   have hr0 : dist2D (nominalRightFlank g 0) origin = baseRadius g := by
-    rw [dist_nominalRightFlank_origin g 0 hb]
+    rw [dist_nominalRightFlank_origin g 0]
     norm_num
   have hrT : dist2D (nominalRightFlank g (involuteTMax g)) origin = addendumRadius g := by
-    rw [dist_nominalRightFlank_origin g _ hb, htip]
+    rw [dist_nominalRightFlank_origin g _, htip]
   have hf0 : dist2D (F.γ 0) origin ≤ baseRadius g + L := by
     have h1 := abs_le.mp (abs_dist2D_sub_le (F.γ 0) (nominalRightFlank g 0) origin)
     have hc := F.close 0 h0mem
@@ -117,8 +118,7 @@ theorem dist_pitchCrossing_le_of_actual (g : GearProfile) (L : ℝ) (F : ActualR
     (hΔ : |Δ| ≤ Real.tan g.pressureAngle)
     (hab : Real.tan g.pressureAngle + |Δ| ≤ 2)
     (hlo : -2 ≤ Real.tan g.pressureAngle - Δ - t₀)
-    (hp : 0 ≤ pitchRadius g) (hb : 0 < baseRadius g)
-    (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g) :
+    (hp : 0 ≤ pitchRadius g) (hpa : pitchRadius g ≤ addendumRadius g) :
     dist2D (F.γ t₀) (g.rightFlankγ (rightFlankPitchParam g)) ≤ L / Real.cos g.pressureAngle := by
   have hd : dist2D (circularArcPoint (pitchRadius g) (pitchHalfAngle g + Δ))
       (rotatePoint (toothHalfAngle g) (mirrorInvolutePoint (baseRadius g) t₀)) ≤ L := by
@@ -126,7 +126,7 @@ theorem dist_pitchCrossing_le_of_actual (g : GearProfile) (L : ℝ) (F : ActualR
     unfold nominalRightFlank at h
     rwa [hq] at h
   rw [hq]
-  exact dist_pitchCrossing_le_of_dist_flank_le g Δ t₀ L hp ht₀.1 hΔ hab hlo hb hpa htm hd
+  exact dist_pitchCrossing_le_of_dist_flank_le g Δ t₀ L hp ht₀.1 hΔ hab hlo hpa hd
 
 
 
@@ -144,8 +144,9 @@ theorem nominalLeftFlank_eq_mirror (g : GearProfile) (t : ℝ) :
   unfold nominalLeftFlank nominalRightFlank
   rw [← mirrorPoint_involutePoint, mirrorPoint_rotatePoint, mirrorPoint_mirrorPoint]
 
-theorem dist_nominalLeftFlank_origin (g : GearProfile) (t : ℝ) (hb : 0 < baseRadius g) :
+theorem dist_nominalLeftFlank_origin (g : GearProfile) (t : ℝ) :
     dist2D (nominalLeftFlank g t) origin = baseRadius g * Real.sqrt (1 + t ^ 2) := by
+  have hb := baseRadius_pos g
   unfold nominalLeftFlank
   rw [dist2D_origin, norm_rotatePoint, norm_involutePoint _ _ hb]
 
@@ -156,7 +157,6 @@ structure ActualLeftFlank (g : GearProfile) (L : ℝ) where
   close : ∀ t ∈ Set.Icc 0 (involuteTMax g), dist2D (γ t) (nominalLeftFlank g t) ≤ L
 
 theorem exists_pitchCrossing_left (g : GearProfile) (L : ℝ) (F : ActualLeftFlank g L)
-    (hb : 0 < baseRadius g) (htm : 0 ≤ involuteTMax g)
     (htip : baseRadius g * Real.sqrt (1 + involuteTMax g ^ 2) = addendumRadius g)
     (hlo : baseRadius g + L < pitchRadius g)
     (hhi : pitchRadius g < addendumRadius g - L) :
@@ -164,12 +164,13 @@ theorem exists_pitchCrossing_left (g : GearProfile) (L : ℝ) (F : ActualLeftFla
   have hcont : ContinuousOn (fun t => dist2D (F.γ t) origin) (Set.Icc 0 (involuteTMax g)) := by
     simp only [dist2D_origin]
     exact continuous_norm.comp_continuousOn F.cont
+  have htm := involuteTMax_nonneg g
   have h0mem : (0 : ℝ) ∈ Set.Icc 0 (involuteTMax g) := ⟨le_rfl, htm⟩
   have hTmem : involuteTMax g ∈ Set.Icc 0 (involuteTMax g) := ⟨htm, le_rfl⟩
   have hr0 : dist2D (nominalLeftFlank g 0) origin = baseRadius g := by
-    rw [dist_nominalLeftFlank_origin g 0 hb]; norm_num
+    rw [dist_nominalLeftFlank_origin g 0]; norm_num
   have hrT : dist2D (nominalLeftFlank g (involuteTMax g)) origin = addendumRadius g := by
-    rw [dist_nominalLeftFlank_origin g _ hb, htip]
+    rw [dist_nominalLeftFlank_origin g _, htip]
   have hf0 : dist2D (F.γ 0) origin ≤ baseRadius g + L := by
     have h1 := abs_le.mp (abs_dist2D_sub_le (F.γ 0) (nominalLeftFlank g 0) origin)
     have hc := F.close 0 h0mem
@@ -193,8 +194,7 @@ theorem dist_pitchCrossing_le_of_actual_left (g : GearProfile) (L : ℝ) (F : Ac
     (hΔ : |Δ| ≤ Real.tan g.pressureAngle)
     (hab : Real.tan g.pressureAngle + |Δ| ≤ 2)
     (hlo : -2 ≤ Real.tan g.pressureAngle - Δ - t₀)
-    (hp : 0 ≤ pitchRadius g) (hb : 0 < baseRadius g)
-    (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g) :
+    (hp : 0 ≤ pitchRadius g) (hpa : pitchRadius g ≤ addendumRadius g) :
     dist2D (F.γ t₀) (g.leftFlankγ (leftFlankPitchParam g)) ≤ L / Real.cos g.pressureAngle := by
   -- 鏡像に移すと右フランクの状況になる
   have hmq : mirrorPoint (F.γ t₀) =
@@ -208,9 +208,9 @@ theorem dist_pitchCrossing_le_of_actual_left (g : GearProfile) (L : ℝ) (F : Ac
     rw [nominalLeftFlank_eq_mirror, ← dist2D_mirrorPoint, mirrorPoint_mirrorPoint, hmq] at h
     unfold nominalRightFlank at h
     exact h
-  have hkey := dist_pitchCrossing_le_of_dist_flank_le g Δ t₀ L hp ht₀.1 hΔ hab hlo hb hpa htm hd
-  rw [rightFlank_pitchPoint g hb hpa htm] at hkey
-  rw [leftFlank_pitchPoint g hb hpa htm, ← dist2D_mirrorPoint, hmq,
+  have hkey := dist_pitchCrossing_le_of_dist_flank_le g Δ t₀ L hp ht₀.1 hΔ hab hlo hpa hd
+  rw [rightFlank_pitchPoint g hpa] at hkey
+  rw [leftFlank_pitchPoint g hpa, ← dist2D_mirrorPoint, hmq,
     mirrorPoint_circularArcPoint, neg_neg]
   exact hkey
 
@@ -232,8 +232,7 @@ theorem measuredToothThickness_within_tolerance_of_actual
     (habL : Real.tan g.pressureAngle + |ΔL| ≤ 2)
     (hloR : -2 ≤ Real.tan g.pressureAngle - ΔR - tR)
     (hloL : -2 ≤ Real.tan g.pressureAngle - ΔL - tL)
-    (hr : 0 < pitchRadius g) (hb : 0 < baseRadius g)
-    (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g)
+    (hr : 0 < pitchRadius g) (hpa : pitchRadius g ≤ addendumRadius g)
     (hLr : L / Real.cos g.pressureAngle ≤ pitchRadius g) :
     ∃ θR θL : ℝ, FR.γ tR = circularArcPoint (pitchRadius g) θR ∧
       FL.γ tL = circularArcPoint (pitchRadius g) θL ∧
@@ -244,23 +243,23 @@ theorem measuredToothThickness_within_tolerance_of_actual
   have hpL : dist2D (FL.γ tL) origin = pitchRadius g := by
     rw [hqL, dist2D_origin, norm_circularArcPoint _ _ hr.le]
   have hdR := dist_pitchCrossing_le_of_actual g L FR tR ΔR htR hqR hΔR habR hloR
-    hr.le hb hpa htm
+    hr.le hpa
   have hdL := dist_pitchCrossing_le_of_actual_left g L FL tL ΔL htL hqL hΔL habL hloL
-    hr.le hb hpa htm
+    hr.le hpa
   exact measuredToothThickness_within_tolerance_tight g (L / Real.cos g.pressureAngle)
-    hr hLr hb hpa htm hpR hpL hdR hdL
+    hr hLr hpa hpR hpL hdR hdL
 
 
 /-- 左フランク版の横断性（鏡像で移したもの）。 -/
 theorem pitchCircle_shift_le_of_dist_le_left (g : GearProfile) (Δ t L : ℝ)
-    (hp : 0 ≤ pitchRadius g) (ht : 0 ≤ t)
+    (ht : 0 ≤ t)
     (hΔ : |Δ| ≤ Real.tan g.pressureAngle)
     (hab : Real.tan g.pressureAngle + |Δ| ≤ 2)
     (hlo : -2 ≤ Real.tan g.pressureAngle - Δ - t)
     (hd : dist2D (circularArcPoint (pitchRadius g) (-(pitchHalfAngle g) - Δ))
       (nominalLeftFlank g t) ≤ L) :
     pitchRadius g * |Δ| ≤ L / Real.cos g.pressureAngle := by
-  refine pitchCircle_shift_le_of_dist_le g Δ t L hp ht hΔ hab hlo ?_
+  refine pitchCircle_shift_le_of_dist_le g Δ t L ht hΔ hab hlo ?_
   rw [← dist2D_mirrorPoint, mirrorPoint_circularArcPoint, nominalLeftFlank_eq_mirror,
     mirrorPoint_mirrorPoint] at hd
   unfold nominalRightFlank at hd
@@ -289,12 +288,12 @@ theorem measuredToothThickness_within_arc_tolerance_of_actual
         (-(pitchHalfAngle g) - ΔL) - pitchToothThickness g| ≤
       2 * (L / Real.cos g.pressureAngle) := by
   have hR : pitchRadius g * |ΔR| ≤ L / Real.cos g.pressureAngle := by
-    refine pitchCircle_shift_le_of_dist_le g ΔR tR L hp htR.1 hΔR habR hloR ?_
+    refine pitchCircle_shift_le_of_dist_le g ΔR tR L htR.1 hΔR habR hloR ?_
     have h := FR.close tR htR
     unfold nominalRightFlank at h
     rwa [hqR] at h
   have hL : pitchRadius g * |ΔL| ≤ L / Real.cos g.pressureAngle := by
-    refine pitchCircle_shift_le_of_dist_le_left g ΔL tL L hp htL.1 hΔL habL hloL ?_
+    refine pitchCircle_shift_le_of_dist_le_left g ΔL tL L htL.1 hΔL habL hloL ?_
     have h := FL.close tL htL
     rwa [hqL] at h
   have hexp : measuredToothThickness (pitchRadius g) (pitchHalfAngle g + ΔR)

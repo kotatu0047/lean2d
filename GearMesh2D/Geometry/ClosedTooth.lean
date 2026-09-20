@@ -233,20 +233,21 @@ theorem tip_on_addendum (g : GearProfile) (h : ClosedToothHypotheses g) :
 
 /-- 標準的な半径比と `t_max < π/2` から閉曲線歯廓の仮定を得る。 -/
 theorem of_involute_tMax_lt_pi_div_two (g : GearProfile)
-    (hb : 0 < baseRadius g) (hadd : 0 < addendumRadius g) (hlt : baseRadius g < addendumRadius g)
+    (hadd : 0 < addendumRadius g) (hlt : baseRadius g < addendumRadius g)
     (htMax : involuteTMax g < Real.pi / 2) :
     ClosedToothHypotheses g where
-  base_pos := hb
+  base_pos := baseRadius_pos g
   addendum_pos := hadd
   base_lt_addendum := hlt
   tip_x_pos := by
+    have hb := baseRadius_pos g
     have hratio : 1 < addendumRadius g / baseRadius g := (one_lt_div hb).mpr hlt
     have ht : 0 < involuteTMax g := by
       dsimp [involuteTMax]
       apply Real.sqrt_pos.mpr
       field_simp [ne_of_gt hb]
       nlinarith [hratio]
-    exact involute_tip_x_pos_of_tMax_lt_pi_div_two g hb ht htMax
+    exact involute_tip_x_pos_of_tMax_lt_pi_div_two g ht htMax
 
 /-- `δ_a = 0`、`z ≥ 17`、`cos α ≥ 3/4`、`|x| ≤ 1`、歯末のたけが非負なら
 閉曲線歯廓の仮定が自動的に成り立つ。
@@ -257,6 +258,7 @@ theorem of_standard (g : GearProfile) (ha : g.addendumOffset = 0)
     (hx : |g.profileShift| ≤ 1) (hΔ0 : 0 ≤ g.addendumShortening)
     (hΔx : g.addendumShortening ≤ 1 + g.profileShift) :
     ClosedToothHypotheses g := by
+  have hb := baseRadius_pos g
   have hz' : (17 : ℝ) ≤ (g.teeth : ℝ) := by exact_mod_cast hz
   have hm := g.module_pos
   have hcos_pos : 0 < Real.cos g.pressureAngle := by linarith
@@ -280,7 +282,7 @@ theorem of_standard (g : GearProfile) (ha : g.addendumOffset = 0)
     unfold baseRadius addendumRadius
     rw [ha]
     nlinarith [hcos_lt_one, hp, hha]
-  exact of_involute_tMax_lt_pi_div_two g hb hadd hlt
+  exact of_involute_tMax_lt_pi_div_two g hadd hlt
     (involuteTMax_lt_pi_div_two_of_standard g ha hz hcos hx hΔ0 hΔx)
 
 end ClosedToothHypotheses

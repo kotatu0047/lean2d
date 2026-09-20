@@ -35,10 +35,11 @@ theorem mirrorInvolutePoint_eq_circularArcPoint_polar (r_b t : ℝ) :
   fin_cases i <;> simp [mkPoint, Real.cos_neg, Real.sin_neg]
 
 /-- ピッチ円の交点パラメータは歯頂円のそれ（`t_max`）以下。 -/
-theorem tan_pressureAngle_le_involuteTMax (g : GearProfile) (hb : 0 < baseRadius g)
+theorem tan_pressureAngle_le_involuteTMax (g : GearProfile)
     (hpa : pitchRadius g ≤ addendumRadius g) :
     Real.tan g.pressureAngle ≤ involuteTMax g := by
-  rw [← involuteParamAtRadius_pitchRadius g hb, involuteTMax_eq_involuteParamAtRadius]
+  have hb := baseRadius_pos g
+  rw [← involuteParamAtRadius_pitchRadius g, involuteTMax_eq_involuteParamAtRadius]
   unfold involuteParamAtRadius
   refine Real.sqrt_le_sqrt ?_
   have hp := pitchRadius_nonneg g
@@ -55,20 +56,23 @@ noncomputable def rightFlankPitchParam (g : GearProfile) : ℝ :=
 noncomputable def leftFlankPitchParam (g : GearProfile) : ℝ :=
   4 / 5 * (1 - Real.tan g.pressureAngle / involuteTMax g)
 
-theorem tan_div_involuteTMax_mem (g : GearProfile) (hb : 0 < baseRadius g)
-    (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g) :
+theorem tan_div_involuteTMax_mem (g : GearProfile)
+    (hpa : pitchRadius g ≤ addendumRadius g) :
     0 < Real.tan g.pressureAngle / involuteTMax g ∧
       Real.tan g.pressureAngle / involuteTMax g ≤ 1 := by
+  have htm := involuteTMax_pos g hpa
   have htan : 0 < Real.tan g.pressureAngle :=
     Real.tan_pos_of_pos_of_lt_pi_div_two g.pressureAngle_pos g.pressureAngle_lt_pi_div_two
   exact ⟨div_pos htan htm,
-    (div_le_one htm).mpr (tan_pressureAngle_le_involuteTMax g hb hpa)⟩
+    (div_le_one htm).mpr (tan_pressureAngle_le_involuteTMax g hpa)⟩
 
 /-- **右フランクはパラメータ `rightFlankPitchParam g` でピッチ円と交わる。** -/
-theorem dist_rightFlank_pitchParam (g : GearProfile) (hb : 0 < baseRadius g)
-    (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g) :
+theorem dist_rightFlank_pitchParam (g : GearProfile)
+    (hpa : pitchRadius g ≤ addendumRadius g) :
     dist2D (g.rightFlankγ (rightFlankPitchParam g)) origin = pitchRadius g := by
-  obtain ⟨hq0, hq1⟩ := tan_div_involuteTMax_mem g hb hpa htm
+  have hb := baseRadius_pos g
+  have htm := involuteTMax_pos g hpa
+  obtain ⟨hq0, hq1⟩ := tan_div_involuteTMax_mem g hpa
   have hnot : ¬ rightFlankPitchParam g ≤ 1 / 5 := by
     unfold rightFlankPitchParam; linarith
   have hparam : (rightFlankPitchParam g - 1 / 5) / (4 / 5) * involuteTMax g =
@@ -78,14 +82,16 @@ theorem dist_rightFlank_pitchParam (g : GearProfile) (hb : 0 < baseRadius g)
     ring
   simp only [rightFlankγ]
   rw [ite_eq_right hnot, hparam, dist2D_origin, norm_rotatePoint, norm_mirrorInvolutePoint,
-    ← dist2D_origin, ← involuteParamAtRadius_pitchRadius g hb]
+    ← dist2D_origin, ← involuteParamAtRadius_pitchRadius g]
   exact dist_involutePoint_involuteParamAtRadius _ _ hb (baseRadius_le_pitchRadius g)
 
 /-- **左フランクはパラメータ `leftFlankPitchParam g` でピッチ円と交わる。** -/
-theorem dist_leftFlank_pitchParam (g : GearProfile) (hb : 0 < baseRadius g)
-    (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g) :
+theorem dist_leftFlank_pitchParam (g : GearProfile)
+    (hpa : pitchRadius g ≤ addendumRadius g) :
     dist2D (g.leftFlankγ (leftFlankPitchParam g)) origin = pitchRadius g := by
-  obtain ⟨hq0, hq1⟩ := tan_div_involuteTMax_mem g hb hpa htm
+  have hb := baseRadius_pos g
+  have htm := involuteTMax_pos g hpa
+  obtain ⟨hq0, hq1⟩ := tan_div_involuteTMax_mem g hpa
   have hle : leftFlankPitchParam g ≤ 4 / 5 := by
     unfold leftFlankPitchParam; linarith
   have hparam : (1 - leftFlankPitchParam g / (4 / 5)) * involuteTMax g =
@@ -95,15 +101,15 @@ theorem dist_leftFlank_pitchParam (g : GearProfile) (hb : 0 < baseRadius g)
     ring
   simp only [leftFlankγ]
   rw [ite_eq_left hle, hparam, dist2D_origin, norm_rotatePoint,
-    ← dist2D_origin, ← involuteParamAtRadius_pitchRadius g hb]
+    ← dist2D_origin, ← involuteParamAtRadius_pitchRadius g]
   exact dist_involutePoint_involuteParamAtRadius _ _ hb (baseRadius_le_pitchRadius g)
 
 /-- 両フランクの交点パラメータはそれぞれの区間内にある。 -/
-theorem pitchParam_mem (g : GearProfile) (hb : 0 < baseRadius g)
-    (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g) :
+theorem pitchParam_mem (g : GearProfile)
+    (hpa : pitchRadius g ≤ addendumRadius g) :
     rightFlankPitchParam g ∈ Set.Ioc (1 / 5 : ℝ) 1 ∧
       leftFlankPitchParam g ∈ Set.Ico (0 : ℝ) (4 / 5) := by
-  obtain ⟨hq0, hq1⟩ := tan_div_involuteTMax_mem g hb hpa htm
+  obtain ⟨hq0, hq1⟩ := tan_div_involuteTMax_mem g hpa
   refine ⟨⟨by unfold rightFlankPitchParam; linarith, by unfold rightFlankPitchParam; linarith⟩,
     ⟨by unfold leftFlankPitchParam; linarith, by unfold leftFlankPitchParam; linarith⟩⟩
 
@@ -136,11 +142,13 @@ theorem baseRadius_mul_sqrt_eq_pitchRadius (g : GearProfile) :
   field_simp
 
 /-- **右フランクのピッチ円上の点は極角 `π/(2z) + 2x tanα/z` にある。** -/
-theorem rightFlank_pitchPoint (g : GearProfile) (hb : 0 < baseRadius g)
-    (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g) :
+theorem rightFlank_pitchPoint (g : GearProfile)
+    (hpa : pitchRadius g ≤ addendumRadius g) :
     g.rightFlankγ (rightFlankPitchParam g) =
       circularArcPoint (pitchRadius g) (pitchHalfAngle g) := by
-  obtain ⟨hq0, hq1⟩ := tan_div_involuteTMax_mem g hb hpa htm
+  have hb := baseRadius_pos g
+  have htm := involuteTMax_pos g hpa
+  obtain ⟨hq0, hq1⟩ := tan_div_involuteTMax_mem g hpa
   have hnot : ¬ rightFlankPitchParam g ≤ 1 / 5 := by
     unfold rightFlankPitchParam; linarith
   have hparam : (rightFlankPitchParam g - 1 / 5) / (4 / 5) * involuteTMax g =
@@ -156,11 +164,13 @@ theorem rightFlank_pitchPoint (g : GearProfile) (hb : 0 < baseRadius g)
     baseRadius_mul_sqrt_eq_pitchRadius, rotatePoint_circularArc, hangle]
 
 /-- **左フランクのピッチ円上の点は極角 `-(π/(2z) + 2x tanα/z)` にある。** -/
-theorem leftFlank_pitchPoint (g : GearProfile) (hb : 0 < baseRadius g)
-    (hpa : pitchRadius g ≤ addendumRadius g) (htm : 0 < involuteTMax g) :
+theorem leftFlank_pitchPoint (g : GearProfile)
+    (hpa : pitchRadius g ≤ addendumRadius g) :
     g.leftFlankγ (leftFlankPitchParam g) =
       circularArcPoint (pitchRadius g) (-(pitchHalfAngle g)) := by
-  obtain ⟨hq0, hq1⟩ := tan_div_involuteTMax_mem g hb hpa htm
+  have hb := baseRadius_pos g
+  have htm := involuteTMax_pos g hpa
+  obtain ⟨hq0, hq1⟩ := tan_div_involuteTMax_mem g hpa
   have hle : leftFlankPitchParam g ≤ 4 / 5 := by
     unfold leftFlankPitchParam; linarith
   have hparam : (1 - leftFlankPitchParam g / (4 / 5)) * involuteTMax g =

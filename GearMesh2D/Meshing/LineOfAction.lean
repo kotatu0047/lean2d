@@ -305,12 +305,6 @@ theorem common_normal_eq_lineOfAction (r₁ r₂ a αw θ₁ θ₂ : ℝ)
 両側の接触点が一致するという条件は `r₁ θ₁ + r₂ θ₂` が一定であることと同値。
 そこから角速度比が基円半径の比（= 歯数比）に等しいことが **導かれる**。 -/
 
-theorem baseRadius_pos (g : GearProfile) : 0 < baseRadius g := by
-  have hcos : 0 < Real.cos g.pressureAngle :=
-    Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
-      g.pressureAngle_lt_pi_div_two⟩
-  exact mul_pos (pitchRadius_pos g) hcos
-
 /-- 基円半径の比は歯数比（同一モジュール・同一圧力角）。 -/
 theorem baseRadius_ratio (g₁ g₂ : GearProfile) (hm : g₁.module = g₂.module)
     (hα : g₁.pressureAngle = g₂.pressureAngle) :
@@ -380,8 +374,9 @@ theorem angularRatio_of_contact_eq (g₁ g₂ : GearProfile) (a αw θ₁ θ₂ 
 
 `√(r_a² - r_b²)` が、基円の接点から歯先までフランクが作用線上で覆う長さに等しい。 -/
 theorem approachLength_eq_baseRadius_mul_involuteTMax (g : GearProfile)
-    (hb : 0 < baseRadius g) :
+    :
     approachLength g = baseRadius g * involuteTMax g := by
+  have hb := baseRadius_pos g
   unfold approachLength involuteTMax
   rw [show baseRadius g * Real.sqrt ((addendumRadius g / baseRadius g) ^ 2 - 1) =
       Real.sqrt (baseRadius g ^ 2 * ((addendumRadius g / baseRadius g) ^ 2 - 1)) from by
@@ -403,17 +398,19 @@ noncomputable def flankRange₂ (g : GearProfile) (a αw : ℝ) : Set ℝ :=
   Set.Icc (a * Real.sin αw - approachLength g) (a * Real.sin αw)
 
 /-- **パラメータが定義域内なら接触位置は `flankRange₁` に入る。** -/
-theorem contactPos_mem_flankRange₁ (g : GearProfile) (αw θ : ℝ) (hb : 0 < baseRadius g)
+theorem contactPos_mem_flankRange₁ (g : GearProfile) (αw θ : ℝ)
     (h0 : 0 ≤ contactParam αw θ) (h1 : contactParam αw θ ≤ involuteTMax g) :
     contactPos (baseRadius g) αw θ ∈ flankRange₁ g := by
-  rw [flankRange₁, approachLength_eq_baseRadius_mul_involuteTMax g hb, contactPos_eq_mul]
+  have hb := baseRadius_pos g
+  rw [flankRange₁, approachLength_eq_baseRadius_mul_involuteTMax g, contactPos_eq_mul]
   exact ⟨by positivity, by nlinarith [hb, h1]⟩
 
 /-- **パラメータが定義域内なら接触位置は `flankRange₂` に入る。** -/
-theorem contactPos₂_mem_flankRange₂ (g : GearProfile) (a αw θ₂ : ℝ) (hb : 0 < baseRadius g)
+theorem contactPos₂_mem_flankRange₂ (g : GearProfile) (a αw θ₂ : ℝ)
     (h0 : 0 ≤ contactParam₂ αw θ₂) (h1 : contactParam₂ αw θ₂ ≤ involuteTMax g) :
     contactPos₂ (baseRadius g) a αw θ₂ ∈ flankRange₂ g a αw := by
-  rw [flankRange₂, approachLength_eq_baseRadius_mul_involuteTMax g hb, contactPos₂_eq_sub]
+  have hb := baseRadius_pos g
+  rw [flankRange₂, approachLength_eq_baseRadius_mul_involuteTMax g, contactPos₂_eq_sub]
   exact ⟨by nlinarith [hb, h1], by nlinarith [hb, h0]⟩
 
 /-- 接触区間は両フランクが覆う区間の共通部分。 -/

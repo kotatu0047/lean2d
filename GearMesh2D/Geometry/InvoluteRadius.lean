@@ -87,8 +87,9 @@ theorem baseRadius_le_pitchRadius (g : GearProfile) : baseRadius g ≤ pitchRadi
 /-- **標準歯車の involute はピッチ円とパラメータ `t = tan α` で交わる。**
 
 圧力角 `α` の幾何的な意味そのもの。 -/
-theorem involuteParamAtRadius_pitchRadius (g : GearProfile) (hb : 0 < baseRadius g) :
+theorem involuteParamAtRadius_pitchRadius (g : GearProfile) :
     involuteParamAtRadius (baseRadius g) (pitchRadius g) = Real.tan g.pressureAngle := by
+  have hb := baseRadius_pos g
   have hcos : 0 < Real.cos g.pressureAngle :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
       g.pressureAngle_lt_pi_div_two⟩

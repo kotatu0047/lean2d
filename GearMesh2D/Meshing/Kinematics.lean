@@ -90,9 +90,6 @@ theorem norm_orbitVelocity (r ω φ t : ℝ) (hr : 0 ≤ r) :
 def rollingContact (g₁ g₂ : GearProfile) (ω₁ ω₂ : ℝ) : Prop :=
   ω₁ * pitchRadius g₁ + ω₂ * pitchRadius g₂ = 0
 
-theorem pitchRadius_pos (g : GearProfile) : 0 < pitchRadius g :=
-  lt_of_le_of_ne (pitchRadius_nonneg g) (Ne.symm (pitchRadius_ne_zero g))
-
 /-- すべりなしなら、両歯車のピッチ点の周速度の大きさが等しい。 -/
 theorem norm_orbitVelocity_eq_of_rollingContact (g₁ g₂ : GearProfile) (ω₁ ω₂ φ₁ φ₂ t : ℝ)
     (h : rollingContact g₁ g₂ ω₁ ω₂) :

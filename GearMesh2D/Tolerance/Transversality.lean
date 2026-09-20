@@ -270,13 +270,14 @@ theorem pitchCirclePoint_eq_rotate_involutePoint (g : GearProfile) (Δ : ℝ) :
 /-- **ピッチ円上で角度 `Δ` ずれた点は、右フランクのどの involute 点からも
 `r_b |Δ|` 以上離れている。** -/
 theorem mul_abs_le_dist_pitchCircle_rightFlank (g : GearProfile) (Δ t : ℝ)
-    (hb : 0 ≤ baseRadius g) (ht : 0 ≤ t)
+    (ht : 0 ≤ t)
     (hΔ : |Δ| ≤ Real.tan g.pressureAngle)
     (hab : Real.tan g.pressureAngle + |Δ| ≤ 2)
     (hlo : -2 ≤ Real.tan g.pressureAngle - Δ - t) :
     baseRadius g * |Δ| ≤
       dist2D (circularArcPoint (pitchRadius g) (pitchHalfAngle g + Δ))
         (rotatePoint (toothHalfAngle g) (mirrorInvolutePoint (baseRadius g) t)) := by
+  have hb := (baseRadius_pos g).le
   rw [pitchCirclePoint_eq_rotate_involutePoint, ← mirrorPoint_involutePoint,
     dist2D_rotatePoint, dist2D_mirrorPoint]
   have habs : |(-Δ)| = |Δ| := abs_neg Δ
@@ -290,7 +291,7 @@ theorem mul_abs_le_dist_pitchCircle_rightFlank (g : GearProfile) (Δ t : ℝ)
 ピッチ円上の点がノミナル歯形から `L` 以内にあるなら、公称交点からの
 **周方向のずれ** は `L / cos α` 以内。`r_b = r_p cos α` から出る。 -/
 theorem pitchCircle_shift_le_of_dist_le (g : GearProfile) (Δ t L : ℝ)
-    (hp : 0 ≤ pitchRadius g) (ht : 0 ≤ t)
+    (ht : 0 ≤ t)
     (hΔ : |Δ| ≤ Real.tan g.pressureAngle)
     (hab : Real.tan g.pressureAngle + |Δ| ≤ 2)
     (hlo : -2 ≤ Real.tan g.pressureAngle - Δ - t)
@@ -300,9 +301,7 @@ theorem pitchCircle_shift_le_of_dist_le (g : GearProfile) (Δ t L : ℝ)
   have hcos : 0 < Real.cos g.pressureAngle :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
       g.pressureAngle_lt_pi_div_two⟩
-  have hb : 0 ≤ baseRadius g := by
-    unfold baseRadius; exact mul_nonneg hp hcos.le
-  have hkey := mul_abs_le_dist_pitchCircle_rightFlank g Δ t hb ht hΔ hab hlo
+  have hkey := mul_abs_le_dist_pitchCircle_rightFlank g Δ t ht hΔ hab hlo
   have hbr : baseRadius g = pitchRadius g * Real.cos g.pressureAngle := rfl
   rw [hbr] at hkey
   rw [le_div_iff₀ hcos]

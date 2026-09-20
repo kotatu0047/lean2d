@@ -42,18 +42,18 @@ end MkStandard
 
 /-- **`t_max ≤ T` の数値判定。** `r_a² ≤ (T² + 1) r_b²` で押さえる。 -/
 theorem involuteTMax_le_of_sq_le (g : GearProfile) {T : ℝ} (hT : 0 ≤ T)
-    (hb : 0 < baseRadius g)
     (h : addendumRadius g ^ 2 ≤ (T ^ 2 + 1) * baseRadius g ^ 2) :
     involuteTMax g ≤ T := by
+  have hb := baseRadius_pos g
   unfold involuteTMax
   rw [Real.sqrt_le_left hT, div_pow, sub_le_iff_le_add, div_le_iff₀ (by positivity)]
   nlinarith [h]
 
 /-- **`T ≤ t_max` の数値判定**（下界）。 -/
 theorem le_involuteTMax_of_le_sq (g : GearProfile) {T : ℝ} (hT : 0 ≤ T)
-    (hb : 0 < baseRadius g)
     (h : (T ^ 2 + 1) * baseRadius g ^ 2 ≤ addendumRadius g ^ 2) :
     T ≤ involuteTMax g := by
+  have hb := baseRadius_pos g
   have hb2 : (0 : ℝ) < baseRadius g ^ 2 := by positivity
   have hrad : T ^ 2 ≤ (addendumRadius g / baseRadius g) ^ 2 - 1 := by
     rw [div_pow, le_sub_iff_add_le, le_div_iff₀ hb2]

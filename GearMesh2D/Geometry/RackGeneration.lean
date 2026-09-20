@@ -81,8 +81,9 @@ theorem rackDepth_interferencePoint (g : GearProfile) :
   ring
 
 /-- **干渉点は基円上にある。** -/
-theorem dist_interferencePoint_origin (g : GearProfile) (hb : 0 ≤ baseRadius g) :
+theorem dist_interferencePoint_origin (g : GearProfile) :
     dist2D (rackLineOfActionPoint g (interferenceDistance g)) origin = baseRadius g := by
+  have hb := (baseRadius_pos g).le
   rw [dist_rackLineOfActionPoint_origin]
   unfold interferenceDistance
   rw [sub_self]
@@ -176,8 +177,9 @@ theorem dist_formPoint_origin (g : GearProfile) :
   rfl
 
 /-- **フォーム円は基円の外側。** -/
-theorem baseRadius_le_formRadius (g : GearProfile) (hb : 0 ≤ baseRadius g) :
+theorem baseRadius_le_formRadius (g : GearProfile) :
     baseRadius g ≤ formRadius g := by
+  have hb := (baseRadius_pos g).le
   unfold formRadius
   rw [show baseRadius g = Real.sqrt (baseRadius g ^ 2) from (Real.sqrt_sq hb).symm]
   refine Real.sqrt_le_sqrt ?_
@@ -185,8 +187,9 @@ theorem baseRadius_le_formRadius (g : GearProfile) (hb : 0 ≤ baseRadius g) :
   nlinarith [sq_nonneg (rackCutDistance g - interferenceDistance g)]
 
 /-- 切下げがちょうど限界のときフォーム円は基円に一致する。 -/
-theorem formRadius_eq_baseRadius_iff (g : GearProfile) (hb : 0 ≤ baseRadius g) :
+theorem formRadius_eq_baseRadius_iff (g : GearProfile) :
     formRadius g = baseRadius g ↔ rackCutDistance g = interferenceDistance g := by
+  have hb := (baseRadius_pos g).le
   have hX : (0 : ℝ) ≤ baseRadius g ^ 2 + (rackCutDistance g - interferenceDistance g) ^ 2 := by
     positivity
   constructor
@@ -332,12 +335,13 @@ theorem rotatePoint_rackContactPoint (g : GearProfile) (φ : ℝ) :
   ring
 
 /-- 接触点の半径は `r_b √(1 + (tan α - φ)²)`。 -/
-theorem dist_rackContactPoint_origin (g : GearProfile) (φ : ℝ) (hb : 0 < baseRadius g) :
+theorem dist_rackContactPoint_origin (g : GearProfile) (φ : ℝ) :
     dist2D (rackContactPoint g φ) origin =
       baseRadius g * Real.sqrt (1 + (Real.tan g.pressureAngle - φ) ^ 2) := by
+  have hb := (baseRadius_pos g).le
   rw [rackContactPoint_eq_rotatePoint_involutePoint, dist2D_origin, norm_rotatePoint,
     ← dist2D_origin]
-  exact involutePoint_dist_origin _ _ hb
+  exact involutePoint_dist_origin _ _ (baseRadius_pos g)
 
 /-- **`φ = 0`（ピッチ点での接触）に対応する involute パラメータは `t = tan α`。**
 
@@ -347,9 +351,10 @@ theorem rackContactParam_at_pitch (g : GearProfile) :
     Real.tan g.pressureAngle - 0 = Real.tan g.pressureAngle := sub_zero _
 
 /-- **`φ = tan α` では接触点は基円上**（involute の始点）。 -/
-theorem dist_rackContactPoint_tan (g : GearProfile) (hb : 0 < baseRadius g) :
+theorem dist_rackContactPoint_tan (g : GearProfile) :
     dist2D (rackContactPoint g (Real.tan g.pressureAngle)) origin = baseRadius g := by
-  rw [dist_rackContactPoint_origin g _ hb, sub_self]
+  have hb := (baseRadius_pos g).le
+  rw [dist_rackContactPoint_origin g _, sub_self]
   simp
 
 /-! ## 歯廓との整合

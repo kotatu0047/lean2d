@@ -579,8 +579,7 @@ open GearMesh2D GearMesh2D.GearProfile in
 theorem verified_tipNotPointed₁ : ToothTipNotPointed g₁ := by
   refine toothTipNotPointed_of_bounds_shift' g₁ (T := 0.608520) (B := 0.093442) (Q := 3.141592)
     (by norm_num) (by norm_num) ?_ ?_ (by linarith [Real.pi_gt_d6]) (by norm_num)
-  · refine involuteTMax_le_of_sq_le g₁ (by norm_num) ?_ ?_
-    · rw [hrb₁]; nlinarith [hα_cos_lo]
+  · refine involuteTMax_le_of_sq_le g₁ (by norm_num) ?_
     · rw [hrb₁, hra₁]; nlinarith [hα_cos_lo, sq_nonneg (Real.cos α - (0.939692 : ℝ))]
   · refine le_toothHalfAngle_of_bounds g₁ (P := 3.141592) (S := 0.342019) (C := 0.939694)
       (A := 0.349066) (Z := 20) (X := 0.000000) (Y := 0) (by norm_num [g₁, g₁]) (by norm_num)
@@ -592,8 +591,7 @@ open GearMesh2D GearMesh2D.GearProfile in
 theorem verified_tipNotPointed₂ : ToothTipNotPointed g₂ := by
   refine toothTipNotPointed_of_bounds_shift' g₂ (T := 0.498553) (B := 0.054172) (Q := 3.141592)
     (by norm_num) (by norm_num) ?_ ?_ (by linarith [Real.pi_gt_d6]) (by norm_num)
-  · refine involuteTMax_le_of_sq_le g₂ (by norm_num) ?_ ?_
-    · rw [hrb₂]; nlinarith [hα_cos_lo]
+  · refine involuteTMax_le_of_sq_le g₂ (by norm_num) ?_
     · rw [hrb₂, hra₂]; nlinarith [hα_cos_lo, sq_nonneg (Real.cos α - (0.939692 : ℝ))]
   · refine le_toothHalfAngle_of_bounds g₂ (P := 3.141592) (S := 0.342019) (C := 0.939694)
       (A := 0.349066) (Z := 40) (X := 0.000000) (Y := 0) (by norm_num [g₂, g₂]) (by norm_num)

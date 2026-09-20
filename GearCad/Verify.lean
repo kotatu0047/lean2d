@@ -1330,8 +1330,7 @@ Float の符号判定のみ）"
       { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
         src := s!"theorem verified_tipNotPointed{n} : ToothTipNotPointed G{n} := by
   refine {tipRefine (v.shortTipPhiKind z x) s!"G{n}" sthi blo}
-  · refine involuteTMax_le_of_sq_le G{n} (by norm_num) ?_ ?_
-    · rw [hRb{n}]; nlinarith [hα_cos_lo]
+  · refine involuteTMax_le_of_sq_le G{n} (by norm_num) ?_
     · have hsq : addendumRadius G{n} ^ 2 ≤ ({raHi} : ℝ) ^ 2 := by
         nlinarith [hRa{n}_hi, hRa{n}_lo]
       rw [hRb{n}]
@@ -1348,8 +1347,7 @@ Float の符号判定のみ）"
       { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
         src := s!"theorem verified_tipNotPointed{n} : ToothTipNotPointed {gn n} := by
   refine {tipRefine (v.tipPhiKind z x) (gn n) thi blo}
-  · refine involuteTMax_le_of_sq_le {gn n} (by norm_num) ?_ ?_
-    · rw [hrb{n}]; nlinarith [hα_cos_lo]
+  · refine involuteTMax_le_of_sq_le {gn n} (by norm_num) ?_
     · rw [hrb{n}, hra{n}]; nlinarith [hα_cos_lo, sq_nonneg (Real.cos α - ({clo} : ℝ))]
   · refine le_toothHalfAngle_of_bounds {gn n} (P := 3.141592) (S := {slo}) (C := {chi})
       (A := {ahi}) (Z := {z}) (X := {xlo}) (Y := 0) (by norm_num [{gn n}, g{n}]) (by norm_num)
@@ -1374,8 +1372,7 @@ Float の符号判定のみ）"
       { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
         src := s!"theorem verified_tipPointed{n} : ¬ ToothTipNotPointed G{n} := by
   refine {tipPointedRefine (v.shortTipPhiLoKind z x) s!"G{n}" stlo bhi2}
-  · refine le_involuteTMax_of_le_sq G{n} (by norm_num) ?_ ?_
-    · rw [hRb{n}]; nlinarith [hα_cos_lo]
+  · refine le_involuteTMax_of_le_sq G{n} (by norm_num) ?_
     · have hsq : ({fmtR (v.shortTipRadLo z x)} : ℝ) ^ 2 ≤ addendumRadius G{n} ^ 2 := by
         nlinarith [hRa{n}_lo]
       rw [hRb{n}]
@@ -1405,8 +1402,7 @@ Float の符号判定のみ）"
       { label := s!"歯先が尖らない（歯車 {n}）", statement := s!"0 < ψ_a{n}"
         src := s!"theorem verified_tipPointed{n} : ¬ ToothTipNotPointed {gn n} := by
   refine {tipPointedRefine (v.tipPhiLoKind z x) (gn n) tlo2 bhi}
-  · refine le_involuteTMax_of_le_sq {gn n} (by norm_num) ?_ ?_
-    · rw [hrb{n}]; nlinarith [hα_cos_lo]
+  · refine le_involuteTMax_of_le_sq {gn n} (by norm_num) ?_
     · rw [hrb{n}, hra{n}]; nlinarith [hα_cos_hi, hα_cos_lo]
   · refine toothHalfAngle_le_of_bounds {gn n} (Q := 3.141593) (A := {alo}) (Z := {z})
       (TU := {fmtR v.tanHi}) (X := {fmtR (v.shiftAngleHi z x)}) (Y := 0)

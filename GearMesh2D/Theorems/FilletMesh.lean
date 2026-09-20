@@ -49,7 +49,7 @@ theorem formParam_gear40_le_tip :
   have hφ : 0 ≤ cornerContactRollAngle gear40 (rackTipDepth gear40) := by
     rw [cornerContactRollAngle, rackTipDepth_gear40, baseRadius_gear40]
     positivity
-  have htan := tan_pressureAngle_le_involuteTMax gear40 baseRadius_gear40_pos
+  have htan := tan_pressureAngle_le_involuteTMax gear40
     pitchRadius_le_addendumRadius_gear40
   rw [formParam]
   linarith
@@ -69,7 +69,7 @@ theorem filletHypotheses_gear40 : FilletHypotheses gear40 (rackTipDepth gear40) 
 theorem closedToothFillet_is_closed_gear40 :
     (closedToothFilletCurve gear40 (rackTipDepth gear40)).γ 4 =
       (closedToothFilletCurve gear40 (rackTipDepth gear40)).γ 0 :=
-  closedToothFillet_is_closed gear40 _ baseRadius_gear40_pos
+  closedToothFillet_is_closed gear40 _
 
 /-- **具体例: 歯元トロコイド付きの歯廓は `37.5 ≤ ‖γ s‖ ≤ 42` に収まる。**
 
@@ -90,7 +90,7 @@ theorem fillet_form_join_gear40 :
       rotatePoint (-toothHalfAngle gear40)
         (involutePoint (baseRadius gear40) (formParam gear40 (rackTipDepth gear40))) :=
   by rw [← pitchHalfAngle_of_profileShift_zero gear40 rfl rfl]
-     exact fillet_form_join gear40 _ baseRadius_gear40_pos
+     exact fillet_form_join gear40 _
 
 end Example
 

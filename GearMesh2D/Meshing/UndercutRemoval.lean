@@ -218,8 +218,9 @@ theorem interferenceDepth_eq_sub (g : GearProfile) :
   linear_combination (pitchRadius g) * Real.sin_sq_add_cos_sq g.pressureAngle
 
 /-- 基円はピッチ円より真に内側（`0 < α < π/2` なので `cos α < 1`）。 -/
-theorem baseRadius_lt_pitchRadius (g : GearProfile) (hb : 0 < baseRadius g) :
+theorem baseRadius_lt_pitchRadius (g : GearProfile) :
     baseRadius g < pitchRadius g := by
+  have hb := baseRadius_pos g
   have hcos : 0 < Real.cos g.pressureAngle :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
       g.pressureAngle_lt_pi_div_two⟩
@@ -239,11 +240,11 @@ theorem baseRadius_lt_pitchRadius (g : GearProfile) (hb : 0 < baseRadius g) :
 工具が切っている間（`t' = tan α - φ ≥ 0`、すなわち接触が基円の接点より手前）、
 歯面のどの点も工具の材料側（負の側）に入らない。 -/
 theorem flankSignedDist_nonneg_of_noUndercut (g : GearProfile) (φ t : ℝ)
-    (hb : 0 ≤ baseRadius g) (ht : 0 ≤ t) (ht' : 0 ≤ Real.tan g.pressureAngle - φ)
+    (ht : 0 ≤ t) (ht' : 0 ≤ Real.tan g.pressureAngle - φ)
     (hπ : t - (Real.tan g.pressureAngle - φ) ≤ Real.pi) :
     0 ≤ flankSignedDist g φ (flankPointAt g φ t) := by
   rw [flankSignedDist_flankPointAt]
-  exact signedDist_nonneg hb ht ht' hπ
+  exact signedDist_nonneg (baseRadius_pos g).le ht ht' hπ
 
 /-- **切下げがなければ、工具が切っている間ずっと歯面は削られない。**
 
@@ -251,10 +252,11 @@ theorem flankSignedDist_nonneg_of_noUndercut (g : GearProfile) (φ t : ℝ)
 切下げがなければ接触は基円の接点より手前にあり、歯面のどの点も
 工具の材料側に入らない。 -/
 theorem flankSignedDist_nonneg_of_noUndercut_of_cutting (g : GearProfile) (φ t : ℝ)
-    (hb : 0 < baseRadius g) (hu : NoUndercut g)
+    (hu : NoUndercut g)
     (hcut : rackDepth g (rackContactPoint g φ) ≤ rackCutDepth g)
     (ht : 0 ≤ t) (hπ : t - (Real.tan g.pressureAngle - φ) ≤ Real.pi) :
     0 ≤ flankSignedDist g φ (flankPointAt g φ t) := by
+  have hb := baseRadius_pos g
   have hsin := sin_pressureAngle_pos g
   have hcos : 0 < Real.cos g.pressureAngle :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
@@ -275,13 +277,14 @@ theorem flankSignedDist_nonneg_of_noUndercut_of_cutting (g : GearProfile) (φ t 
   rw [hint] at hu'
   have hφ : φ ≤ Real.tan g.pressureAngle := by
     have : baseRadius g * φ ≤ baseRadius g * Real.tan g.pressureAngle := le_trans hle hu'
-    exact le_of_mul_le_mul_left this hb
-  exact flankSignedDist_nonneg_of_noUndercut g φ t hb.le ht (by linarith) hπ
+    exact le_of_mul_le_mul_left this (baseRadius_pos g)
+  exact flankSignedDist_nonneg_of_noUndercut g φ t ht (by linarith) hπ
 
 /-- 工具が基円の接点を越えて切るのは、切下げが起きるときに限る。 -/
-theorem tan_lt_rackCutDistance_div_baseRadius_iff (g : GearProfile) (hb : 0 < baseRadius g) :
+theorem tan_lt_rackCutDistance_div_baseRadius_iff (g : GearProfile) :
     ¬ NoUndercut g ↔
       Real.tan g.pressureAngle < rackCutDistance g / baseRadius g := by
+  have hb := baseRadius_pos g
   have hcos : 0 < Real.cos g.pressureAngle :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
       g.pressureAngle_lt_pi_div_two⟩
@@ -301,18 +304,19 @@ theorem tan_lt_rackCutDistance_div_baseRadius_iff (g : GearProfile) (hb : 0 < ba
 * 工具の材料側（符号付き距離が負）に入る
 
 ことを示す。つまりその歯面点は工具に削り取られる。 -/
-theorem exists_removed_flankPoint_of_undercut (g : GearProfile) (hb : 0 < baseRadius g)
+theorem exists_removed_flankPoint_of_undercut (g : GearProfile)
     (h : ¬ NoUndercut g) :
     ∃ φ t : ℝ, rackDepth g (rackContactPoint g φ) ≤ rackCutDepth g ∧ 0 < t ∧
       0 < rackDepth g (flankPointAt g φ t) ∧
       rackDepth g (flankPointAt g φ t) < rackCutDepth g ∧
       flankSignedDist g φ (flankPointAt g φ t) < 0 := by
+  have hb := baseRadius_pos g
   have hcos : 0 < Real.cos g.pressureAngle :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith [g.pressureAngle_pos, Real.pi_pos],
       g.pressureAngle_lt_pi_div_two⟩
   have hsin := sin_pressureAngle_pos g
   have hsin1 : Real.sin g.pressureAngle ≤ 1 := Real.sin_le_one _
-  have hpb := baseRadius_lt_pitchRadius g hb
+  have hpb := baseRadius_lt_pitchRadius g
   have hid : interferenceDepth g < rackCutDepth g := by
     unfold NoUndercut at h
     linarith [not_le.mp h]

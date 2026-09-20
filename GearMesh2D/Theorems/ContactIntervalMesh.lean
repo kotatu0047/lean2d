@@ -83,8 +83,8 @@ theorem contactInterval_gear20 :
           addendumRadius gear20 ∧
         dist2D (lineOfActionPoint (baseRadius gear20) pressureAngle20 s) (mkPoint 40 0) ≤
           addendumRadius gear20} :=
-  flankRange_inter_eq_setOf gear20 gear20 40 pressureAngle20 baseRadius_gear20_pos
-    baseRadius_le_addendumRadius_gear20 baseRadius_gear20_pos
+  flankRange_inter_eq_setOf gear20 gear20 40 pressureAngle20
+    baseRadius_le_addendumRadius_gear20
     baseRadius_le_addendumRadius_gear20 lineOfAction_cond_gear20
 
 /-- **20×40 ペアのかみあい区間も同様。** -/
@@ -95,8 +95,8 @@ theorem contactInterval_gear20_gear40 :
           addendumRadius gear20 ∧
         dist2D (lineOfActionPoint (baseRadius gear20) pressureAngle20 s) (mkPoint 60 0) ≤
           addendumRadius gear40} :=
-  flankRange_inter_eq_setOf gear20 gear40 60 pressureAngle20 baseRadius_gear20_pos
-    baseRadius_le_addendumRadius_gear20 baseRadius_gear40_pos
+  flankRange_inter_eq_setOf gear20 gear40 60 pressureAngle20
+    baseRadius_le_addendumRadius_gear20
     baseRadius_le_addendumRadius_gear40 lineOfAction_cond_gear20_gear40
 
 /-- **`gear20` の接触区間の上端は歯廓の歯先で、歯先円 `r_a = 22` と作用線の交点。** -/
@@ -106,7 +106,7 @@ theorem contactPoint_tip_gear20 (θ : ℝ)
         rotatePoint (θ - toothHalfAngle gear20) (gear20.rightFlankγ 1) ∧
       contactPos (baseRadius gear20) pressureAngle20 θ = approachLength gear20 ∧
       dist2D (contactPoint (baseRadius gear20) pressureAngle20 θ) origin = 22 := by
-  have h := contactPoint_tip gear20 pressureAngle20 θ baseRadius_gear20_pos
+  have h := contactPoint_tip gear20 pressureAngle20 θ
     baseRadius_le_addendumRadius_gear20 involuteTMax_gear20_pos htip
   rw [addendumRadius_gear20] at h
   exact h
@@ -126,12 +126,10 @@ theorem measuredToothThickness_gear20_within_tolerance :
         circularArcPoint (pitchRadius gear20) θL ∧
       |measuredToothThickness (pitchRadius gear20) θR θL - nominalToothThickness gear20| ≤
         curveToothThicknessBudget 0.1 :=
-  measuredToothThickness_within_tolerance_of_standard gear20 0.1 rfl rfl baseRadius_gear20_pos
-    pitchRadius_le_addendumRadius_gear20 involuteTMax_gear20_pos
-    (dist_rightFlank_pitchParam gear20 baseRadius_gear20_pos
-      pitchRadius_le_addendumRadius_gear20 involuteTMax_gear20_pos)
-    (dist_leftFlank_pitchParam gear20 baseRadius_gear20_pos
-      pitchRadius_le_addendumRadius_gear20 involuteTMax_gear20_pos)
+  measuredToothThickness_within_tolerance_of_standard gear20 0.1 rfl rfl
+    pitchRadius_le_addendumRadius_gear20
+    (dist_rightFlank_pitchParam gear20 pitchRadius_le_addendumRadius_gear20)
+    (dist_leftFlank_pitchParam gear20 pitchRadius_le_addendumRadius_gear20)
     (by rw [dist2D_self]; norm_num)
     (by rw [dist2D_self]; norm_num)
 
@@ -152,18 +150,14 @@ theorem backlash_gear20_gear40_le :
           (measuredToothThickness (pitchRadius gear40) θR₂ θL₂)| ≤
         curveToothThicknessBudget 0.1 + curveToothThicknessBudget 0.05 :=
   abs_circumferentialBacklash_le_of_pitchCrossings gear20 gear40 0.1 0.05 rfl rfl rfl rfl rfl
-    baseRadius_gear20_pos pitchRadius_le_addendumRadius_gear20 involuteTMax_gear20_pos
-    baseRadius_gear40_pos pitchRadius_le_addendumRadius_gear40 involuteTMax_gear40_pos
-    (dist_rightFlank_pitchParam gear20 baseRadius_gear20_pos
-      pitchRadius_le_addendumRadius_gear20 involuteTMax_gear20_pos)
-    (dist_leftFlank_pitchParam gear20 baseRadius_gear20_pos
-      pitchRadius_le_addendumRadius_gear20 involuteTMax_gear20_pos)
+    pitchRadius_le_addendumRadius_gear20
+    pitchRadius_le_addendumRadius_gear40
+    (dist_rightFlank_pitchParam gear20 pitchRadius_le_addendumRadius_gear20)
+    (dist_leftFlank_pitchParam gear20 pitchRadius_le_addendumRadius_gear20)
     (by rw [dist2D_self]; norm_num)
     (by rw [dist2D_self]; norm_num)
-    (dist_rightFlank_pitchParam gear40 baseRadius_gear40_pos
-      pitchRadius_le_addendumRadius_gear40 involuteTMax_gear40_pos)
-    (dist_leftFlank_pitchParam gear40 baseRadius_gear40_pos
-      pitchRadius_le_addendumRadius_gear40 involuteTMax_gear40_pos)
+    (dist_rightFlank_pitchParam gear40 pitchRadius_le_addendumRadius_gear40)
+    (dist_leftFlank_pitchParam gear40 pitchRadius_le_addendumRadius_gear40)
     (by rw [dist2D_self]; norm_num)
     (by rw [dist2D_self]; norm_num)
 

@@ -93,6 +93,57 @@ theorem pitchRadius_nonneg (g : GearProfile) : 0 ≤ pitchRadius g := by
   · exact mul_nonneg (le_of_lt g.module_pos) (Nat.cast_nonneg _)
   · norm_num
 
+/-! ## 構造体のフィールドから無条件に出る正値性
+
+`0 < r_b` や `0 < r_p` は、モジュール・歯数・圧力角の制約（`module_pos`,
+`teeth_pos`, `pressureAngle_pos`, `pressureAngle_lt_pi_div_two`）から直接出る。
+以前はこれらを仮説として持ち回っていたが、無条件に証明できるので不要。 -/
+
+/-- 圧力角の余弦は正（`0 < α < π/2`）。 -/
+theorem cos_pressureAngle_pos (g : GearProfile) : 0 < Real.cos g.pressureAngle :=
+  Real.cos_pos_of_mem_Ioo
+    ⟨by linarith [g.pressureAngle_pos, Real.pi_pos], g.pressureAngle_lt_pi_div_two⟩
+
+/-- 圧力角の余弦は 1 未満（`α > 0`）。 -/
+theorem cos_pressureAngle_lt_one (g : GearProfile) : Real.cos g.pressureAngle < 1 := by
+  have := Real.cos_lt_cos_of_nonneg_of_le_pi (le_refl (0 : ℝ))
+    (by linarith [g.pressureAngle_lt_pi_div_two, Real.pi_pos]) g.pressureAngle_pos
+  simpa using this
+
+theorem pitchRadius_pos (g : GearProfile) : 0 < pitchRadius g := by
+  have hz : (0 : ℝ) < (g.teeth : ℝ) := Nat.cast_pos.mpr g.teeth_pos
+  have hm := g.module_pos
+  unfold pitchRadius
+  positivity
+
+theorem pitchRadius_ne_zero (g : GearProfile) : pitchRadius g ≠ 0 := (pitchRadius_pos g).ne'
+
+/-- **基円半径は無条件に正。**`r_b = r_p cos α` で、両方とも正。 -/
+theorem baseRadius_pos (g : GearProfile) : 0 < baseRadius g :=
+  mul_pos (pitchRadius_pos g) (cos_pressureAngle_pos g)
+
+theorem baseRadius_ne_zero (g : GearProfile) : baseRadius g ≠ 0 := (baseRadius_pos g).ne'
+
+/-- 基円半径はピッチ半径より **真に** 小さい（`cos α < 1`）。 -/
+theorem baseRadius_lt_pitchRadius (g : GearProfile) : baseRadius g < pitchRadius g := by
+  have hp := pitchRadius_pos g
+  have hc := cos_pressureAngle_lt_one g
+  unfold baseRadius
+  nlinarith
+
+/-- **`r_p ≤ r_a` なら involute パラメータの上限は正。**
+
+`r_b < r_p ≤ r_a` なので `(r_a/r_b)² > 1`。これで `hb` に続いて `htm` も
+仮説から外れる。 -/
+theorem involuteTMax_pos (g : GearProfile) (hpa : pitchRadius g ≤ addendumRadius g) :
+    0 < involuteTMax g := by
+  have hb := baseRadius_pos g
+  have hlt : baseRadius g < addendumRadius g :=
+    lt_of_lt_of_le (baseRadius_lt_pitchRadius g) hpa
+  have hratio : 1 < addendumRadius g / baseRadius g := (one_lt_div hb).mpr hlt
+  unfold involuteTMax
+  exact Real.sqrt_pos.mpr (by nlinarith [hratio])
+
 theorem addendumRadius_gt_dedendumRadius (g : GearProfile) :
     dedendumRadius g < addendumRadius g := by
   unfold addendumRadius dedendumRadius
@@ -278,10 +329,10 @@ theorem involutePoint_tMax_dist (g : GearProfile) (hrb : 0 < baseRadius g)
 
 /-- `t_max < π/2` なら involute 先端の `x` 成分は正。 -/
 theorem involute_tip_x_pos_of_tMax_lt_pi_div_two (g : GearProfile)
-    (hb : 0 < baseRadius g) (ht : 0 < involuteTMax g) (hlt : involuteTMax g < Real.pi / 2) :
+    (ht : 0 < involuteTMax g) (hlt : involuteTMax g < Real.pi / 2) :
     0 < (involutePoint (baseRadius g) (involuteTMax g)) 0 := by
   simp only [involutePoint, mkPoint]
-  apply mul_pos hb
+  apply mul_pos (baseRadius_pos g)
   have hcos : 0 < Real.cos (involuteTMax g) :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith [ht, hlt], by linarith [ht, hlt, Real.pi_pos]⟩
   have hsin : 0 < Real.sin (involuteTMax g) :=
@@ -297,10 +348,10 @@ theorem involute_tip_x_pos_of_tMax_lt_pi_div_two (g : GearProfile)
 
 `π > 3` より `(π/2)² > 9/4` なので、`(r_a/r_b)² - 1 ≤ 9/4` で十分。 -/
 theorem involuteTMax_lt_pi_div_two_of_sq_le (g : GearProfile)
-    (hb : 0 < baseRadius g)
     (h : 4 * addendumRadius g ^ 2 ≤ 13 * baseRadius g ^ 2) :
     involuteTMax g < Real.pi / 2 := by
   have hratio_sq : (addendumRadius g / baseRadius g) ^ 2 ≤ 13 / 4 := by
+    have hb := baseRadius_pos g
     rw [div_pow, div_le_iff₀ (by positivity : (0 : ℝ) < baseRadius g ^ 2)]
     linarith
   have hpi : (9 : ℝ) / 4 < (Real.pi / 2) ^ 2 := by nlinarith [Real.pi_gt_three]
@@ -324,9 +375,7 @@ theorem involuteTMax_lt_pi_div_two_of_standard (g : GearProfile)
   have hcos_pos : 0 < Real.cos g.pressureAngle := by linarith
   have hp : 0 < pitchRadius g := by
     unfold pitchRadius; nlinarith [hm, hz']
-  have hb : 0 < baseRadius g := by
-    unfold baseRadius; exact mul_pos hp hcos_pos
-  refine involuteTMax_lt_pi_div_two_of_sq_le g hb ?_
+  refine involuteTMax_lt_pi_div_two_of_sq_le g ?_
   have hc2 : 9 / 16 ≤ Real.cos g.pressureAngle ^ 2 := by nlinarith [hcos]
   have hx' := abs_le.mp hx
   have hzsq : 4 * ((g.teeth : ℝ) + 4) ^ 2 ≤ 13 * (g.teeth : ℝ) ^ 2 * (9 / 16) := by
