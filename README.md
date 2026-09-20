@@ -16,7 +16,7 @@ involute 歯車の噛み合いを Lean 4 で形式化するライブラリ。
 | 区分 | 内容 |
 |---|---|
 | Phase 0 | 距離・パラメータ曲線 |
-| Phase 1 | involute、`GearProfile`、`nominal_meshes` |
+| Phase 1 | involute、`GearProfile`、`nominal_noRadialInterference` |
 | Phase 2 | `within_tolerance`、`tolerance_implies_mesh` |
 | Phase 3 | 接触・伝達比 |
 | 閉曲線歯廓 | 1 歯分閉曲線・全歯外郭・閉性・C⁰ 連続 |
@@ -89,7 +89,7 @@ m = 2.000000, z₁ = 20, z₂ = 40, α = 20.000000°, x₁ = 0.000000, x₂ = 0.
 
 ✔ 同一モジュール                 m₁ = m₂                m = 2.000000 mm
 ✔ 切下げ限界の歯数（歯車 ₁）          17 ≤ z₁                z₁ = 20
-✔ かみ合い                    Meshes g₁ g₂ a₀        頂隙 0.500000 / 0.500000 mm
+✔ かみ合い                    NoRadialInterference g₁ g₂ a₀        頂隙 0.500000 / 0.500000 mm
 ✔ 臨界公差                    L_max = m/4            L_max = 0.500000 mm
 ✔ 伝達比                     correctTransmission …   2.000000 : 1
 ✔ 閉曲線歯廓（歯車 ₁）             ClosedToothHypotheses g₁
@@ -146,7 +146,7 @@ Lean に証明させる**。そのうえで作用中心距離 `a₀ ≤ a_w`、�
                                           α_w = 22.721087°（探索上限 β = 26°）
 ✔ 作用中心距離       a₀ ≤ a_w             a₀ = 60.000000 → a_w = 61.125110 mm
 ✔ 頂隙（角度転位）     頂隙 = 0.25 m        Δy = 0.037445（歯末のたけ減少）
-✔ かみ合い（角度転位）   Meshes g₁ g₂ a_w     頂隙 0.500000 / 0.500000 mm
+✔ かみ合い（角度転位）   NoRadialInterference g₁ g₂ a_w     頂隙 0.500000 / 0.500000 mm
 ```
 
 `α_w` を挟む 2 つの角度 `γ ≤ α_w ≤ β` を 0.05° 刻みで自動的に選ぶので、
@@ -199,6 +199,42 @@ process (L_radial = 0.1, L_profile = 0.01, Δa = -0.005, Δa_max = 0.02,
 |---|---|---|---|
 | `L_radial` | 歯先・歯底の半径 → 歯頂干渉 | `L_max = m/4` | 0.5 mm |
 | `L_profile` | 歯形曲線 → 歯厚 → バックラッシュ | `(Δs + 2Δa tanα − f_p − j_min)·cos α/2` | 0.04 mm |
+
+### `Meshes` は一番強い主張を指す
+
+「かみ合う」と言えるには 2 つ要る。**歯先が相手の歯底に当たらないこと**（静的、
+半径の関係だけで決まる）と、**回転しても接触が途切れないこと**（動的、
+かみあい率 `ε ≥ 1`）。片方だけでは足りない——半径が干渉しなくても `ε < 1` なら
+歯が離れる瞬間があり、そこで駆動が途切れる。
+
+以前は弱いほう（半径の条件だけ）を `Meshes` と呼んでいた。名前が主張より弱いと、
+`Meshes` が成り立っているのにかみ合わない設計が作れてしまう。いまは
+
+```lean
+def NoRadialInterference (g₁ g₂ : GearProfile) (a : ℝ) : Prop :=
+  0 ≤ radialGap g₁ g₂ a ∧ 0 ≤ radialGap g₂ g₁ a
+
+def Meshes (g₁ g₂ : GearProfile) (a αw : ℝ) : Prop :=
+  NoRadialInterference g₁ g₂ a ∧ 1 ≤ contactRatio g₁ g₂ a αw
+```
+
+と分けてある（`Meshing/NoRadialInterference.lean` と `Meshing/Meshes.lean`）。
+
+### かみ合わせられる対
+
+```lean
+def MeshablePair (g₁ g₂ : GearProfile) : Prop :=
+  g₁.module = g₂.module ∧ g₁.pressureAngle = g₂.pressureAngle
+```
+
+中心距離も歯形の誤差も関係しない、2 枚の諸元だけで決まる条件。基礎円ピッチ
+`p_b = π m cos α` の一致と同値で（`MeshablePair.basePitch_eq`）、**かみあい率が
+意味を持つための前提**でもある——`contactRatio` は `lengthOfAction / basePitch g₁`
+と `g₁` のピッチで割るので、2 枚のピッチが違えばその量自体が定義できない。
+
+`conjugateInvolutePair` はこれと同じ条件である。以前は「圧力角が一致」かつ
+「基円/ピッチ比が一致」の連言だったが、`baseRadius / pitchRadius = cos α` なので
+後者は前者から従う冗長な条件だった。代わりに抜けていたモジュールの一致を入れてある。
 
 ### 廃止された旧 JIS B 1703 の表
 
@@ -543,7 +579,7 @@ lake exe gearcad verify --m 2 --z1 20 --z2 40 --alpha 20 \
 | `--backlash 1703` | 旧 JIS B 1703（廃止）の表から `j_min` / `j_max` を引く |
 
 `verify` が生成するファイルは、パラメータから `mkStandard` で `GearProfile` の
-インスタンスを作り、`nominal_meshes_mkStandard`（かみ合い）、`L_max_mkStandard`
+インスタンスを作り、`nominal_noRadialInterference_mkStandard`（かみ合い）、`L_max_mkStandard`
 （臨界公差 `m/4`）、`correctTransmission_mkStandard`（伝達比）、
 `closedToothHypotheses_mkStandard`（閉曲線歯廓）、`noUndercut_mkStandard`
 （切下げなし）を適用する。`π` の数値評価から
@@ -651,8 +687,8 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 
 | 定理 | ファイル | 内容 |
 |------|---------|------|
-| `Meshes` | `Meshing/Meshes.lean` | 噛み合いの定義。歯頂円と相手の歯底円の隙間が**両方向とも**非負。中心距離を固定しないので `a₀` でも `a_w` でも使える |
-| `nominal_meshes` | `Theorems/NominalMesh.lean` | ノミナル歯車ペアは標準中心距離で噛み合う |
+| `NoRadialInterference` | `Meshing/NoRadialInterference.lean` | 噛み合いの定義。歯頂円と相手の歯底円の隙間が**両方向とも**非負。中心距離を固定しないので `a₀` でも `a_w` でも使える |
+| `nominal_noRadialInterference` | `Theorems/NominalMesh.lean` | ノミナル歯車ペアは標準中心距離で噛み合う |
 | `tolerance_implies_mesh` | `Theorems/ToleranceMesh.lean` | 公差 `L ≤ L_max` なら実形状も噛み合う |
 | `tolerance_implies_mesh_standard` | `Theorems/StandardGearMesh.lean` | 同、標準歯ペア向けに前提を整理した版 |
 | `L_max_standard` | `Meshing/Interference.lean` | 臨界公差は `L_max = m/4`（歯数・圧力角に非依存） |
@@ -967,7 +1003,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 
 | 定理 | ファイル | 内容 |
 |------|---------|------|
-| `nominal_meshes_withProfileShift` | `Theorems/ProfileShiftMesh.lean` | 高さ転位ペアも標準中心距離で噛み合う |
+| `nominal_noRadialInterference_withProfileShift` | `Theorems/ProfileShiftMesh.lean` | 高さ転位ペアも標準中心距離で噛み合う |
 | `L_max_withProfileShift` | 同上 | 転位しても `L_max = m/4` |
 | `addendumRadius_withProfileShift` | `Geometry/GearProfile.lean` | 転位で歯頂円半径が `m x` 増える |
 
@@ -1004,7 +1040,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 
 | 定理 | 内容 |
 |------|------|
-| `nominal_meshes_mkStandard` | 標準中心距離で噛み合う |
+| `nominal_noRadialInterference_mkStandard` | 標準中心距離で噛み合う |
 | `L_max_mkStandard` | `L_max = m/4` |
 | `correctTransmission_mkStandard` | 伝達比 `z₂ : z₁` |
 | `kinematicTransmission_mkStandard` | すべりなしから伝達比を導出 |
@@ -1095,7 +1131,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 
 | 定理 | 内容 |
 |------|------|
-| `nominal_meshes_gear20_gear40` | 20×40 歯、中心距離 60 mm |
+| `nominal_noRadialInterference_gear20_gear40` | 20×40 歯、中心距離 60 mm |
 | `L_max_gear20` | 臨界公差 `L_max = 0.5` mm |
 | `tolerance_implies_mesh_gear20_gear40` | 公差 0.1 mm で噛み合い |
 | `correctTransmission_gear20_gear40` | 伝達比 2:1 |
@@ -1104,7 +1140,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `closedTooth_norm_ge_gear20` | 歯廓は `17.5 ≤ ‖p‖ ≤ 22` mm に収まる |
 | `fullGearOutline_disjoint_rootCore_gear20_gear40` | 外郭と相手の芯が交わらない |
 | `radialGap_gear20_gear40` | 頂隙 0.5 mm |
-| `nominal_meshes_gear20_shift` | 高さ転位ペア（`x = ±0.3`）の噛み合い |
+| `nominal_noRadialInterference_gear20_shift` | 高さ転位ペア（`x = ±0.3`）の噛み合い |
 | `contactInterval_gear20_gear40` | かみあい区間 = 作用線が両歯先円で切り取る線分 |
 | `contactPoint_tip_gear20` | 接触区間の上端は歯廓の歯先、歯先円 `r_a = 22` mm 上 |
 | `toothTipNotPointed_gear20` | 歯先が尖らない（歯先円上の歯厚が正） |
@@ -1117,7 +1153,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 |------|------|
 | 歯切り量 | 標準歯・高さ転位・角度転位に対応。角度転位では作用圧力角を仮定として受け取る（involute 関数の逆解は閉じた式で書けない） |
 | 形状誤差 | 法線方向偏差 + 歯頂/歯底オフセット |
-| 非干渉 | 各方向の頂隙が非負（`Meshes`）、歯頂包絡と相手の芯の分離（`noCoreOverlap`）、切下げ限界（`NoUndercut`）と歯元干渉（`NoFilletInterference`） |
+| 非干渉 | 各方向の頂隙が非負（`NoRadialInterference`）、歯頂包絡と相手の芯の分離（`noCoreOverlap`）、切下げ限界（`NoUndercut`）と歯元干渉（`NoFilletInterference`） |
 | 噛み合い | 中心距離 + 非干渉 |
 | 接触 | ピッチ円外接 + 共役ペア（簡略版）。かみあい率の区間モデルは involute の幾何から導出済み（接触点が回転角に比例して動くこと、区間の端が歯先円と作用線の交点であること） |
 | 伝達 | すべりなし条件から角速度比を導出。接触点は作用線上の位置として追跡できる（`contactPos`、はすばでは接触線） |
@@ -1127,7 +1163,7 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 
 1. 全体像: [gear_mesh_2d_prototype.md](gear_mesh_2d_prototype.md)
 2. 定理から入る: `Theorems/NominalMesh.lean` → `ToleranceMesh.lean` → `StandardGearMesh.lean`
-3. 定義を追う: `Geometry/GearProfile.lean` → `Geometry/ClosedTooth.lean` → `Tolerance/Deviation.lean` → `Meshing/Meshes.lean`
+3. 定義を追う: `Geometry/GearProfile.lean` → `Geometry/ClosedTooth.lean` → `Tolerance/Deviation.lean` → `Meshing/NoRadialInterference.lean`
 4. 幾何の裏付け: `Geometry/OutlineBounds.lean` → `Meshing/Region.lean`
 
 ## 依存

@@ -6,9 +6,18 @@ import Mathlib.Data.Nat.Cast.Basic
 /-!
 # 2D 歯車プロファイル
 
-標準外歯車（歯切り量係数 `x = 0`）の設計パラメータと involute 1 歯分の曲線。
+外歯車の**設計**パラメータと involute 1 歯分の曲線。転位（`profileShift`）、
+歯末のたけ減少（`addendumShortening`）、設計上の歯厚減少（`toothThinning`）を
+持つので、標準歯はこの構造の `x = Δy = Δs = 0` の場合にあたる。
 
-形状誤差は `addendumOffset` / `dedendumOffset` で表現する（法線方向偏差の簡略モデル）。
+**ここにあるのは設計だけである。**作った現物の歯形が設計からどれだけずれるかは
+`Tolerance/ActualFlank.lean` の `ActualRightFlank`（設計の歯面の近くにある連続
+曲線）が持ち、工程の誤差は `GearCad` の `ProcessSpec` が持つ。現物にモジュールや
+転位係数は存在しないので、3 つを同じ型に混ぜない。
+
+`addendumOffset` / `dedendumOffset` は現物の誤差ではなく、**設計側で歯先・歯底の
+半径を標準からずらす量**である（歯先を落とす、歯底を深く切る）。半径方向の
+工程公差は別のチャンネル（`L_radial`）で、`NoRadialInterferenceWithTolerance` が受け取る。
 -/
 
 namespace GearMesh2D
@@ -21,9 +30,12 @@ structure GearProfile where
   teeth : ℕ
   /-- 圧力角 [rad]。 -/
   pressureAngle : ℝ
-  /-- 歯頂半径の偏差（ノミナル形状では 0）。 -/
+  /-- 歯先円半径を標準からずらす量 [mm]（標準歯では 0）。
+
+  **設計値であって製造誤差ではない。**歯先を落とす設計などに使う。現物の
+  半径のばらつきは工程側の `L_radial` で扱う。 -/
   addendumOffset : ℝ
-  /-- 歯底半径の偏差（ノミナル形状では 0）。 -/
+  /-- 歯底円半径を標準からずらす量 [mm]（標準歯では 0）。 -/
   dedendumOffset : ℝ
   /-- 歯切り量係数 `x`（標準歯では 0）。 -/
   profileShift : ℝ := 0
@@ -75,10 +87,26 @@ noncomputable def dedendumRadius (g : GearProfile) : ℝ :=
     dedendumRadius g = pitchRadius g - 1.25 * g.module + g.dedendumOffset := by
   unfold dedendumRadius; rw [h]; ring
 
-/-- involute パラメータの上限（歯頂円との交点近似）。 -/
+/-- involute パラメータの上限。歯先円との交点をとる `t`。
+
+**近似ではなく厳密である。**involute の極形式は `r = r_b √(1 + t²)` なので、
+`r = r_a` を `t` について解くと `t = √((r_a/r_b)² − 1)` がそのまま出る。
+
+⚠️ **`r_a < r_b` のときはジャンク値 `0` を返す。**Mathlib の `Real.sqrt` は
+負の引数に `0` を返すからで、この場合 `involuteTMax` は歯先円との交点を表さない
+（歯先円が基円の内側にあり、そもそも involute 歯形が存在しない）。意味のある値で
+あることを使う定理は `pitchRadius g ≤ addendumRadius g` を仮定して
+`involuteTMax_pos` を経由すること。`involuteTMax_nonneg` はこの仮定なしでも
+成り立つが、**それはジャンク値でも成り立つという意味でしかない**。 -/
 noncomputable def involuteTMax (g : GearProfile) : ℝ :=
   Real.sqrt ((addendumRadius g / baseRadius g) ^ 2 - 1)
 
+/-- `involuteTMax` は常に非負。
+
+`Real.sqrt` の値域からすぐ出るので、`r_a < r_b` のジャンク値 `0` でも成り立つ。
+**したがってこれは「歯形が存在する」ことを何も言っていない。**曲線の構築
+（`mkStandardToothCurve`）が `tMin ≤ tMax` を要求するのを満たすためだけの補題で、
+交点として意味があることは `involuteTMax_pos` が担う。 -/
 theorem involuteTMax_nonneg (g : GearProfile) : 0 ≤ involuteTMax g := by
   unfold involuteTMax
   exact Real.sqrt_nonneg _
@@ -143,6 +171,21 @@ theorem involuteTMax_pos (g : GearProfile) (hpa : pitchRadius g ≤ addendumRadi
   have hratio : 1 < addendumRadius g / baseRadius g := (one_lt_div hb).mpr hlt
   unfold involuteTMax
   exact Real.sqrt_pos.mpr (by nlinarith [hratio])
+
+/-- **`involuteTMax` が本当に歯先円との交点であることの特徴づけ。**
+
+`r_b ≤ r_a` なら `r_b √(1 + t_max²) = r_a`、すなわち `t_max` は歯先円上の点を
+与える。ジャンク値（`r_a < r_b` のときの `0`）と区別したいときはこれを使う。 -/
+theorem baseRadius_mul_sqrt_involuteTMax (g : GearProfile)
+    (hba : baseRadius g ≤ addendumRadius g) :
+    baseRadius g * Real.sqrt (1 + involuteTMax g ^ 2) = addendumRadius g := by
+  have hb : 0 < baseRadius g := baseRadius_pos g
+  have hdiv : (1 : ℝ) ≤ addendumRadius g / baseRadius g := (one_le_div hb).2 hba
+  have hsq : 1 + involuteTMax g ^ 2 = (addendumRadius g / baseRadius g) ^ 2 := by
+    unfold involuteTMax
+    rw [Real.sq_sqrt (by nlinarith)]; ring
+  rw [hsq, Real.sqrt_sq (by linarith), mul_div_cancel₀ _ (ne_of_gt hb)]
+
 
 theorem addendumRadius_gt_dedendumRadius (g : GearProfile) :
     dedendumRadius g < addendumRadius g := by

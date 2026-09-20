@@ -56,13 +56,13 @@ theorem standard_design_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
     by simp, h.addendumShortening₁, h.addendumShortening₂⟩
 
 /-- **高さ転位ペアも標準中心距離で噛み合う。** -/
-theorem nominal_meshes_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
+theorem nominal_noRadialInterference_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
     (h : standard_design g₁ g₂)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
-    Meshes (g₁.withProfileShift x) (g₂.withProfileShift (-x))
+    NoRadialInterference (g₁.withProfileShift x) (g₂.withProfileShift (-x))
       (standardCenterDistance (g₁.withProfileShift x) (g₂.withProfileShift (-x))) :=
-  nominal_meshes _ _ (standard_design_withProfileShift g₁ g₂ x h) h₁ h₂ h₃ h₄
+  nominal_noRadialInterference _ _ (standard_design_withProfileShift g₁ g₂ x h) h₁ h₂ h₃ h₄
 
 /-- 高さ転位ペアの伝達比は転位前と変わらない（歯数比のまま）。 -/
 theorem correctTransmission_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
@@ -96,9 +96,10 @@ theorem standard_design_gear20_shift : standard_design gear20_shift gear40_shift
   standard_design_withProfileShift gear20 gear40 0.3 standard_design_gear20_gear40
 
 /-- 具体例: 高さ転位ペアも標準中心距離 60 mm で噛み合う。 -/
-theorem nominal_meshes_gear20_shift :
-    Meshes gear20_shift gear40_shift (standardCenterDistance gear20_shift gear40_shift) :=
-  nominal_meshes_withProfileShift gear20 gear40 0.3 standard_design_gear20_gear40
+theorem nominal_noRadialInterference_gear20_shift :
+    NoRadialInterference gear20_shift gear40_shift
+      (standardCenterDistance gear20_shift gear40_shift) :=
+  nominal_noRadialInterference_withProfileShift gear20 gear40 0.3 standard_design_gear20_gear40
     gear20_addendumOffset gear20_dedendumOffset gear40_addendumOffset gear40_dedendumOffset
 
 /-- 具体例: 中心距離は転位しても 60 mm のまま。 -/

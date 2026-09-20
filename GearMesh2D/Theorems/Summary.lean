@@ -44,7 +44,7 @@ theorem mkStandard_summary (hz₁ : 0 < z₁) (hz₂ : 0 < z₂) (h₁ : 17 ≤ 
     (hcos : 3 / 4 ≤ Real.cos α)
     (hu₁ : 2 ≤ (z₁ : ℝ) * Real.sin α ^ 2) (hu₂ : 2 ≤ (z₂ : ℝ) * Real.sin α ^ 2) :
     -- 標準中心距離で噛み合う
-    Meshes (mkStandard m z₁ α hm hz₁ hα hα') (mkStandard m z₂ α hm hz₂ hα hα')
+    NoRadialInterference (mkStandard m z₁ α hm hz₁ hα hα') (mkStandard m z₂ α hm hz₂ hα hα')
         (standardCenterDistance (mkStandard m z₁ α hm hz₁ hα hα')
           (mkStandard m z₂ α hm hz₂ hα hα')) ∧
       -- 臨界公差は `m/4`
@@ -60,7 +60,7 @@ theorem mkStandard_summary (hz₁ : 0 < z₁) (hz₂ : 0 < z₂) (h₁ : 17 ≤ 
       -- 切下げがない
       NoUndercut (mkStandard m z₁ α hm hz₁ hα hα') ∧
       NoUndercut (mkStandard m z₂ α hm hz₂ hα hα') :=
-  ⟨nominal_meshes_mkStandard hm hα hα' hz₁ hz₂ h₁ h₂,
+  ⟨nominal_noRadialInterference_mkStandard hm hα hα' hz₁ hz₂ h₁ h₂,
     L_max_mkStandard hm hα hα' hz₁ hz₂,
     correctTransmission_mkStandard hm hα hα' hz₁ hz₂ h₁ h₂,
     closedToothHypotheses_mkStandard hm hα hα' hz₁ h₁ hcos,
@@ -81,11 +81,11 @@ namespace Example
 theorem gear20_gear40_summary (c₂ : Point2D) (b : ℝ)
     (hdist : dist (origin : Point2D) c₂ = standardCenterDistance gear20 gear40) :
     -- ノミナル形状は標準中心距離 60 mm で噛み合う
-    Meshes gear20 gear40 (standardCenterDistance gear20 gear40) ∧
+    NoRadialInterference gear20 gear40 (standardCenterDistance gear20 gear40) ∧
       -- 臨界公差は 0.5 mm
       L_max gear20 gear40 = 0.5 ∧
       -- 公差 0.1 mm 以内の実形状も噛み合う
-      Meshes gear20_actual gear40_actual
+      NoRadialInterference gear20_actual gear40_actual
         (actualCenterDistance gear20_actual gear40_actual) ∧
       -- 伝達比は 2 : 1
       correctTransmission gear20 gear40 (standardCenterDistance gear20 gear40) ∧
@@ -102,7 +102,7 @@ theorem gear20_gear40_summary (c₂ : Point2D) (b : ℝ)
       Disjoint (fullGearOutlineCurve gear20).image (rootCore gear40 c₂) ∧
       -- 3D: 歯幅 `b` の立体でも交わらない
       Disjoint (gearOutlineSolid gear20 b) (rootCoreSolid gear40 c₂ b) :=
-  ⟨nominal_meshes_gear20_gear40,
+  ⟨nominal_noRadialInterference_gear20_gear40,
     L_max_gear20_gear40,
     tolerance_implies_mesh_gear20_gear40,
     correctTransmission_gear20_gear40,

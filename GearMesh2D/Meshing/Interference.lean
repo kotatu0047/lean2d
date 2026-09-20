@@ -17,10 +17,10 @@ noncomputable def standardDedendumDepth (g : GearProfile) : ℝ :=
 /-- 2 歯車が中心距離 `a` で歯頂干渉を起こさない（和の形の旧条件）。
 
 歯頂-歯根の隙間の **和** についての条件で、閾値は `a + a₀`。噛み合い述語
-`Meshes` はこれではなく各方向の頂隙（`radialGap`）を使う。中心距離が `a₀` を
+`NoRadialInterference` はこれではなく各方向の頂隙（`radialGap`）を使う。中心距離が `a₀` を
 超えると和の条件は厳しくなりすぎるため（`noTipInterference_working_iff`）、
-角度転位では使えない。`a ≤ a₀` の範囲では `Meshes` から従う
-（`Meshes.noTipInterference`）。 -/
+角度転位では使えない。`a ≤ a₀` の範囲では `NoRadialInterference` から従う
+（`NoRadialInterference.noTipInterference`）。 -/
 def noTipInterference (g₁ g₂ : GearProfile) (a : ℝ) : Prop :=
   addendumRadius g₁ + addendumRadius g₂ ≤
     a + standardDedendumDepth g₁ + standardDedendumDepth g₂

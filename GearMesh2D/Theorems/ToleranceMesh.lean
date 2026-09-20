@@ -21,12 +21,12 @@ theorem tolerance_implies_mesh
     (h_tol2 : within_tolerance g₂' g₂ Lr₂ Lp₂)
     (hL₀ : 0 ≤ Lr₁)
     (h_L : Lr₁ ≤ L_max g₁ g₂)
-    (h_nom : Meshes g₁ g₂ (GearProfile.standardCenterDistance g₁ g₂))
+    (h_nom : NoRadialInterference g₁ g₂ (GearProfile.standardCenterDistance g₁ g₂))
     (h_couple₁ : addendumRadius g₁' + dedendumRadius g₂' =
       addendumRadius g₁ + dedendumRadius g₂)
     (h_couple₂ : addendumRadius g₂' + dedendumRadius g₁' =
       addendumRadius g₂ + dedendumRadius g₁) :
-    Meshes g₁' g₂' (actualCenterDistance g₁' g₂') := by
+    NoRadialInterference g₁' g₂' (actualCenterDistance g₁' g₂') := by
   have h_a_eq : actualCenterDistance g₁' g₂' = GearProfile.standardCenterDistance g₁ g₂ :=
     actualCenterDistance_eq_standard h_tol1 h_tol2
   obtain ⟨hL₁, hL₂⟩ := le_radialGap_of_le_L_max h_L h_nom.1 h_nom.2
@@ -37,7 +37,8 @@ theorem tolerance_implies_mesh
 namespace Example
 
 open Example (gear20 gear40 gear20_addendumOffset gear20_dedendumOffset
-  L_max_gear20 L_max_gear20_gear40 nominal_meshes_gear20 nominal_meshes_gear20_gear40)
+  L_max_gear20 L_max_gear20_gear40 nominal_noRadialInterference_gear20
+  nominal_noRadialInterference_gear20_gear40)
 
 /-- 公差 0.1 mm 以内の実形状（曲線一致、半径偏差 0）。 -/
 noncomputable def gear20_actual : GearProfile := gear20
@@ -83,20 +84,20 @@ theorem pitchToothThickness_gear20 :
 
 /-- 具体例: `L = 0.1 ≤ L_max = 0.5` なら公差内で噛み合う。 -/
 theorem tolerance_implies_mesh_gear20 :
-    Meshes gear20_actual gear20_actual
+    NoRadialInterference gear20_actual gear20_actual
       (actualCenterDistance gear20_actual gear20_actual) := by
   exact tolerance_implies_mesh gear20 gear20 gear20_actual gear20_actual 0.1 0.1 0.1 0.1
     within_tolerance_gear20 within_tolerance_gear20 (by norm_num)
-    (by rw [L_max_gear20]; norm_num) nominal_meshes_gear20 clearance_coupling_gear20
+    (by rw [L_max_gear20]; norm_num) nominal_noRadialInterference_gear20 clearance_coupling_gear20
     clearance_coupling_gear20
 
 /-- 具体例: 20×40 ペアも公差 0.1 mm 以内で噛み合う。 -/
 theorem tolerance_implies_mesh_gear20_gear40 :
-    Meshes gear20_actual gear40_actual
+    NoRadialInterference gear20_actual gear40_actual
       (actualCenterDistance gear20_actual gear40_actual) := by
   exact tolerance_implies_mesh gear20 gear40 gear20_actual gear40_actual 0.1 0.1 0.1 0.1
     within_tolerance_gear20 within_tolerance_gear40 (by norm_num)
-    (by rw [L_max_gear20_gear40]; norm_num) nominal_meshes_gear20_gear40
+    (by rw [L_max_gear20_gear40]; norm_num) nominal_noRadialInterference_gear20_gear40
     clearance_coupling_gear20_gear40 clearance_coupling_gear40_gear20
 
 end Example

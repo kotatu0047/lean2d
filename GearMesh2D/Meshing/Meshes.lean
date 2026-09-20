@@ -1,94 +1,46 @@
-import GearMesh2D.Meshing.CenterDistance
-import GearMesh2D.Meshing.Interference
+import GearMesh2D.Meshing.ContactRatio
 
 /-!
-# 噛み合い述語 `Meshes`
+# かみ合う（`Meshes`）
 
-歯頂円と相手の歯底円の隙間（頂隙）が両方向とも非負であることを噛み合いの
-条件とする。中心距離を標準中心距離に固定しないので、標準歯・高さ転位の
-`a₀` でも角度転位の作用中心距離 `a_w` でも同じ述語で扱える。
+**この名前は一番強い主張を指す。**2 つの歯車が「かみ合う」と言えるには、
+2 つのことが要る。
+
+* 歯先が相手の歯底に当たらないこと（`NoRadialInterference`）——静的な条件で、
+  半径の関係だけで決まる
+* 回転しても接触が途切れないこと（かみあい率 `ε ≥ 1`）——動的な条件で、
+  かみあい長さと基礎円ピッチの比で決まる
+
+片方だけでは足りない。半径が干渉しなくても `ε < 1` なら歯が離れる瞬間があり、
+そこで駆動が途切れる（`ContactRatio.lean` の被覆の議論）。逆に `ε ≥ 1` でも
+歯先が歯底を突けば回らない。
+
+弱いほうの条件を `Meshes` と呼んでいた頃は、`Meshes` が成り立っているのに
+かみ合わない設計が作れてしまった。名前が主張より弱いのは危ないので、
+弱いほうは `NoRadialInterference` に改名してある。
 -/
 
 namespace GearMesh2D
 
 open GearProfile
 
-/-- 標準設計パラメータが有効範囲内にある。
+/-- **2 歯車が中心距離 `a`・作用圧力角 `α_w` でかみ合う。**
 
-歯切り量については **転位量の和が 0**（標準歯 `x₁ = x₂ = 0` または高さ転位
-`x₂ = -x₁`）に限定する。この場合に限り作用中心距離が標準中心距離
-`a₀ = m (z₁ + z₂) / 2` と厳密に一致し（`workingCenterDistance_eq_standard`）、
-歯末のたけ減少 `Δy` も不要になる。`x₁ + x₂ ≠ 0` の角度転位は
-`Theorems/AngleShiftMesh.lean` で別途扱う。 -/
-structure standard_design (g₁ g₂ : GearProfile) : Prop where
-  /-- 歯車 1 のモジュールは正。 -/
-  module_pos₁ : 0 < g₁.module
-  /-- 歯車 2 のモジュールは正。 -/
-  module_pos₂ : 0 < g₂.module
-  /-- 同一モジュール。 -/
-  module_eq : g₁.module = g₂.module
-  /-- 歯車 1 は切下げ限界以上の歯数。 -/
-  teeth₁ : 17 ≤ g₁.teeth
-  /-- 歯車 2 は切下げ限界以上の歯数。 -/
-  teeth₂ : 17 ≤ g₂.teeth
-  /-- 同一圧力角。 -/
-  pressureAngle_eq : g₁.pressureAngle = g₂.pressureAngle
-  /-- 転位量の和は 0。 -/
-  profileShift_sum : g₁.profileShift + g₂.profileShift = 0
-  /-- 歯車 1 に歯末のたけ減少はない。 -/
-  addendumShortening₁ : g₁.addendumShortening = 0
-  /-- 歯車 2 に歯末のたけ減少はない。 -/
-  addendumShortening₂ : g₂.addendumShortening = 0
+半径方向の非干渉と、かみあい率 `ε ≥ 1` の両方。 -/
+def Meshes (g₁ g₂ : GearProfile) (a αw : ℝ) : Prop :=
+  NoRadialInterference g₁ g₂ a ∧ 1 ≤ contactRatio g₁ g₂ a αw
 
-/-- 2 歯車が中心距離 `a` で噛み合う。
+theorem Meshes.noRadialInterference {g₁ g₂ : GearProfile} {a αw : ℝ}
+    (h : Meshes g₁ g₂ a αw) : NoRadialInterference g₁ g₂ a := h.1
 
-歯頂円と相手の歯底円の隙間が **両方向とも** 非負であること。中心距離を
-標準中心距離に固定しないので、角度転位の作用中心距離 `a_w` でも使える。
+theorem Meshes.one_le_contactRatio {g₁ g₂ : GearProfile} {a αw : ℝ}
+    (h : Meshes g₁ g₂ a αw) : 1 ≤ contactRatio g₁ g₂ a αw := h.2
 
-以前は「中心距離が標準値と一致」かつ `noTipInterference`（歯頂-歯根の隙間の
-**和** についての条件）だったが、和の条件は中心距離が標準値を超えると
-厳しくなりすぎる（`noTipInterference_working_iff` を参照）。各方向を個別に
-要求するこの形が幾何的に正しい。 -/
-def Meshes (g₁ g₂ : GearProfile) (a : ℝ) : Prop :=
-  0 ≤ radialGap g₁ g₂ a ∧ 0 ≤ radialGap g₂ g₁ a
-
-theorem Meshes.symm {g₁ g₂ : GearProfile} {a : ℝ} (h : Meshes g₁ g₂ a) : Meshes g₂ g₁ a :=
-  ⟨h.2, h.1⟩
-
-/-- 中心距離がピッチ半径の和を超えなければ、`Meshes` から `noTipInterference` が従う。 -/
-theorem Meshes.noTipInterference {g₁ g₂ : GearProfile} {a : ℝ} (h : Meshes g₁ g₂ a)
-    (ha : a ≤ pitchRadius g₁ + pitchRadius g₂) : GearMesh2D.noTipInterference g₁ g₂ a :=
-  noTipInterference_of_radialGap g₁ g₂ a ha h.1 h.2
-
-/-- 標準歯ペアは標準中心距離で噛み合う。 -/
-theorem meshes_standard (g₁ g₂ : GearProfile)
-    (hm : g₁.module = g₂.module)
-    (hx : g₁.profileShift + g₂.profileShift = 0)
-    (hΔ₁ : g₁.addendumShortening = 0) (hΔ₂ : g₂.addendumShortening = 0)
-    (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
-    (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
-    Meshes g₁ g₂ (standardCenterDistance g₁ g₂) := by
-  have hgap₁ := radialGap_standard g₁ g₂ hm hx hΔ₁ h₁ h₄
-  have hgap₂ := radialGap_standard' g₁ g₂ hm hx hΔ₂ h₂ h₃
-  exact ⟨by rw [hgap₁]; linarith [g₁.module_pos], by rw [hgap₂]; linarith [g₁.module_pos]⟩
-
-/-- 中心距離が標準値 ± `δ` の範囲にあって噛み合う。 -/
-def MeshesWithTolerance (g₁ g₂ : GearProfile) (a : ℝ) (δ : ℝ) (hδ : 0 ≤ δ) : Prop :=
-  centerDistanceInRange a (GearProfile.standardCenterDistanceBounds g₁ g₂ δ hδ) ∧
-  Meshes g₁ g₂ a
-
-theorem MeshesWithTolerance.meshes {g₁ g₂ : GearProfile} {a δ : ℝ} {hδ : 0 ≤ δ}
-    (h : MeshesWithTolerance g₁ g₂ a δ hδ) : Meshes g₁ g₂ a := h.2
-
-/-- 公差 0 の許容範囲は中心距離が標準値に一致することと同じ。 -/
-theorem meshesWithTolerance_zero_iff (g₁ g₂ : GearProfile) (a : ℝ) :
-    MeshesWithTolerance g₁ g₂ a 0 le_rfl ↔
-      a = standardCenterDistance g₁ g₂ ∧ Meshes g₁ g₂ a := by
-  unfold MeshesWithTolerance centerDistanceInRange GearProfile.standardCenterDistanceBounds
-  constructor
-  · rintro ⟨⟨h₁, h₂⟩, hm⟩
-    exact ⟨le_antisymm (by simpa using h₂) (by simpa using h₁), hm⟩
-  · rintro ⟨rfl, hm⟩
-    exact ⟨⟨by simp, by simp⟩, hm⟩
+/-- かみあい率の条件は基礎円ピッチとかみあい長さの比較と同じ。 -/
+theorem meshes_iff (g₁ g₂ : GearProfile) (a αw : ℝ) :
+    Meshes g₁ g₂ a αw ↔
+      NoRadialInterference g₁ g₂ a ∧ basePitch g₁ ≤ lengthOfAction g₁ g₂ a αw := by
+  unfold Meshes
+  rw [one_le_contactRatio_iff]
 
 end GearMesh2D

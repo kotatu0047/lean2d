@@ -44,9 +44,9 @@ theorem tolerance_preserves_transmission
     · rw [h_a] at h_mesh'
       exact h_mesh'
     · exact h_std.symm
-    · rcases h_conj with ⟨hα, h_ratio_base⟩
-      refine ⟨hα₁.trans hα |>.trans hα₂.symm, ?_⟩
-      rw [baseRadius_div_pitchRadius g₁', baseRadius_div_pitchRadius g₂', hα₁, hα, hα₂]
+    · have hm₂ : g₂'.module = g₂.module := h_tol2.module_eq
+      rcases h_conj with ⟨hm, hα⟩
+      exact ⟨hm₁.trans hm |>.trans hm₂.symm, hα₁.trans hα |>.trans hα₂.symm⟩
   · unfold angularVelocityRatio
     rw [hz₁, hz₂]
 
@@ -54,7 +54,7 @@ namespace Example
 
 open Example (gear20 gear20_addendumOffset gear20_dedendumOffset gear40 gear40_addendumOffset
   gear40_dedendumOffset standard_design_gear20 standard_design_gear20_gear40
-  L_max_gear20 L_max_gear20_gear40 nominal_meshes_gear20)
+  L_max_gear20 L_max_gear20_gear40 nominal_noRadialInterference_gear20)
 open Example (gear20_actual gear40_actual within_tolerance_gear20 within_tolerance_gear40
   clearance_coupling_gear20_gear40)
 

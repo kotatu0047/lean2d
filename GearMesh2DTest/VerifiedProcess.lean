@@ -530,10 +530,10 @@ theorem verified_teeth₁ : 17 ≤ g₁.teeth := by norm_num [g₁]
 open GearMesh2D GearMesh2D.GearProfile in
 theorem verified_teeth₂ : 17 ≤ g₂.teeth := by norm_num [g₂]
 
--- かみ合い: `Meshes g₁ g₂ a₀`
+-- 半径方向の非干渉: `NoRadialInterference g₁ g₂ a₀`
 open GearMesh2D GearMesh2D.GearProfile in
-theorem verified_meshes : Meshes g₁ g₂ (standardCenterDistance g₁ g₂) :=
-  nominal_meshes_mkStandard hm hα_pos hα_lt hz₁ hz₂ (by norm_num) (by norm_num)
+theorem verified_meshes : NoRadialInterference g₁ g₂ (standardCenterDistance g₁ g₂) :=
+  nominal_noRadialInterference_mkStandard hm hα_pos hα_lt hz₁ hz₂ (by norm_num) (by norm_num)
 
 -- 臨界公差: `L_max = m/4`
 open GearMesh2D GearMesh2D.GearProfile in

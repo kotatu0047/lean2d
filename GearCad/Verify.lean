@@ -1274,9 +1274,9 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
       fix := if z ≥ 17 then "" else s!"z{n} を 17 以上にする（標準設計の前提）" }
   let meshGoals : Array Goal :=
     if v.standard && v.z1 ≥ 17 && v.z2 ≥ 17 then #[
-      { label := "かみ合い", statement := "Meshes g₁ g₂ a₀"
-        src := s!"theorem verified_meshes : Meshes g₁ g₂ (standardCenterDistance g₁ g₂) :=
-  nominal_meshes_mkStandard hm hα_pos hα_lt hz₁ hz₂ (by norm_num) (by norm_num)"
+      { label := "半径方向の非干渉", statement := "NoRadialInterference g₁ g₂ a₀"
+        src := s!"theorem verified_meshes : NoRadialInterference g₁ g₂ (standardCenterDistance g₁ g₂) :=
+  nominal_noRadialInterference_mkStandard hm hα_pos hα_lt hz₁ hz₂ (by norm_num) (by norm_num)"
         ok := true, detail := s!"頂隙 {fmtR p.radialGap} / {fmtR p.radialGap'} mm", fix := "" },
       { label := "臨界公差", statement := "L_max = m/4"
         src := s!"theorem verified_L_max : L_max g₁ g₂ = {m} / 4 :=
@@ -1292,9 +1292,9 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
         src := s!"theorem verified_standardDesign : standard_design g₁ g₂ :=
   standard_design_mkStandard hm hα_pos hα_lt hz₁ hz₂ (by norm_num) (by norm_num)"
         ok := true, detail := s!"x₁ + x₂ = 0（高さ転位ペア）", fix := "" },
-      { label := "かみ合い（転位）", statement := "Meshes g₁' g₂' a₀"
-        src := s!"theorem verified_meshes : Meshes g₁' g₂' (standardCenterDistance g₁' g₂') :=
-  nominal_meshes_withProfileShift g₁ g₂ ({x1} : ℝ) verified_standardDesign rfl rfl rfl rfl"
+      { label := "半径方向の非干渉（転位）", statement := "NoRadialInterference g₁' g₂' a₀"
+        src := s!"theorem verified_meshes : NoRadialInterference g₁' g₂' (standardCenterDistance g₁' g₂') :=
+  nominal_noRadialInterference_withProfileShift g₁ g₂ ({x1} : ℝ) verified_standardDesign rfl rfl rfl rfl"
         ok := true, detail := s!"頂隙 {fmtR p.radialGap} / {fmtR p.radialGap'} mm", fix := "" },
       { label := "臨界公差（転位）", statement := "L_max = m/4"
         src := s!"theorem verified_L_max : L_max g₁' g₂' = {m} / 4 :=
@@ -1866,9 +1866,9 @@ inv α_w の目標値 ≤ {fmtR v.workingInvHi}"
         ok := true
         detail := s!"Δy ∈ [{fmtR v.shiftAngleDyLo}, {fmtR v.shiftAngleDyHi}]（歯末のたけ減少）"
         fix := "" },
-      { label := "かみ合い（角度転位）", statement := "Meshes g₁ g₂ a_w"
-        src := "theorem verified_meshes_shifted : Meshes G₁ G₂ (workingCenterDistance G₁ G₂ αw) :=
-  meshes_shifted G₁ G₂ αw
+      { label := "半径方向の非干渉（角度転位）", statement := "NoRadialInterference g₁ g₂ a_w"
+        src := "theorem verified_meshes_shifted : NoRadialInterference G₁ G₂ (workingCenterDistance G₁ G₂ αw) :=
+  noRadialInterference_shifted G₁ G₂ αw
     (shiftedPair_withAddendumShortening g₁' g₂' rfl rfl hαw hk₁ hk₂) rfl rfl rfl rfl"
         ok := true
         detail := s!"頂隙 {fmtR p.radialGap} / {fmtR p.radialGap'} mm", fix := "" }]

@@ -27,7 +27,7 @@ import GearMesh2D.Geometry.InvoluteNormal
 * `workingPitchRadius_add` — 作用ピッチ円は作用中心距離で外接する
 * `angularVelocityRatio_of_rollingContactWorking` — 伝達比は歯数比のまま
 
-噛み合い述語 `Meshes` は標準中心距離 `a₀` に固定されているため、角度転位では
+噛み合い述語 `NoRadialInterference` は標準中心距離 `a₀` に固定されているため、角度転位では
 使わず、領域レベルの非干渉（`noCoreOverlap`）で噛み合いを述べる。
 -/
 
@@ -142,14 +142,14 @@ theorem fullGearOutline_disjoint_rootCore_shifted (g₁ g₂ : GearProfile) (αw
   rw [hdist]
   linarith [g₁.module_pos]
 
-/-- **角度転位ペアは作用中心距離で噛み合う**（中心距離を固定しない `Meshes`）。
+/-- **角度転位ペアは作用中心距離で噛み合う**（中心距離を固定しない `NoRadialInterference`）。
 
-`Meshes` は標準中心距離に固定されているため使えないが、頂隙が両方向とも
-`0.25 m > 0` なので `Meshes` は成り立つ。 -/
-theorem meshes_shifted (g₁ g₂ : GearProfile) (αw : ℝ) (h : ShiftedPair g₁ g₂ αw)
+`NoRadialInterference` は標準中心距離に固定されているため使えないが、頂隙が両方向とも
+`0.25 m > 0` なので `NoRadialInterference` は成り立つ。 -/
+theorem noRadialInterference_shifted (g₁ g₂ : GearProfile) (αw : ℝ) (h : ShiftedPair g₁ g₂ αw)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
-    Meshes g₁ g₂ (workingCenterDistance g₁ g₂ αw) := by
+    NoRadialInterference g₁ g₂ (workingCenterDistance g₁ g₂ αw) := by
   have hgap₁ := radialGap_shifted g₁ g₂ αw h h₁ h₄
   have hgap₂ := radialGap_shifted' g₁ g₂ αw h h₂ h₃
   exact ⟨by rw [hgap₁]; linarith [g₁.module_pos], by rw [hgap₂]; linarith [g₁.module_pos]⟩
@@ -163,7 +163,7 @@ theorem meshes_shifted (g₁ g₂ : GearProfile) (αw : ℝ) (h : ShiftedPair g�
 `a_w > a₀` では閾値のほうが小さくなるため、両方向とも頂隙 `0.25 m` を
 確保している正常なペアでも `y > 1/2` なら成り立たなくなる。
 
-角度転位で `Meshes`（各方向を個別に要求）を使うのはこのため。 -/
+角度転位で `NoRadialInterference`（各方向を個別に要求）を使うのはこのため。 -/
 theorem noTipInterference_working_iff (g₁ g₂ : GearProfile) (αw : ℝ)
     (h : ShiftedPair g₁ g₂ αw)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
@@ -424,11 +424,11 @@ theorem meshes_x03 {αw : ℝ}
       gear20_x03.module * (2.25 - addendumShorteningFactor gear20_x03 gear40_x03 αw))
     (k₂ : gear40_x03.dedendumOffset - gear40_x03.addendumOffset <
       gear40_x03.module * (2.25 - addendumShorteningFactor gear20_x03 gear40_x03 αw)) :
-    Meshes (gear20_x03.withAddendumShortening _ k₁)
+    NoRadialInterference (gear20_x03.withAddendumShortening _ k₁)
       (gear40_x03.withAddendumShortening _ k₂)
       (workingCenterDistance (gear20_x03.withAddendumShortening _ k₁)
         (gear40_x03.withAddendumShortening _ k₂) αw) :=
-  meshes_shifted _ _ αw
+  noRadialInterference_shifted _ _ αw
     (shiftedPair_withAddendumShortening gear20_x03 gear40_x03 rfl rfl hw k₁ k₂)
     rfl rfl rfl rfl
 

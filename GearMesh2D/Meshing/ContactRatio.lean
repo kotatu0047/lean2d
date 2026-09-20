@@ -1,9 +1,9 @@
-import GearMesh2D.Meshing.Meshes
+import GearMesh2D.Meshing.NoRadialInterference
 
 /-!
 # かみあい率（contact ratio）
 
-`Meshes` は歯頂円と歯底円の半径関係で噛み合いを判定するだけで、回転に伴って
+`NoRadialInterference` は歯頂円と歯底円の半径関係で噛み合いを判定するだけで、回転に伴って
 歯が次々と噛み合っていくことは扱っていなかった。ここでは作用線上の接触区間を
 モデル化し、**かみあい率 `ε ≥ 1` なら常に少なくとも 1 対の歯が接触している**
 ことを証明する。

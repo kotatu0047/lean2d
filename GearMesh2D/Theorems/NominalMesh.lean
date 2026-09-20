@@ -1,4 +1,4 @@
-import GearMesh2D.Meshing.Meshes
+import GearMesh2D.Meshing.NoRadialInterference
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
@@ -9,11 +9,11 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 namespace GearMesh2D
 
 /-- ノミナル形状では標準中心距離で噛み合う。 -/
-theorem nominal_meshes (g₁ g₂ : GearProfile) (h : standard_design g₁ g₂)
+theorem nominal_noRadialInterference (g₁ g₂ : GearProfile) (h : standard_design g₁ g₂)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
-    Meshes g₁ g₂ (GearProfile.standardCenterDistance g₁ g₂) := by
-  exact meshes_standard g₁ g₂ h.module_eq h.profileShift_sum
+    NoRadialInterference g₁ g₂ (GearProfile.standardCenterDistance g₁ g₂) := by
+  exact noRadialInterference_standard g₁ g₂ h.module_eq h.profileShift_sum
     h.addendumShortening₁ h.addendumShortening₂ h₁ h₂ h₃ h₄
 
 namespace Example
@@ -88,9 +88,9 @@ theorem standard_design_gear20 : standard_design gear20 gear20 := by
   constructor <;> norm_num [gear20]
 
 /-- 具体例: ノミナル 20 歯ペアは噛み合う。 -/
-theorem nominal_meshes_gear20 :
-    Meshes gear20 gear20 (GearProfile.standardCenterDistance gear20 gear20) :=
-  nominal_meshes gear20 gear20 standard_design_gear20
+theorem nominal_noRadialInterference_gear20 :
+    NoRadialInterference gear20 gear20 (GearProfile.standardCenterDistance gear20 gear20) :=
+  nominal_noRadialInterference gear20 gear20 standard_design_gear20
     gear20_addendumOffset gear20_dedendumOffset
     gear20_addendumOffset gear20_dedendumOffset
 
@@ -136,9 +136,9 @@ theorem standard_design_gear20_gear40 : standard_design gear20 gear40 := by
   constructor <;> norm_num [gear20, gear40]
 
 /-- 具体例: 20 歯 × 40 歯ペアは噛み合う。 -/
-theorem nominal_meshes_gear20_gear40 :
-    Meshes gear20 gear40 (GearProfile.standardCenterDistance gear20 gear40) :=
-  nominal_meshes gear20 gear40 standard_design_gear20_gear40
+theorem nominal_noRadialInterference_gear20_gear40 :
+    NoRadialInterference gear20 gear40 (GearProfile.standardCenterDistance gear20 gear40) :=
+  nominal_noRadialInterference gear20 gear40 standard_design_gear20_gear40
     gear20_addendumOffset gear20_dedendumOffset
     gear40_addendumOffset gear40_dedendumOffset
 

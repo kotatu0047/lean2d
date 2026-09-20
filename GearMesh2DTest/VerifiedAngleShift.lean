@@ -694,10 +694,10 @@ theorem verified_radialGap_shifted :
   rw [radialGap_shifted G₁ G₂ αw hpair rfl rfl]
   norm_num [G₁, g₁', g₁]
 
--- かみ合い（角度転位）: `Meshes g₁ g₂ a_w`
+-- 半径方向の非干渉（角度転位）: `NoRadialInterference g₁ g₂ a_w`
 open GearMesh2D GearMesh2D.GearProfile in
-theorem verified_meshes_shifted : Meshes G₁ G₂ (workingCenterDistance G₁ G₂ αw) :=
-  meshes_shifted G₁ G₂ αw
+theorem verified_meshes_shifted : NoRadialInterference G₁ G₂ (workingCenterDistance G₁ G₂ αw) :=
+  noRadialInterference_shifted G₁ G₂ αw
     (shiftedPair_withAddendumShortening g₁' g₂' rfl rfl hαw hk₁ hk₂) rfl rfl rfl rfl
 
 -- 実用圧力角: `3/4 ≤ cos α`

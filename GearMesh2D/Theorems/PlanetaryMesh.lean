@@ -55,7 +55,8 @@ theorem centerDistance_planetary :
 
 /-- **具体例: サンとプラネットは外歯どうしでかみ合う。** -/
 theorem sun_planet_meshes :
-    Meshes gear20 gear20 (standardCenterDistance gear20 gear20) := nominal_meshes_gear20
+    NoRadialInterference gear20 gear20 (standardCenterDistance gear20 gear20) :=
+  nominal_noRadialInterference_gear20
 
 /-- **具体例: プラネットとリングは内歯でかみ合う。** -/
 theorem planet_ring_meshes :

@@ -49,7 +49,7 @@ theorem clearance_coupling_of_cross_offsets
 
 /-- 任意歯数の標準歯車ペアに対する噛み合い保存定理。
 
-`L_max = m/4` と `nominal_meshes` を内部で使うので、利用側は
+`L_max = m/4` と `nominal_noRadialInterference` を内部で使うので、利用側は
 「標準設計」「ノミナル偏差 0」「実形状の偏差が逆符号」「`L ≤ m/4`」
 だけを与えればよい。 -/
 theorem tolerance_implies_mesh_standard
@@ -61,13 +61,13 @@ theorem tolerance_implies_mesh_standard
     (hcross₁ : g₂'.dedendumOffset = -g₁'.addendumOffset)
     (hcross₂ : g₁'.dedendumOffset = -g₂'.addendumOffset)
     (hL₀ : 0 ≤ Lr₁) (hL : Lr₁ ≤ g₁.module / 4) :
-    Meshes g₁' g₂' (actualCenterDistance g₁' g₂') := by
+    NoRadialInterference g₁' g₂' (actualCenterDistance g₁' g₂') := by
   have hm : g₁.module = g₂.module := hdesign.module_eq
   have hLmax : Lr₁ ≤ L_max g₁ g₂ := by
     rw [L_max_standard g₁ g₂ hm hdesign.profileShift_sum hdesign.addendumShortening₁
       hdesign.addendumShortening₂ ha₁ hd₁ ha₂ hd₂]; exact hL
   exact tolerance_implies_mesh g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2 hL₀ hLmax
-    (nominal_meshes g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
+    (nominal_noRadialInterference g₁ g₂ hdesign ha₁ hd₁ ha₂ hd₂)
     (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2
       ha₁ hd₁ ha₂ hd₂ hcross₁ hcross₂).1
     (clearance_coupling_of_cross_offsets g₁ g₂ g₁' g₂' Lr₁ Lp₁ Lr₂ Lp₂ h_tol1 h_tol2
@@ -190,12 +190,13 @@ theorem standard_design_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂)
   ⟨hm, hm, rfl, h₁, h₂, rfl, by norm_num, rfl, rfl⟩
 
 /-- 任意歯数の標準歯車ペアは標準中心距離で噛み合う。 -/
-theorem nominal_meshes_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂)
+theorem nominal_noRadialInterference_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂)
     (h₁ : 17 ≤ z₁) (h₂ : 17 ≤ z₂) :
-    Meshes (mkStandard m z₁ α hm hz₁ hα hα') (mkStandard m z₂ α hm hz₂ hα hα')
+    NoRadialInterference (mkStandard m z₁ α hm hz₁ hα hα') (mkStandard m z₂ α hm hz₂ hα hα')
       (standardCenterDistance (mkStandard m z₁ α hm hz₁ hα hα')
         (mkStandard m z₂ α hm hz₂ hα hα')) :=
-  nominal_meshes _ _ (standard_design_mkStandard hm hα hα' hz₁ hz₂ h₁ h₂) rfl rfl rfl rfl
+  nominal_noRadialInterference _ _
+    (standard_design_mkStandard hm hα hα' hz₁ hz₂ h₁ h₂) rfl rfl rfl rfl
 
 /-- 標準中心距離は `a₀ = m (z₁ + z₂) / 2`。 -/
 theorem standardCenterDistance_mkStandard (hz₁ : 0 < z₁) (hz₂ : 0 < z₂) :
