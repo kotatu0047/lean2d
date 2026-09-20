@@ -130,7 +130,8 @@ private def toleranceText (v : VerifySpec) : String :=
   let jis :=
     if v.process.jisGrade == 0 then ""
     else s!"  JIS {v.process.jisGrade} 級 → L_profile {fmtMm v.process.lProfile1} / \
-{fmtMm v.process.lProfile2}, f_p {fmtMm v.process.fp1} / {fmtMm v.process.fp2} mm\n"
+{fmtMm v.process.lProfile2}, f_p {fmtMm v.process.fp1} / {fmtMm v.process.fp2}, F_r {fmtMm v.process.runout1} / \
+{fmtMm v.process.runout2} mm\n"
   s!"工程への要求（Δs₁ = {fmtMm v.thinning1}, Δs₂ = {fmtMm v.thinning2} から）\n"
     ++ jis ++ bl ++ lines ++ infeasibleNote v
 

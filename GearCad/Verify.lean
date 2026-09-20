@@ -71,6 +71,22 @@ structure ProcessSpec where
   fp2 : Float := 0.0
   /-- 中心距離の最良側 `Δa_max` [mm]（正なら穴が広い側）。ガタの上限に効く。 -/
   deltaAMax : Float := 0.0
+  /-- 歯車 1 の歯溝の振れ `F_r` [mm]。
+
+  偏心した歯車は歯形の中心が回転軸からずれているので、回転位置によって
+  **かみ合う瞬間の実効中心距離が変わる**。縮む側ではバックラッシュを食い、
+  広がる側では増やす。つまり振れは歯厚のチャンネルではなく
+  **中心距離のチャンネル**に属する量である。偏心量は `e = F_r / 2`
+  （振れは直径側の読みなので半分にする）。 -/
+  runout1 : Float := 0.0
+  /-- 歯車 2 の歯溝の振れ `F_r` [mm]。 -/
+  runout2 : Float := 0.0
+  /-- `grade` を指定したとき `F_r` も規格の式（`0.9 F_p`）から引くか。
+
+  `F_r` を手で書くと偽になり、書いた値が使われる。中心距離を組立ごとに測って
+  合わせるなら `F_r = 0` で外せるが、**書かずに済ませると暗黙に `F_r = 0` を
+  主張することになる**ので、外すときは明示的に。 -/
+  runoutFromGrade : Bool := true
   /-- 要求する最小バックラッシュ `j_min` [mm]（既定 `0` = 噛み込まないこと）。 -/
   backlashMin : Float := 0.0
   /-- 許容する最大バックラッシュ `j_max` [mm]。`0` なら上限を課さない。 -/
@@ -158,7 +174,9 @@ def withJis (v : VerifySpec) : VerifySpec :=
       else jisProfileTolerance
     { v with process := { v.process with
         lProfile1 := prof t1, lProfile2 := prof t2,
-        fp1 := jisSinglePitch t1, fp2 := jisSinglePitch t2 } }
+        fp1 := jisSinglePitch t1, fp2 := jisSinglePitch t2,
+        runout1 := if v.process.runoutFromGrade then t1.Fr / 1000.0 else v.process.runout1,
+        runout2 := if v.process.runoutFromGrade then t2.Fr / 1000.0 else v.process.runout2 } }
 
 /-- `backlashTable = 1703` なら旧 JIS B 1703 の表から `j_min` / `j_max` を埋める。 -/
 def withBacklashTable (v : VerifySpec) : VerifySpec :=
@@ -464,13 +482,31 @@ def crossShift1 (v : VerifySpec) : Float := ceilTo 6 (v.process.lProfile1 / v.al
 
 def crossShift2 (v : VerifySpec) : Float := ceilTo 6 (v.process.lProfile2 / v.alphaB.cosLo)
 
+/-- 偏心量の和 `e₁ + e₂ = (F_r₁ + F_r₂) / 2` [mm]。 -/
+def eccentricitySum (v : VerifySpec) : Float :=
+  (v.process.runout1 + v.process.runout2) / 2.0
+
+/-- **実効的な中心距離の最悪側**（穴の公差に偏心の縮む側を足したもの）。
+
+`Δa_min` はハウジングの公差だが、かみ合う瞬間の中心距離はそれだけで決まらない。
+偏心した歯車は 1 回転のあいだに実効中心距離を `±(e₁ + e₂)` 振るので、
+証明が前提にすべき下端は `Δa_min − (e₁ + e₂)` である。 -/
+def effDeltaAMin (v : VerifySpec) : Float :=
+  v.process.deltaAMin - v.eccentricitySum
+
+/-- 実効的な中心距離の最良側。**上界にも同じだけ入れないと不健全になる**——
+偏心は縮める側だけでなく広げる側にも振れるので、広がる側を見落とすと
+`j ≤ j_max` を実際より甘い前提で通してしまう。 -/
+def effDeltaAMax (v : VerifySpec) : Float :=
+  v.process.deltaAMax + v.eccentricitySum
+
 /-- 予算判定に使う `tan α` の界（`Δa` の符号で入れ替わる）。
 
 `Δa ≥ 0` なら `2Δa tanα` は正の寄与なので小さい側、`Δa < 0` なら負の寄与なので
 大きい側を取ると安全側に倒れる。判定（`backlashOk`）と表示（`profileToleranceBudget`）
 で基準を揃えるため、両方ともこれを使う。 -/
 def backlashTan (v : VerifySpec) : Float :=
-  if v.process.deltaAMin ≥ 0.0 then v.tanLo else v.tanHi
+  if v.effDeltaAMin ≥ 0.0 then v.tanLo else v.tanHi
 
 /-- 中心距離 `a` での作用圧力角 `α_w`（`cos α_w = a₀ cos α / a`）。
 
@@ -491,12 +527,12 @@ def refCenterDist (v : VerifySpec) : Float := v.module * (v.z1 + v.z2).toFloat /
 /-- `cos α_w` の上界（`a` が最小のとき最大）。安全側に上へ丸める。 -/
 def workingCosHi (v : VerifySpec) : Float :=
   let a0 := v.refCenterDist
-  ceilTo 6 (a0 * v.alphaB.cosHi / (a0 + v.process.deltaAMin))
+  ceilTo 6 (a0 * v.alphaB.cosHi / (a0 + v.effDeltaAMin))
 
 /-- `cos α_w` の下界（`a` が最大のとき最小）。安全側に下へ丸める。 -/
 def workingCosLo (v : VerifySpec) : Float :=
   let a0 := v.refCenterDist
-  floorTo 6 (a0 * v.alphaB.cosLo / (a0 + v.process.deltaAMax))
+  floorTo 6 (a0 * v.alphaB.cosLo / (a0 + v.effDeltaAMax))
 
 private def searchBelowCos : Nat → Float → Float → Float
   | 0, deg, _ => deg
@@ -524,34 +560,34 @@ def betaWDeg (v : VerifySpec) : Float :=
 
 /-- `inv α_w − inv α` の下界。`Δa_min ≥ 0` なら `α_w ≥ α` なので `0` でよい。 -/
 def invDiffLo (v : VerifySpec) : Float :=
-  if v.process.deltaAMin ≥ 0.0 then 0.0
+  if v.effDeltaAMin ≥ 0.0 then 0.0
   else floorTo 6 ((angleBounds v.gammaWDeg).invLo - v.alphaB.invHi)
 
 /-- `inv α_w − inv α` の上界。`Δa_max ≤ 0` なら `α_w ≤ α` なので `0` でよい。 -/
 def invDiffHi (v : VerifySpec) : Float :=
-  if v.process.deltaAMax ≤ 0.0 then 0.0
+  if v.effDeltaAMax ≤ 0.0 then 0.0
   else ceilTo 6 ((angleBounds v.betaWDeg).invHi - v.alphaB.invLo)
 
 /-- 中心距離の項 `2 a (inv α_w − inv α)` の下界（符号で `a` の端を選ぶ）。 -/
 def centerDistanceTermLo (v : VerifySpec) : Float :=
   let I := v.invDiffLo
-  let a := if I < 0.0 then v.refCenterDist + v.process.deltaAMax
-           else v.refCenterDist + v.process.deltaAMin
+  let a := if I < 0.0 then v.refCenterDist + v.effDeltaAMax
+           else v.refCenterDist + v.effDeltaAMin
   floorTo 6 (2.0 * a * I)
 
 /-- 中心距離の項の上界。 -/
 def centerDistanceTermHi (v : VerifySpec) : Float :=
   let J := v.invDiffHi
-  let a := if J > 0.0 then v.refCenterDist + v.process.deltaAMax
-           else v.refCenterDist + v.process.deltaAMin
+  let a := if J > 0.0 then v.refCenterDist + v.effDeltaAMax
+           else v.refCenterDist + v.effDeltaAMin
   ceilTo 6 (2.0 * a * J)
 
 /-- `a / a₀` の下界・上界。 -/
 def centerRatioLo (v : VerifySpec) : Float :=
-  floorTo 6 ((v.refCenterDist + v.process.deltaAMin) / v.refCenterDist)
+  floorTo 6 ((v.refCenterDist + v.effDeltaAMin) / v.refCenterDist)
 
 def centerRatioHi (v : VerifySpec) : Float :=
-  ceilTo 6 ((v.refCenterDist + v.process.deltaAMax) / v.refCenterDist)
+  ceilTo 6 ((v.refCenterDist + v.effDeltaAMax) / v.refCenterDist)
 
 /-- 中心距離の項の **一次近似** `2 Δa tan α`（比較用に残してある）。 -/
 def centerDistanceTermLinear (v : VerifySpec) (deltaA : Float) : Float :=
@@ -559,7 +595,7 @@ def centerDistanceTermLinear (v : VerifySpec) (deltaA : Float) : Float :=
 
 /-- 上限の判定に使う `tan α` の界。`Δa_max ≥ 0` なら大きい側が安全側。 -/
 def backlashTanHi (v : VerifySpec) : Float :=
-  if v.process.deltaAMax ≥ 0.0 then v.tanHi else v.tanLo
+  if v.effDeltaAMax ≥ 0.0 then v.tanHi else v.tanLo
 
 /-- 円周方向の予算を **歯形公差** で表したもの
 `(Δs₁ + Δs₂ + 2Δa tanα − f_p₁ − f_p₂) · 3 cos α / (2π)`。
@@ -642,7 +678,7 @@ def centerDistanceBudget (v : VerifySpec) : Float :=
   let p := v.process
   let need := v.toothThicknessBudget + p.backlashMin - v.thinning1 - v.thinning2
   -- 中心距離は表示上は一次近似で解く（厳密形は `a` について閉じた式にならない）
-  need / (2.0 * (if need ≥ 0.0 then v.tanLo else v.tanHi))
+  need / (2.0 * (if need ≥ 0.0 then v.tanLo else v.tanHi)) + v.eccentricitySum
 
 /-- 中心距離の指定が予算に収まっているか。 -/
 def centerDistanceOk (v : VerifySpec) : Bool :=
@@ -654,6 +690,7 @@ def hasProcess (v : VerifySpec) : Bool :=
   p.lRadial != 0.0 || p.lProfile1 != 0.0 || p.lProfile2 != 0.0 ||
     p.deltaAMin != 0.0 || p.fp1 != 0.0 || p.fp2 != 0.0 ||
     p.jisGrade != 0 || p.backlashTable != 0 || p.deltaAMax != 0.0 || p.backlashMin != 0.0 ||
+    p.runout1 != 0.0 || p.runout2 != 0.0 ||
     p.backlashMax != 0.0 || v.thinning1 != 0.0 || v.thinning2 != 0.0
 
 /-- 公差の欄（半径方向・歯形・中心距離の 3 本）。
@@ -668,7 +705,9 @@ def toleranceLines (v : VerifySpec) : Array ToleranceLine :=
       note := "(Δs + 2Δa tanα − f_p − j_min)·cos α/2" },
     { label := "Δa_min", rel := "≥", limit := v.centerDistanceBudget
       value := p.deltaAMin, ok := v.centerDistanceOk
-      note := "(2·L_profile/cos α + f_p + j_min − Δs)/(2 tanα)" },
+      note := if v.eccentricitySum == 0.0 then
+          "(2·L_profile/cos α + f_p + j_min − Δs)/(2 tanα)"
+        else s!"同左 + 偏心 {v.eccentricitySum}（実効 Δa = {v.effDeltaAMin}〜{v.effDeltaAMax}）" },
     { label := "j（下界）", rel := "≥", limit := p.backlashMin
       value := v.backlashLoBound, ok := v.backlashOk
       note := "Δs − 予算 + 2Δa_min tanα" }] ++
@@ -1492,9 +1531,9 @@ d = {fmtD (VerifySpec.refDiameter v.module v.z1)} / \
   -- `inv α_w` の界の出し方は `Δa` の符号で変わる。`Δa_min ≥ 0` なら `a ≥ a₀` から
   -- 直接 `α ≤ α_w` が出るので、挟む角度 `γ_w` を経由しなくてよい。
   -- `Δa_min ≥ 0` なら中心距離の項が 0 になり、`a` の上界は要らなくなる
-  let haName : String := if pr.deltaAMin ≥ 0.0 then "_hahi" else "hahi"
+  let haName : String := if v.effDeltaAMin ≥ 0.0 then "_hahi" else "hahi"
   let hILines : String :=
-    if pr.deltaAMin ≥ 0.0 then
+    if v.effDeltaAMin ≥ 0.0 then
       s!"  have hcw : Real.cos αw ≤ Real.cos α := by
     rw [hawc, div_le_iff₀ hapos]
     nlinarith [hα_cos_lo, halo, hapos]
@@ -1504,7 +1543,7 @@ d = {fmtD (VerifySpec.refDiameter v.module v.z1)} / \
       s!"  have hcw : Real.cos αw ≤ Real.cos γw := by
     rw [hawc, div_le_iff₀ hapos]
     have hprod : ({fmtR (VerifySpec.angleBounds v.gammaWDeg).cosLo} : ℝ) *
-        {fmtR (v.refCenterDist + pr.deltaAMin)} ≤ Real.cos γw * a := by
+        {fmtR (v.refCenterDist + v.effDeltaAMin)} ≤ Real.cos γw * a := by
       nlinarith [hγw_cos_lo, halo]
     linarith [hα_cos_hi]
   have hinv : involuteFunction γw ≤ involuteFunction αw :=
@@ -1512,7 +1551,7 @@ d = {fmtD (VerifySpec.refDiameter v.module v.z1)} / \
   have hI : ({fmtR v.invDiffLo} : ℝ) ≤ involuteFunction αw - involuteFunction α := by
     linarith [hγw_inv_lo, hα_inv_hi]"
   let hJLines : String :=
-    if pr.deltaAMax ≤ 0.0 then
+    if v.effDeltaAMax ≤ 0.0 then
       s!"  have hcw : Real.cos α ≤ Real.cos αw := by
     rw [hawc, le_div_iff₀ hapos]
     nlinarith [hα_cos_lo, hahi, hapos]
@@ -1523,7 +1562,7 @@ d = {fmtD (VerifySpec.refDiameter v.module v.z1)} / \
     rw [hawc, le_div_iff₀ hapos]
     have hprod : Real.cos βw * a ≤
         ({fmtR (VerifySpec.angleBounds v.betaWDeg).cosHi} : ℝ) *
-          {fmtR (v.refCenterDist + pr.deltaAMax)} := by
+          {fmtR (v.refCenterDist + v.effDeltaAMax)} := by
       nlinarith [hβw_cos_hi, hahi, hapos]
     linarith [hα_cos_lo]
   have hinv : involuteFunction αw ≤ involuteFunction βw :=
@@ -1573,8 +1612,8 @@ r_p = {fmtD v.spec1.pitchRadius} / {fmtD v.spec2.pitchRadius} mm（実測歯厚�
     (d₂ : PitchCrossingData T₂ {fmtR pr.lProfile2})
     (hp₁ : |s₁ - d₁.thickness| ≤ ({fmtR pr.fp1} : ℝ))
     (hp₂ : |s₂ - d₂.thickness| ≤ ({fmtR pr.fp2} : ℝ))
-    (halo : standardCenterDistance T₁ T₂ + ({fmtR pr.deltaAMin} : ℝ) ≤ a)
-    ({haName} : a ≤ standardCenterDistance T₁ T₂ + ({fmtR pr.deltaAMax} : ℝ))
+    (halo : standardCenterDistance T₁ T₂ + ({fmtR v.effDeltaAMin} : ℝ) ≤ a)
+    ({haName} : a ≤ standardCenterDistance T₁ T₂ + ({fmtR v.effDeltaAMax} : ℝ))
     (haw0 : 0 ≤ αw) (haw1 : αw < Real.pi / 2)
     (hawc : Real.cos αw = standardCenterDistance T₁ T₂ * Real.cos α / a) :
     ({fmtR pr.backlashMin} : ℝ) ≤ workingBacklash T₁ T₂ a αw s₁ s₂ := by
@@ -1623,8 +1662,8 @@ r_p = {fmtD v.spec1.pitchRadius} / {fmtD v.spec2.pitchRadius} mm（実測歯厚�
     (d₂ : PitchCrossingData T₂ {fmtR pr.lProfile2})
     (hp₁ : |s₁ - d₁.thickness| ≤ ({fmtR pr.fp1} : ℝ))
     (hp₂ : |s₂ - d₂.thickness| ≤ ({fmtR pr.fp2} : ℝ))
-    (halo : standardCenterDistance T₁ T₂ + ({fmtR pr.deltaAMin} : ℝ) ≤ a)
-    (hahi : a ≤ standardCenterDistance T₁ T₂ + ({fmtR pr.deltaAMax} : ℝ))
+    (halo : standardCenterDistance T₁ T₂ + ({fmtR v.effDeltaAMin} : ℝ) ≤ a)
+    (hahi : a ≤ standardCenterDistance T₁ T₂ + ({fmtR v.effDeltaAMax} : ℝ))
     (haw0 : 0 ≤ αw) (haw1 : αw < Real.pi / 2)
     (hawc : Real.cos αw = standardCenterDistance T₁ T₂ * Real.cos α / a) :
     workingBacklash T₁ T₂ a αw s₁ s₂ ≤ ({fmtR pr.backlashMax} : ℝ) := by
@@ -1853,7 +1892,7 @@ def verifyFile (v : VerifySpec) : String :=
     if v.hasProcess then
       s!"\n工程: `Δs₁ = {fmtR v.thinning1}`, `Δs₂ = {fmtR v.thinning2}`,
 `L_radial = {fmtR pr.lRadial}`, `L_profile = {fmtR pr.lProfile1}` / `{fmtR pr.lProfile2}`,
-`Δa_min = {fmtD pr.deltaAMin}`, `f_p = {fmtR pr.fp1}` / `{fmtR pr.fp2}`\n"
+`Δa_min = {fmtD pr.deltaAMin}`（実効 `{fmtD v.effDeltaAMin}`）, `f_p = {fmtR pr.fp1}` / `{fmtR pr.fp2}`\n"
     else ""
   let notes := (pl.goals.filterMap (fun g =>
       if g.ok && g.fix.isEmpty then none

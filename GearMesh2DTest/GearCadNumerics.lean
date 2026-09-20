@@ -359,7 +359,7 @@ private def b1703Cases : List (Float × Nat × Nat) :=
 
 /-- 1 件ぶんの仕様。`grad` は歯形に勾配 `fHα` を含めるか、`cum` はピッチに
 累積 `F_p` を使うか。 -/
-private def b1703Spec (grade : Nat) (grad cum : Bool) (m : Float) (z1 z2 : Nat) : VerifySpec :=
+private def b1703Spec (grade : Nat) (grad cum run : Bool) (m : Float) (z1 z2 : Nat) : VerifySpec :=
   let t1 := jisTolerances grade m (m * z1.toFloat)
   let t2 := jisTolerances grade m (m * z2.toFloat)
   let prof := fun t => if grad then jisProfileTolerance t else jisProfileToleranceForm t
@@ -367,17 +367,24 @@ private def b1703Spec (grade : Nat) (grad cum : Bool) (m : Float) (z1 z2 : Nat) 
   ({ module := m, z1 := z1, z2 := z2, degrees := 20.0,
      process := { lRadial := m / 8.0, deltaAMin := -0.005, deltaAMax := 0.02,
                   lProfile1 := prof t1, lProfile2 := prof t2,
-                  fp1 := pit t1, fp2 := pit t2, backlashTable := 1703 } }
+                  fp1 := pit t1, fp2 := pit t2,
+                  runout1 := if run then t1.Fr / 1000.0 else 0.0,
+                  runout2 := if run then t2.Fr / 1000.0 else 0.0,
+                  backlashTable := 1703 } }
     : VerifySpec).withBacklashTable
 
-/-- 可能域が空になる件数。 -/
+/-- 可能域が空になる件数（読み方の比較用。振れは入れない）。 -/
 private def infeasibleCount (grade : Nat) (grad cum : Bool) : Nat :=
-  b1703Cases.countP fun (m, z1, z2) => !(b1703Spec grade grad cum m z1 z2).thinningFeasible
+  b1703Cases.countP fun (m, z1, z2) => !(b1703Spec grade grad cum false m z1 z2).thinningFeasible
+
+/-- 現行の既定（`ffα`, `f_p`）に振れを入れたときの件数。 -/
+private def infeasibleNow (grade : Nat) : Nat :=
+  b1703Cases.countP fun (m, z1, z2) => !(b1703Spec grade false false true m z1 z2).thinningFeasible
 
 /-- ピッチ誤差だけで表の最小バックラッシュを食い潰す件数（歯形の読みによらない）。 -/
 private def pitchStarvedCount (cum : Bool) : Nat :=
   b1703Cases.countP fun (m, z1, z2) =>
-    let v := b1703Spec 8 false cum m z1 z2
+    let v := b1703Spec 8 false cum false m z1 z2
     v.process.backlashMin ≤ v.process.fp1 + v.process.fp2
 
 -- `F_p` は 69 通り中 27 通りで最小バックラッシュを食い潰す。`f_p` は一度もない
@@ -398,7 +405,18 @@ private def pitchStarvedCount (cum : Bool) : Nat :=
 
 -- 落ちる 7 件はすべて最小の歯車（`m ≤ 1`）
 #guard b1703Cases.all fun (m, z1, z2) =>
-  (b1703Spec 8 false false m z1 z2).thinningFeasible || m ≤ 1.0
+  (b1703Spec 8 false false false m z1 z2).thinningFeasible || m ≤ 1.0
+
+/-! ### 振れを中心距離のチャンネルに入れた場合
+
+偏心は実効中心距離を `±(e₁+e₂)` 振るので、`Δa` の両端を広げる。上界にも
+入れないと `j ≤ j_max` を実際より甘い前提で通してしまうため、健全性のために
+必要な代償である。8 級では可能域が空になる件数が 7 → 26 に増える。 -/
+
+#guard infeasibleNow 6 == 0
+#guard infeasibleNow 7 == 5
+#guard infeasibleNow 8 == 26
+#guard infeasibleNow 9 == 63
 
 /-! ## 上下のバックラッシュが両立するか
 
@@ -407,31 +425,32 @@ private def pitchStarvedCount (cum : Bool) : Nat :=
 予算を決める「JIS の読み方」が可否をそのまま決める。
 
 旧 JIS B 1703 の帯（`m = 2`, `z = 20/40` で `0.110 〜 0.410` mm）に対し、
-8 級・歯厚を測って合わせる工程（`ffα`）なら予算 `0.107` mm で入る。歯厚を
-測らない工程（`ffα + fHα`、3D プリントなど）では `0.165` mm になり、入らない。 -/
+7 級・歯厚を測って合わせる工程（`ffα`）なら予算 `0.075` mm で入る。歯厚を
+測らない工程（`ffα + fHα`、3D プリントなど）では `0.117` mm になり、入らない。
+振れも入っているので、8 級では測って合わせる工程でも窓が `0.5` μm しか残らない。 -/
 
 private def bl (grade : Nat) (controlled : Bool) : VerifySpec :=
   ({ module := 2.0, z1 := 20, z2 := 40, degrees := 20.0,
-     thinning1 := 0.115, thinning2 := 0.115,
+     thinning1 := 0.11, thinning2 := 0.11,
      process := { lRadial := 0.1, deltaAMin := -0.005, deltaAMax := 0.02,
                   jisGrade := grade, thicknessControlled := controlled,
                   backlashTable := 1703 } }
     : VerifySpec).withJis.withBacklashTable
 
--- 歯厚を測らない工程は 8 級でも解が存在しない（不足はちょうど予算の差の 2 倍ぶん）
-#guard !(bl 8 false).thinningFeasible
-#guard near (bl 8 false).toothThicknessBudget 0.165107 1.0e-5
--- 測って合わせる工程なら入る。しかも指定した Δs = 0.115 + 0.115 が区間の中にある
-#guard (bl 8 true).thinningFeasible
-#guard near (bl 8 true).toothThicknessBudget 0.106593 1.0e-5
-#guard (bl 8 true).thinningRequired ≤ 0.230 && 0.230 ≤ (bl 8 true).thinningAllowed
-#guard (bl 8 true).backlashOk && (bl 8 true).backlashMaxOk
+-- 歯厚を測らない工程は 7 級でも解が存在しない（不足はちょうど予算の差の 2 倍ぶん）
+#guard !(bl 7 false).thinningFeasible
+#guard near (bl 7 false).toothThicknessBudget 0.116750 1.0e-5
+-- 測って合わせる工程なら入る。しかも指定した Δs = 0.11 + 0.11 が区間の中にある
+#guard (bl 7 true).thinningFeasible
+#guard near (bl 7 true).toothThicknessBudget 0.075372 1.0e-5
+#guard (bl 7 true).thinningRequired ≤ 0.220 && 0.220 ≤ (bl 7 true).thinningAllowed
+#guard (bl 7 true).backlashOk && (bl 7 true).backlashMaxOk
 -- 区間の幅は予算の 2 倍で効く: 予算を d/2 下げると不足 d がちょうど埋まる
-#guard near ((bl 8 true).thinningAllowed - (bl 8 true).thinningRequired -
-  ((bl 8 false).thinningAllowed - (bl 8 false).thinningRequired))
-  (2.0 * ((bl 8 false).toothThicknessBudget - (bl 8 true).toothThicknessBudget)) 1.0e-5
+#guard near ((bl 7 true).thinningAllowed - (bl 7 true).thinningRequired -
+  ((bl 7 false).thinningAllowed - (bl 7 false).thinningRequired))
+  (2.0 * ((bl 7 false).toothThicknessBudget - (bl 7 true).toothThicknessBudget)) 1.0e-5
 -- 上界を課さなければ常に成立する（挟まれない）
-#guard ({ bl 8 false with process := { (bl 8 false).process with backlashMax := 0.0 } }
+#guard ({ bl 7 false with process := { (bl 7 false).process with backlashMax := 0.0 } }
   : VerifySpec).thinningFeasible
 
 end GearCad
