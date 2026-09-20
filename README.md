@@ -47,7 +47,7 @@ GearMesh2D/
 ├── Tolerance/      -- within_tolerance（半径方向/歯形の 2 チャンネル）、Hausdorff 公差、
 │                      実測歯厚、横断性（1/cos α）、ピッチ円交点の偏差、
 │                      現物の歯形（設計と製造物の分離）、バックラッシュ、
-│                      バックラッシュ保証、クリアランス
+│                      バックラッシュ保証、中心距離の厳密形、クリアランス
 ├── Meshing/        -- 中心距離、非干渉、領域分離、接触、接触区間、歯元干渉、
 │                      ラック・内歯車・遊星歯車、伝達比、運動学
 ├── Extrusion/      -- 3D 押し出し、平歯車の立体、はすば歯車、重なりかみあい率、
@@ -315,8 +315,24 @@ process (grade = 7, L_radial = 0.1, Δa = -0.005)
 `Δa_min` の行は同じ不等式を中心距離について解いたもので、`L_profile` と
 トレードオフになる（歯形を正確にすれば中心距離のずれを許せる、逆も同じ）。
 根拠は `Tolerance/BacklashGuarantee.lean` の
-`backlash_nonneg_of_profile_and_pitch_error_tight` で、`F_p` と `2Δa tanα` の項は
-導出ではなく**明示した仮定**である。
+`backlash_nonneg_of_profile_and_pitch_error_tight`。`F_p` は導出ではなく
+**明示した仮定**である。
+
+中心距離の項 `2Δa tanα` は **一次近似**で、厳密形は
+`Tolerance/WorkingBacklash.lean` で作用ピッチ円の幾何から導いてある。
+
+```
+j = (a / a₀) · (π m − s₁ − s₂) + 2 a (inv α_w − inv α),   cos α_w = a₀ cos α / a
+```
+
+中心距離 `a` では作用ピッチ半径が `r_wᵢ = a zᵢ/(z₁+z₂)` になり、そこでの歯厚は
+基円上の半歯角 `ψ` を使って `2 r_w (ψ − inv α_w)`。作用ピッチ円上の円ピッチから
+両歯の歯厚を引けば上の式になる（`workingBacklash_eq`）。
+
+**近似の向きに注意。**数値で見ると `2Δa tanα ≤ 2a(inv α_w − inv α)` で、一次近似は
+厳密値を**下から**押さえる（`m = 2`, `α = 20°`, `Δa = ±0.05` で相対 0.4%）。
+したがって下界（噛み込まない側）では安全側だが、**上界（ガタの側）では楽観的**
+になる。パイプラインはまだ一次近似を使っている。
 
 `L_profile` は**歯面の法線方向**の公差（JIS の歯形誤差、三次元測定機で測れる量）で、
 噛み合いに効くピッチ円上の**周方向**のずれとは `1 / cos α` 倍だけ違う。この係数は
@@ -801,6 +817,9 @@ WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL:
 | `backlash_nonneg_of_budget` | 同上 | **歯厚減少が誤差予算以上なら `j ≥ 0`（円周方向の主定理）** |
 | `backlashAt_le` / `backlash_le_of_budget` | 同上 | 上界。ガタが出すぎないこと（`Δa_max` を使う） |
 | `backlash_mem_of_budget` | 同上 | **両側 `j ∈ [j_min, j_max]`**（廃止された旧 JIS B 1703 の表と同じ形） |
+| `involutePoint_at_pressureAngle` | `Tolerance/WorkingBacklash.lean` | involute 上で圧力角 `θ` になる点は半径 `r_b/cos θ`・極角 `inv θ` |
+| `workingBacklash_eq` | 同上 | **中心距離 `a` でのバックラッシュを作用ピッチ円の幾何から導出**（`2Δa tanα` の厳密形） |
+| `le_workingBacklash` | 同上 | `inv α_w` を数値で挟めば下界が出る（線形近似を使わない） |
 | `backlash_nonneg_of_profile_and_pitch_error` | 同上 | 同、予算を `π(L₁+L₂) + F_p₁ + F_p₂` に分けた版 |
 | `backlash_nonneg_of_profile_and_pitch_error_tight` | 同上 | 同、`L ≤ r_p` を使って係数を `2π/3` に締めた版（実務で使う形） |
 | `profileToleranceBudget` | 同上 | **円周方向の `L_max`**。`(Δs₁+Δs₂+2Δa tanα−F_p₁−F_p₂)/π` |

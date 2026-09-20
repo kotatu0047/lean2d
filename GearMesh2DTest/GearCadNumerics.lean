@@ -234,6 +234,38 @@ private def b1703Pair2040 : Float := 0.110
   let b := jisTolerances 8 1.0 40.0
   jisSinglePitch a + jisSinglePitch b < 0.075
 
+/-! ## 中心距離の項: 一次近似と厳密値
+
+`GearMesh2D/Tolerance/WorkingBacklash.lean` で、中心距離を変えたときの
+バックラッシュの増分が `2 a (inv α_w − inv α)`（`cos α_w = a₀ cos α / a`）
+であることを作用ピッチ円の幾何から導いた。パイプラインが使っている
+`2 Δa tan α` はその一次近似。
+
+**近似の向きが重要。**一次近似は厳密値を**下から**押さえるので、下界
+（噛み込まない側）では安全側、上界（ガタの側）では楽観的になる。 -/
+
+private def vcd : VerifySpec := { module := 2.0, z1 := 20, z2 := 40, degrees := 20.0 }
+
+-- `Δa = -0.05`: 厳密 -0.036252 / 一次 -0.036397（一次のほうが小さい＝安全側）
+#guard near (vcd.centerDistanceTermExact (-0.05)) (-0.036252) 1.0e-6
+#guard near (vcd.centerDistanceTermLinear (-0.05)) (-0.036397) 1.0e-6
+-- `Δa = +0.05`: 厳密 0.036542 / 一次 0.036397
+#guard near (vcd.centerDistanceTermExact 0.05) 0.036542 1.0e-6
+
+-- 一次近似は厳密値以下（両側で成り立つ）
+#guard vcd.centerDistanceTermLinear (-0.05) ≤ vcd.centerDistanceTermExact (-0.05)
+#guard vcd.centerDistanceTermLinear (-0.005) ≤ vcd.centerDistanceTermExact (-0.005)
+#guard vcd.centerDistanceTermLinear 0.05 ≤ vcd.centerDistanceTermExact 0.05
+#guard vcd.centerDistanceTermLinear 0.2 ≤ vcd.centerDistanceTermExact 0.2
+-- `Δa = 0` では一致
+#guard near (vcd.centerDistanceTermExact 0.0) 0.0 1.0e-12
+
+-- ずれは `Δa = ±0.05` で 0.5 % 未満
+#guard
+  let e := vcd.centerDistanceTermExact 0.05
+  let l := vcd.centerDistanceTermLinear 0.05
+  (e - l) / l < 0.005
+
 /-! ## Lean 側の係数との対応
 
 `GearCad.toothThicknessCoeff` は `GearMesh2D` の `le_backlashAt_of_actual_flanks`

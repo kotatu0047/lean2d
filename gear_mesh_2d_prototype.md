@@ -24,6 +24,7 @@
 | 設計と現物の分離 | 完了 | `ActualFlank.lean`, `ActualRightFlank` / `exists_pitchCrossing`（現物は `GearProfile` ではなく曲線） |
 | バックラッシュ | 完了（両側） | `BacklashGuarantee.lean`, `backlash_mem_of_budget` |
 | JIS 精度等級 | 完了 | `GearCad/Jis.lean`（B 1702-1 の式から `L_profile` と `F_p` を引く） |
+| 中心距離の厳密形 | 完了 | `WorkingBacklash.lean`, `workingBacklash_eq`（`2Δa tanα` を作用ピッチ円の幾何から導出） |
 
 なお残る限界は [今後の拡張](#今後の拡張) を参照。
 
@@ -94,7 +95,7 @@ FDM で刷っても同じモデルで扱える。
 |---|---|
 | 歯形公差 → 歯厚（`2 L / cos α`） | **定理**（現物の曲線から歯厚まで繋がっている） |
 | 累積ピッチ誤差 `F_p` | **仮定**（フランク 1 枚のモデルには現れない量） |
-| 中心距離 `2 Δa tan α` | **仮定**（線形近似。作用圧力角の変化を追えば導出できるはず） |
+| 中心距離 `2 Δa tan α` | **導出済み**（`WorkingBacklash.lean`）。厳密形は `2 a (inv α_w − inv α)` で、これはその一次近似。パイプラインはまだ一次近似を使っている |
 | 歯厚減少 `Δs` | **設計判断**（規範的な出典が存在しない） |
 
 ## なぜ 2D から始めるか

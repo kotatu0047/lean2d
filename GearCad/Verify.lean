@@ -454,6 +454,23 @@ def crossShift2 (v : VerifySpec) : Float := ceilTo 6 (v.process.lProfile2 / v.al
 def backlashTan (v : VerifySpec) : Float :=
   if v.process.deltaAMin ≥ 0.0 then v.tanLo else v.tanHi
 
+/-- 中心距離 `a` での作用圧力角 `α_w`（`cos α_w = a₀ cos α / a`）。
+
+`GearMesh2D/Tolerance/WorkingBacklash.lean` の
+`exists_workingPressureAngle_of_centerDistance` に対応する。 -/
+def workingAlphaAt (v : VerifySpec) (deltaA : Float) : Float :=
+  let a0 := v.module * (v.z1 + v.z2).toFloat / 2.0
+  Float.acos (a0 * Float.cos v.spec1.alpha / (a0 + deltaA))
+
+/-- 中心距離の項の **厳密値** `2 a (inv α_w − inv α)`。 -/
+def centerDistanceTermExact (v : VerifySpec) (deltaA : Float) : Float :=
+  let a := v.module * (v.z1 + v.z2).toFloat / 2.0 + deltaA
+  2.0 * a * (GearSpec.invFn (workingAlphaAt v deltaA) - GearSpec.invFn v.spec1.alpha)
+
+/-- 中心距離の項の **一次近似** `2 Δa tan α`（いまパイプラインが使っている形）。 -/
+def centerDistanceTermLinear (v : VerifySpec) (deltaA : Float) : Float :=
+  2.0 * deltaA * Float.tan v.spec1.alpha
+
 /-- 上限の判定に使う `tan α` の界。`Δa_max ≥ 0` なら大きい側が安全側。 -/
 def backlashTanHi (v : VerifySpec) : Float :=
   if v.process.deltaAMax ≥ 0.0 then v.tanHi else v.tanLo
