@@ -147,38 +147,26 @@ private def t5 : JisTolerances := jisTolerances 5 2.0 40.0
 `Δs` を表の最小バックラッシュに取ったとき、予算式
 
 ```
-2π/3 · (L₁ + L₂) / cos α + （ピッチ誤差） ≤ Δs₁ + Δs₂
+2 · (L₁ + L₂) / cos α + （ピッチ誤差） ≤ Δs₁ + Δs₂
 ```
 
-が許す歯形公差の和と、N8 級で実際に出る歯形誤差の比（`need / avail`）を、
-公開されている表の範囲（`m ≤ 3`, `d ≤ 400 mm`）の 42 通りで計算すると:
+が許す歯形公差の和（`avail`）と、N8 級で実際に出る歯形誤差（`need`）を比べる。
+ここでは `m = 2`, `z = 20/40` の 1 点だけを見る。全域の走査は後の節。
 
-| ピッチ項 | `L` の取り方 | `need/avail` の中央値 | 範囲 |
-|---|---|---|---|
-| `f_p`（単一） | `ffα` のみ | **1.15** | 0.68〜3.24 |
-| `F_p`（累積） | `ffα` のみ | 6.41 | 2.40〜∞（42 件中 17 件が ∞） |
-
-**`F_p` の読みは反証される。**42 通り中 17 通りで、累積ピッチ誤差だけで表の最小
-バックラッシュを食い潰してしまう（`avail ≤ 0`）。N8 級は一般機械で最も普通に使う
-等級なので、「その等級ではバックラッシュを一切取れない」という結論は実態と合わない。
-
-**`f_p` の読みは整合する。**中央値 1.15 で桁が合う。`m = 2`, `z = 20/40` では
-比 1.001 とほぼ厳密に一致するが、範囲が 0.68〜3.24 なので**これは一族の中の
-1 点であって、定義を一意に決める校正ではない**。言えるのは「単一ピッチ誤差の
-読みなら桁が合い、累積ピッチ誤差の読みは成り立たない」ところまで。
-
-読みとしてはこうなる。バックラッシュは特定の歯対で測る量なので効くのは
-**隣接ピッチ誤差 `f_p`**、歯形の系統的な傾き `fHα` は歯厚の設定で吸収されるので
-ピッチ点で残るのは**形状誤差 `ffα`** だけ。
-
-既定値は保守側（`ffα + fHα` と `F_p`）のままにしてある。 -/
+バックラッシュは特定の歯対で測る量なので効くのは**隣接ピッチ誤差 `f_p`** で、
+累積 `F_p` はバックラッシュではなく伝達誤差（出力角のずれ）を支配する量である。
+歯形の系統的な傾き `fHα` は歯厚の設定で吸収されるので、ピッチ点で残るのは
+**形状誤差 `ffα`** だけ——これが幾何からの読みで、以下の数字はその傍証。 -/
 
 private def n8a : JisTolerances := jisTolerances 8 2.0 40.0
 private def n8b : JisTolerances := jisTolerances 8 2.0 80.0
 
-/-- 予算式が許す歯形公差の和 [mm]（`Δs` を与え、ピッチ誤差を引いた残り）。 -/
+/-- 予算式が許す歯形公差の和 [mm]（`Δs` を与え、ピッチ誤差を引いた残り）。
+
+係数は現行の鎖（`le_backlashAt_of_actual_flanks` の `2·(L/cos α)`）に合わせる。
+以前はここだけ距離を経由する古い鎖の `2π/3` が残っていて、約 5% 悲観側にずれていた。 -/
 private def affordableProfile (thinning pitchErr : Float) : Float :=
-  (thinning - pitchErr) * g20.alpha.cos / (2.0 * pi / 3.0)
+  (thinning - pitchErr) * g20.alpha.cos / VerifySpec.toothThicknessCoeff
 
 /-! ### 表の引き方 -/
 
@@ -205,18 +193,18 @@ private def b1703Pair2040 : Float := 0.110
 #guard near (jisSinglePitch n8a + jisSinglePitch n8b) 0.033149 1.0e-5
 #guard near (jisCumulativePitch n8a + jisCumulativePitch n8b) 0.100232 1.0e-5
 
--- `f_p` × `ffα`: `m = 2`, `z = 20/40` では比 1.00
+-- `f_p` × `ffα`: `m = 2`, `z = 20/40` では比 0.96（歯形公差がちょうど払える）
 #guard
   let avail := affordableProfile b1703Pair2040 (jisSinglePitch n8a + jisSinglePitch n8b)
   let need := jisProfileToleranceForm n8a + jisProfileToleranceForm n8b
-  (need / avail - 1.0).abs < 0.01
+  (need / avail - 1.0).abs < 0.05
 
--- `F_p` × `ffα`: 同じ設計で 5 倍以上の超過
+-- `F_p` × `ffα`: 同じ設計で 7 倍以上の超過
 #guard
   let avail := affordableProfile b1703Pair2040
     (jisCumulativePitch n8a + jisCumulativePitch n8b)
   let need := jisProfileToleranceForm n8a + jisProfileToleranceForm n8b
-  need / avail > 5.0
+  need / avail > 7.0
 
 -- `F_p` の読みが反証される例: `m = 1`, `z = 20/40`（`d = 20 / 40`）では
 -- 累積ピッチ誤差だけで表の最小バックラッシュ 35 + 40 = 75 μm を超える
@@ -315,6 +303,102 @@ private def planShift : VerifyPlan :=
 #guard planShift.goals.all (fun g => !g.src.isEmpty)
 #guard planShift.goals.all (·.ok)
 #guard planShift.goals.size == 16
+
+/-! ## 4 つの読み方を表の全域で走らせる
+
+上の 2 つの検算（最小バックラッシュが払えるか／可能域が空でないか）は、
+`m = 2`, `z = 20/40` の 1 点でしか見ていなかった。読み方を決めるには全域が要る。
+
+**列挙**: モジュールは旧 JIS B 1703 の区分 6 通り、歯数は `20, 30, 40, 60, 80, 100`、
+比は 1:1 と 1:2。両歯車が表と JIS B 1702-1 の適用範囲に入るものだけを残して
+**69 通り**。`b1703Cases` がこの列挙そのもので、数字はすべてここから出る。
+
+| 読み方 | `F_p` が `j_min` を食い潰す | 8 級で可能域が空 | 予算中央値 |
+|---|---|---|---|
+| `ffα + fHα`, `F_p`（保守側） | 27 / 69 | **69 / 69** | 0.236 mm |
+| `ffα` のみ, `F_p` | 27 / 69 | 54 / 69 | 0.178 mm |
+| `ffα + fHα`, `f_p` | 0 / 69 | 40 / 69 | 0.160 mm |
+| `ffα` のみ, `f_p`（校正側） | 0 / 69 | **7 / 69** | 0.103 mm |
+
+等級を振ると差がはっきりする。
+
+| 等級 | 保守側で空 | 校正側で空 |
+|---|---|---|
+| 4 | 0 / 69 | 0 / 69 |
+| 5 | 1 / 69 | 0 / 69 |
+| 6 | 8 / 69 | 0 / 69 |
+| 7 | 44 / 69 | 1 / 69 |
+| 8 | **69 / 69** | 7 / 69 |
+| 9 | 69 / 69 | 31 / 69 |
+
+**保守側は自己矛盾する。**旧 JIS B 1703 の最大バックラッシュ表は**旧 4 級 =
+N8 相当**の表である。つまり 8 級はこの表が書かれた当の等級で、そこで
+「どんな設計にも解が無い」と言う読みは、表と両立しない。
+
+**校正側は整合する。**4〜6 級で 0 件、7 級で 1 件、8 級で 7 件と滑らかに劣化する。
+落ちる 7 件はすべて `m = 0.5` と `m = 1`, `z = 20/20` ——最小の歯車である。
+JIS の式は定数項（`ffα` の `5`、`f_p` の `5`）を持つので予算に `0.09` mm 程度の
+床があり、寸法に比例して縮む B 1703 の帯がそれを下回る。粗い等級の小さい歯車で
+狭いバックラッシュが保てないのは物理的に正しい挙動で、読み方の問題ではない。
+
+**振れのチャンネルではこの 7 件は説明できない。**偏心 `Fr` を中心距離の誤差に
+足すと（縮む側と広がる側の両方に入れる必要があるので）帯の消費はむしろ増え、
+7 件は悪化する。欠けているものがあるとすれば別の場所にある。 -/
+
+/-- 走査する設計（69 通り）。数字の出どころはこの列挙。 -/
+private def b1703Cases : List (Float × Nat × Nat) :=
+  let ms := [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]
+  let zs := [20, 30, 40, 60, 80, 100]
+  ms.flatMap fun m => zs.flatMap fun z1 => [1, 2].filterMap fun r =>
+    let z2 := z1 * r
+    if (b1703BacklashPair m (m * z1.toFloat) (m * z2.toFloat)).isSome
+       && jisApplicable 8 m (m * z1.toFloat) z1 && jisApplicable 8 m (m * z2.toFloat) z2
+    then some (m, z1, z2) else none
+
+#guard b1703Cases.length == 69
+
+/-- 1 件ぶんの仕様。`grad` は歯形に勾配 `fHα` を含めるか、`cum` はピッチに
+累積 `F_p` を使うか。 -/
+private def b1703Spec (grade : Nat) (grad cum : Bool) (m : Float) (z1 z2 : Nat) : VerifySpec :=
+  let t1 := jisTolerances grade m (m * z1.toFloat)
+  let t2 := jisTolerances grade m (m * z2.toFloat)
+  let prof := fun t => if grad then jisProfileTolerance t else jisProfileToleranceForm t
+  let pit := fun t => if cum then jisCumulativePitch t else jisSinglePitch t
+  ({ module := m, z1 := z1, z2 := z2, degrees := 20.0,
+     process := { lRadial := m / 8.0, deltaAMin := -0.005, deltaAMax := 0.02,
+                  lProfile1 := prof t1, lProfile2 := prof t2,
+                  fp1 := pit t1, fp2 := pit t2, backlashTable := 1703 } }
+    : VerifySpec).withBacklashTable
+
+/-- 可能域が空になる件数。 -/
+private def infeasibleCount (grade : Nat) (grad cum : Bool) : Nat :=
+  b1703Cases.countP fun (m, z1, z2) => !(b1703Spec grade grad cum m z1 z2).thinningFeasible
+
+/-- ピッチ誤差だけで表の最小バックラッシュを食い潰す件数（歯形の読みによらない）。 -/
+private def pitchStarvedCount (cum : Bool) : Nat :=
+  b1703Cases.countP fun (m, z1, z2) =>
+    let v := b1703Spec 8 false cum m z1 z2
+    v.process.backlashMin ≤ v.process.fp1 + v.process.fp2
+
+-- `F_p` は 69 通り中 27 通りで最小バックラッシュを食い潰す。`f_p` は一度もない
+#guard pitchStarvedCount true == 27
+#guard pitchStarvedCount false == 0
+
+-- 8 級での可能域。保守側は全滅、校正側は最小の 7 件だけ
+#guard infeasibleCount 8 true true == 69
+#guard infeasibleCount 8 false true == 54
+#guard infeasibleCount 8 true false == 40
+#guard infeasibleCount 8 false false == 7
+
+-- 等級を上げると保守側は 6 級で崩れ、校正側は 6 級まで完全
+#guard infeasibleCount 6 true true == 8
+#guard infeasibleCount 7 true true == 44
+#guard infeasibleCount 6 false false == 0
+#guard infeasibleCount 7 false false == 1
+
+-- 落ちる 7 件はすべて最小の歯車（`m ≤ 1`）
+#guard b1703Cases.all fun (m, z1, z2) =>
+  (b1703Spec 8 false false m z1 z2).thinningFeasible || m ≤ 1.0
 
 /-! ## 上下のバックラッシュが両立するか
 
