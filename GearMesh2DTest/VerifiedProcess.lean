@@ -246,6 +246,274 @@ open GearMesh2D GearMesh2D.GearProfile in
 theorem hra₂ : addendumRadius g₂ = 2.000000 * (40 : ℝ) / 2 + 2.000000 * (1 + (-(0.000000 : ℝ))) := by
   norm_num [addendumRadius, pitchRadius, g₂, g₂]
 
+open GearMesh2D GearMesh2D.GearProfile in
+noncomputable def γw : ℝ := Real.pi * 19.986400 / 180
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_pos : 0 < γw := by unfold γw; linarith [Real.pi_pos]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_lt : γw < Real.pi / 2 := by unfold γw; linarith [Real.pi_pos]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_lo : (0.348828 : ℝ) ≤ γw := by unfold γw; linarith [Real.pi_gt_d6]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_hi : γw ≤ (0.348829 : ℝ) := by unfold γw; linarith [Real.pi_lt_d6]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_sq_hi : γw ^ 2 ≤ (0.121682 : ℝ) :=
+  calc γw ^ 2 = γw * γw := by ring
+    _ ≤ (0.348829 : ℝ) * (0.348829 : ℝ) := mul_le_mul hγw_hi hγw_hi hγw_pos.le (by norm_num)
+    _ ≤ (0.121682 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_sq_lo : (0.121680 : ℝ) ≤ γw ^ 2 :=
+  calc (0.121680 : ℝ) ≤ (0.348828 : ℝ) * (0.348828 : ℝ) := by norm_num
+    _ ≤ γw * γw := mul_le_mul hγw_lo hγw_lo (by norm_num) hγw_pos.le
+    _ = γw ^ 2 := by ring
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_cube_hi : γw ^ 3 ≤ (0.042447 : ℝ) :=
+  calc γw ^ 3 = γw ^ 2 * γw := by ring
+    _ ≤ (0.121682 : ℝ) * (0.348829 : ℝ) :=
+      mul_le_mul hγw_sq_hi hγw_hi hγw_pos.le (by norm_num)
+    _ ≤ (0.042447 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_cube_lo : (0.042445 : ℝ) ≤ γw ^ 3 :=
+  calc (0.042445 : ℝ) ≤ (0.121680 : ℝ) * (0.348828 : ℝ) := by norm_num
+    _ ≤ γw ^ 2 * γw := mul_le_mul hγw_sq_lo hγw_lo (by norm_num) (sq_nonneg γw)
+    _ = γw ^ 3 := by ring
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_four_hi : γw ^ 4 ≤ (0.014807 : ℝ) :=
+  calc γw ^ 4 = γw ^ 2 * γw ^ 2 := by ring
+    _ ≤ (0.121682 : ℝ) * (0.121682 : ℝ) :=
+      mul_le_mul hγw_sq_hi hγw_sq_hi (sq_nonneg γw) (by norm_num)
+    _ ≤ (0.014807 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_four_lo : (0.014806 : ℝ) ≤ γw ^ 4 :=
+  calc (0.014806 : ℝ) ≤ (0.121680 : ℝ) * (0.121680 : ℝ) := by norm_num
+    _ ≤ γw ^ 2 * γw ^ 2 :=
+      mul_le_mul hγw_sq_lo hγw_sq_lo (by norm_num) (sq_nonneg γw)
+    _ = γw ^ 4 := by ring
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_five_hi : γw ^ 5 ≤ (0.005166 : ℝ) :=
+  calc γw ^ 5 = γw ^ 4 * γw := by ring
+    _ ≤ (0.014807 : ℝ) * (0.348829 : ℝ) :=
+      mul_le_mul hγw_four_hi hγw_hi hγw_pos.le (by norm_num)
+    _ ≤ (0.005166 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_five_lo : (0.005164 : ℝ) ≤ γw ^ 5 :=
+  calc (0.005164 : ℝ) ≤ (0.014806 : ℝ) * (0.348828 : ℝ) := by norm_num
+    _ ≤ γw ^ 4 * γw :=
+      mul_le_mul hγw_four_lo hγw_lo (by norm_num) (by positivity)
+    _ = γw ^ 5 := by ring
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_six_hi : γw ^ 6 ≤ (0.001802 : ℝ) :=
+  calc γw ^ 6 = γw ^ 4 * γw ^ 2 := by ring
+    _ ≤ (0.014807 : ℝ) * (0.121682 : ℝ) :=
+      mul_le_mul hγw_four_hi hγw_sq_hi (sq_nonneg γw) (by norm_num)
+    _ ≤ (0.001802 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_six_lo : (0.001801 : ℝ) ≤ γw ^ 6 :=
+  calc (0.001801 : ℝ) ≤ (0.014806 : ℝ) * (0.121680 : ℝ) := by norm_num
+    _ ≤ γw ^ 4 * γw ^ 2 :=
+      mul_le_mul hγw_four_lo hγw_sq_lo (by norm_num) (by positivity)
+    _ = γw ^ 6 := by ring
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_seven_hi : γw ^ 7 ≤ (0.000629 : ℝ) :=
+  calc γw ^ 7 = γw ^ 6 * γw := by ring
+    _ ≤ (0.001802 : ℝ) * (0.348829 : ℝ) :=
+      mul_le_mul hγw_six_hi hγw_hi hγw_pos.le (by norm_num)
+    _ ≤ (0.000629 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_eight_hi : γw ^ 8 ≤ (0.000220 : ℝ) :=
+  calc γw ^ 8 = γw ^ 4 * γw ^ 4 := by ring
+    _ ≤ (0.014807 : ℝ) * (0.014807 : ℝ) :=
+      mul_le_mul hγw_four_hi hγw_four_hi (by positivity) (by norm_num)
+    _ ≤ (0.000220 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_sin_lo : (0.341796 : ℝ) ≤ Real.sin γw := by
+  linarith [sin_ge_septic hγw_pos.le, hγw_lo, hγw_cube_hi, hγw_five_lo,
+    hγw_seven_hi]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_sin_hi : Real.sin γw ≤ (0.341798 : ℝ) := by
+  linarith [sin_le_quintic hγw_pos.le, hγw_hi, hγw_cube_lo, hγw_five_hi]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_cos_lo : (0.939773 : ℝ) ≤ Real.cos γw := by
+  linarith [cos_ge_sextic hγw_pos.le, hγw_sq_hi, hγw_four_lo, hγw_six_hi]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_cos_hi : Real.cos γw ≤ (0.939775 : ℝ) := by
+  linarith [cos_le_octic hγw_pos.le, hγw_sq_lo, hγw_four_hi, hγw_six_lo,
+    hγw_eight_hi]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_tan_lo : (0.363699 : ℝ) ≤ Real.tan γw :=
+  le_trans (by norm_num) (le_tan_of_angle_bounds (S := 0.341796) (C := 0.939775)
+    hγw_pos.le hγw_lt (by norm_num) hγw_sin_lo (by norm_num) hγw_cos_hi)
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_tan_hi : Real.tan γw ≤ (0.363703 : ℝ) :=
+  le_trans (tan_le_of_angle_bounds (U := 0.341798) (D := 0.939773)
+    hγw_pos.le hγw_lt hγw_sin_hi (by norm_num) hγw_cos_lo) (by norm_num)
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_inv_lo : (0.014869 : ℝ) ≤ involuteFunction γw := by
+  unfold involuteFunction
+  linarith [hγw_tan_lo, hγw_hi]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hγw_inv_hi : involuteFunction γw ≤ (0.014875 : ℝ) := by
+  unfold involuteFunction
+  linarith [hγw_tan_hi, hγw_lo]
+
+open GearMesh2D GearMesh2D.GearProfile in
+noncomputable def βw : ℝ := Real.pi * 20.000400 / 180
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_pos : 0 < βw := by unfold βw; linarith [Real.pi_pos]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_lt : βw < Real.pi / 2 := by unfold βw; linarith [Real.pi_pos]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_lo : (0.349072 : ℝ) ≤ βw := by unfold βw; linarith [Real.pi_gt_d6]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_hi : βw ≤ (0.349073 : ℝ) := by unfold βw; linarith [Real.pi_lt_d6]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_sq_hi : βw ^ 2 ≤ (0.121852 : ℝ) :=
+  calc βw ^ 2 = βw * βw := by ring
+    _ ≤ (0.349073 : ℝ) * (0.349073 : ℝ) := mul_le_mul hβw_hi hβw_hi hβw_pos.le (by norm_num)
+    _ ≤ (0.121852 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_sq_lo : (0.121851 : ℝ) ≤ βw ^ 2 :=
+  calc (0.121851 : ℝ) ≤ (0.349072 : ℝ) * (0.349072 : ℝ) := by norm_num
+    _ ≤ βw * βw := mul_le_mul hβw_lo hβw_lo (by norm_num) hβw_pos.le
+    _ = βw ^ 2 := by ring
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_cube_hi : βw ^ 3 ≤ (0.042536 : ℝ) :=
+  calc βw ^ 3 = βw ^ 2 * βw := by ring
+    _ ≤ (0.121852 : ℝ) * (0.349073 : ℝ) :=
+      mul_le_mul hβw_sq_hi hβw_hi hβw_pos.le (by norm_num)
+    _ ≤ (0.042536 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_cube_lo : (0.042534 : ℝ) ≤ βw ^ 3 :=
+  calc (0.042534 : ℝ) ≤ (0.121851 : ℝ) * (0.349072 : ℝ) := by norm_num
+    _ ≤ βw ^ 2 * βw := mul_le_mul hβw_sq_lo hβw_lo (by norm_num) (sq_nonneg βw)
+    _ = βw ^ 3 := by ring
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_four_hi : βw ^ 4 ≤ (0.014848 : ℝ) :=
+  calc βw ^ 4 = βw ^ 2 * βw ^ 2 := by ring
+    _ ≤ (0.121852 : ℝ) * (0.121852 : ℝ) :=
+      mul_le_mul hβw_sq_hi hβw_sq_hi (sq_nonneg βw) (by norm_num)
+    _ ≤ (0.014848 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_four_lo : (0.014847 : ℝ) ≤ βw ^ 4 :=
+  calc (0.014847 : ℝ) ≤ (0.121851 : ℝ) * (0.121851 : ℝ) := by norm_num
+    _ ≤ βw ^ 2 * βw ^ 2 :=
+      mul_le_mul hβw_sq_lo hβw_sq_lo (by norm_num) (sq_nonneg βw)
+    _ = βw ^ 4 := by ring
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_five_hi : βw ^ 5 ≤ (0.005184 : ℝ) :=
+  calc βw ^ 5 = βw ^ 4 * βw := by ring
+    _ ≤ (0.014848 : ℝ) * (0.349073 : ℝ) :=
+      mul_le_mul hβw_four_hi hβw_hi hβw_pos.le (by norm_num)
+    _ ≤ (0.005184 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_five_lo : (0.005182 : ℝ) ≤ βw ^ 5 :=
+  calc (0.005182 : ℝ) ≤ (0.014847 : ℝ) * (0.349072 : ℝ) := by norm_num
+    _ ≤ βw ^ 4 * βw :=
+      mul_le_mul hβw_four_lo hβw_lo (by norm_num) (by positivity)
+    _ = βw ^ 5 := by ring
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_six_hi : βw ^ 6 ≤ (0.001810 : ℝ) :=
+  calc βw ^ 6 = βw ^ 4 * βw ^ 2 := by ring
+    _ ≤ (0.014848 : ℝ) * (0.121852 : ℝ) :=
+      mul_le_mul hβw_four_hi hβw_sq_hi (sq_nonneg βw) (by norm_num)
+    _ ≤ (0.001810 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_six_lo : (0.001809 : ℝ) ≤ βw ^ 6 :=
+  calc (0.001809 : ℝ) ≤ (0.014847 : ℝ) * (0.121851 : ℝ) := by norm_num
+    _ ≤ βw ^ 4 * βw ^ 2 :=
+      mul_le_mul hβw_four_lo hβw_sq_lo (by norm_num) (by positivity)
+    _ = βw ^ 6 := by ring
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_seven_hi : βw ^ 7 ≤ (0.000632 : ℝ) :=
+  calc βw ^ 7 = βw ^ 6 * βw := by ring
+    _ ≤ (0.001810 : ℝ) * (0.349073 : ℝ) :=
+      mul_le_mul hβw_six_hi hβw_hi hβw_pos.le (by norm_num)
+    _ ≤ (0.000632 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_eight_hi : βw ^ 8 ≤ (0.000221 : ℝ) :=
+  calc βw ^ 8 = βw ^ 4 * βw ^ 4 := by ring
+    _ ≤ (0.014848 : ℝ) * (0.014848 : ℝ) :=
+      mul_le_mul hβw_four_hi hβw_four_hi (by positivity) (by norm_num)
+    _ ≤ (0.000221 : ℝ) := by norm_num
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_sin_lo : (0.342025 : ℝ) ≤ Real.sin βw := by
+  linarith [sin_ge_septic hβw_pos.le, hβw_lo, hβw_cube_hi, hβw_five_lo,
+    hβw_seven_hi]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_sin_hi : Real.sin βw ≤ (0.342028 : ℝ) := by
+  linarith [sin_le_quintic hβw_pos.le, hβw_hi, hβw_cube_lo, hβw_five_hi]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_cos_lo : (0.939690 : ℝ) ≤ Real.cos βw := by
+  linarith [cos_ge_sextic hβw_pos.le, hβw_sq_hi, hβw_four_lo, hβw_six_hi]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_cos_hi : Real.cos βw ≤ (0.939691 : ℝ) := by
+  linarith [cos_le_octic hβw_pos.le, hβw_sq_lo, hβw_four_hi, hβw_six_lo,
+    hβw_eight_hi]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_tan_lo : (0.363976 : ℝ) ≤ Real.tan βw :=
+  le_trans (by norm_num) (le_tan_of_angle_bounds (S := 0.342025) (C := 0.939691)
+    hβw_pos.le hβw_lt (by norm_num) hβw_sin_lo (by norm_num) hβw_cos_hi)
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_tan_hi : Real.tan βw ≤ (0.363980 : ℝ) :=
+  le_trans (tan_le_of_angle_bounds (U := 0.342028) (D := 0.939690)
+    hβw_pos.le hβw_lt hβw_sin_hi (by norm_num) hβw_cos_lo) (by norm_num)
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_inv_lo : (0.014903 : ℝ) ≤ involuteFunction βw := by
+  unfold involuteFunction
+  linarith [hβw_tan_lo, hβw_hi]
+
+open GearMesh2D GearMesh2D.GearProfile in
+theorem hβw_inv_hi : involuteFunction βw ≤ (0.014909 : ℝ) := by
+  unfold involuteFunction
+  linarith [hβw_tan_hi, hβw_lo]
+
 -- 同一モジュール: `m₁ = m₂`
 open GearMesh2D GearMesh2D.GearProfile in
 theorem verified_sameModule : g₁.module = g₂.module := rfl
@@ -373,26 +641,56 @@ theorem verified_cross_le_pitchRadius :
       (0.010642 : ℝ) ≤ pitchRadius T₂ := by
   constructor <;> norm_num [pitchRadius, T₁, T₂, g₁, g₂]
 
--- バックラッシュの下界: `j_min ≤ Δs − 予算 + 2Δa_min tanα`
+-- バックラッシュの下界: `j_min ≤ (a/a₀)(Δs − 予算) + 2a(inv α_w − inv α)`
 open GearMesh2D GearMesh2D.GearProfile in
-theorem verified_backlash_ge (a s₁ s₂ : ℝ)
+theorem verified_backlash_ge (a s₁ s₂ αw : ℝ)
     (d₁ : PitchCrossingData T₁ 0.010000)
     (d₂ : PitchCrossingData T₂ 0.010000)
     (hp₁ : |s₁ - d₁.thickness| ≤ (0.002000 : ℝ))
     (hp₂ : |s₂ - d₂.thickness| ≤ (0.002000 : ℝ))
-    (ha : standardCenterDistance T₁ T₂ + ((-0.005000) : ℝ) ≤ a) :
-    (0.000000 : ℝ) ≤ backlashAt T₁ T₂ a s₁ s₂ := by
+    (halo : standardCenterDistance T₁ T₂ + ((-0.005000) : ℝ) ≤ a)
+    (hahi : a ≤ standardCenterDistance T₁ T₂ + (0.000000 : ℝ))
+    (haw0 : 0 ≤ αw) (haw1 : αw < Real.pi / 2)
+    (hawc : Real.cos αw = standardCenterDistance T₁ T₂ * Real.cos α / a) :
+    (0.000000 : ℝ) ≤ workingBacklash T₁ T₂ a αw s₁ s₂ := by
+  have hcd : standardCenterDistance T₁ T₂ = (60.000000 : ℝ) := by
+    norm_num [standardCenterDistance, pitchRadius, T₁, T₂, g₁, g₂]
   have hαT : T₁.pressureAngle = α := rfl
   have hαU : T₂.pressureAngle = α := rfl
   have hT₁ : T₁.toothThinning = (0.050000 : ℝ) := rfl
   have hT₂ : T₂.toothThinning = (0.050000 : ℝ) := rfl
+  rw [hcd] at halo hahi hawc
+  have hapos : (0 : ℝ) < a := by linarith
+  have hcw : Real.cos αw ≤ Real.cos γw := by
+    rw [hawc, div_le_iff₀ hapos]
+    have hprod : (0.939773 : ℝ) *
+        59.995000 ≤ Real.cos γw * a := by
+      nlinarith [hγw_cos_lo, halo]
+    linarith [hα_cos_hi]
+  have hinv : involuteFunction γw ≤ involuteFunction αw :=
+    involuteFunction_le_of_cos_le hγw_pos.le hγw_lt haw0 haw1 hcw
+  have hI : ((-0.000039) : ℝ) ≤ involuteFunction αw - involuteFunction α := by
+    linarith [hγw_inv_lo, hα_inv_hi]
+  have hR : (0.999916 : ℝ) ≤ a / (60.000000 : ℝ) := by
+    rw [le_div_iff₀ (by norm_num)]; linarith
   obtain ⟨hx₁, hx₂⟩ := verified_transversality
-  refine le_trans ?_ (le_backlashAt_of_actual_flanks T₁ T₂ a s₁ s₂
-    (0.002000 : ℝ) (0.002000 : ℝ) ((-0.005000) : ℝ) d₁ d₂
-    rfl rfl rfl hp₁ hp₂ (by norm_num [pitchRadius, T₁, g₁])
-    (by norm_num [pitchRadius, T₂, g₂]) ha (by rw [hαT]; linarith [hα_tan_lo]))
-  rw [hαT, hαU, hT₁, hT₂]
-  linarith [hx₁, hx₂, hα_tan_hi]
+  refine le_trans ?_ (le_workingBacklash_of_actual_flanks T₁ T₂ a αw s₁ s₂
+    (0.002000 : ℝ) (0.002000 : ℝ) ((-0.000039) : ℝ) d₁ d₂ rfl rfl rfl hp₁ hp₂
+    (by norm_num [pitchRadius, T₁, g₁]) (by norm_num [pitchRadius, T₂, g₂])
+    (by rw [hαT]; exact hI) hapos.le (by rw [hcd]; positivity))
+  rw [hcd, hαT, hαU, hT₁, hT₂]
+  have hX : (0.053432 : ℝ) ≤
+      0.050000 + 0.050000 -
+        (2 * (0.010000 / Real.cos α) + 0.002000 +
+          (2 * (0.010000 / Real.cos α) + 0.002000)) := by
+    linarith [hx₁, hx₂]
+  have hRX : (0.999916 : ℝ) * 0.053432 ≤
+      a / (60.000000 : ℝ) *
+        (0.050000 + 0.050000 -
+          (2 * (0.010000 / Real.cos α) + 0.002000 +
+            (2 * (0.010000 / Real.cos α) + 0.002000))) := by
+    nlinarith [hR, hX]
+  nlinarith [hRX, halo, hahi]
 
 
 end GearCadVerifiedProcess

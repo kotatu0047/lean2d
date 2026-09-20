@@ -266,6 +266,30 @@ private def vcd : VerifySpec := { module := 2.0, z1 := 20, z2 := 40, degrees := 
   let l := vcd.centerDistanceTermLinear 0.05
   (e - l) / l < 0.005
 
+/-! ### パイプラインが使うのは厳密形
+
+`backlashLoBound` / `backlashHiBound` は `(a/a₀)(Δs ∓ 予算) + 2a(inv α_w − inv α)` を
+数値で評価したもの。中心距離の項は `centerDistanceTermLo` / `_Hi`（`cos α_w` を
+挟んで `inv` の単調性で得る）で、一次近似 `centerDistanceTermLinear` は使わない。 -/
+
+private def vex : VerifySpec :=
+  { module := 2.0, z1 := 20, z2 := 40, degrees := 20.0,
+    thinning1 := 0.05, thinning2 := 0.05,
+    process := { lProfile1 := 0.01, lProfile2 := 0.01, fp1 := 0.002, fp2 := 0.002,
+                 deltaAMin := -0.005, deltaAMax := 0.02 } }
+
+-- `γ_w ≤ α_w ≤ β_w` で挟んでいる（`Δa_min < 0 < Δa_max` なので α を跨ぐ）
+#guard vex.gammaWDeg < 20.0
+#guard 20.0 < vex.betaWDeg
+-- 中心距離の項は下が負・上が正
+#guard vex.centerDistanceTermLo < 0.0
+#guard 0.0 < vex.centerDistanceTermHi
+-- 厳密形は一次近似より保守的（数値の挟み込み分だけ緩い）
+#guard vex.centerDistanceTermLo < vex.centerDistanceTermLinear (-0.005)
+-- 下界は予算条件を満たす
+#guard vex.backlashOk
+#guard near vex.backlashLoBound 0.048746 1.0e-6
+
 /-! ## Lean 側の係数との対応
 
 `GearCad.toothThicknessCoeff` は `GearMesh2D` の `le_backlashAt_of_actual_flanks`

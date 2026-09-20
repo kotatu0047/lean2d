@@ -32,7 +32,9 @@ import GearMesh2D.Tolerance.MeasuredToothThickness
 > **近似の向きに注意。**数値で見ると `2 Δa tan α ≤ 2 a (inv α_w − inv α)` で、
 > 一次近似は厳密値を**下から**押さえる（`m = 2`, `α = 20°`, `Δa = ±0.05` で
 > 相対 0.4%）。したがって下界（噛み込まない側）では安全側だが、**上界
-> （ガタの側）では楽観的**になる。上界を厳密にやるなら `workingBacklash` を使う。
+> （ガタの側）では楽観的**になる。そのため `gearcad verify` が生成する定理は
+> 一次近似ではなく `workingBacklash` の厳密形を使う。ここの `backlashAt` は
+> 一次近似のモデルとして残してある。
 
 ## 中心距離の符号
 
