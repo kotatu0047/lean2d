@@ -2,6 +2,7 @@ import GearMesh2D.Theorems.StandardGearMesh
 import GearMesh2D.Geometry.ToothTip
 import GearMesh2D.Meshing.ContactRatio
 import GearMesh2D.Geometry.RackGeneration
+import GearMesh2D.Meshing.FilletInterference
 import GearMesh2D.Theorems.AngleShiftMesh
 
 /-!
@@ -521,5 +522,49 @@ theorem one_le_contactRatio_of_bounds (g₁ g₂ : GearProfile) (a αw : ℝ) {A
   rw [one_le_contactRatio_iff]
   unfold lengthOfAction
   nlinarith [h₁, h₂, hs, ha, hp, hnum]
+
+/-! ## トロコイド干渉の数値判定
+
+`approachLength` は歯先までの長さで、歯元のトロコイドまで含んでいる。接触が
+フォーム円より内側に入らないことを確かめないと、`ε ≥ 1` は接触が途切れない
+ことの十分条件にならない（`Meshing/FilletInterference.lean`）。 -/
+
+/-- **`formPos ≤ F` の数値判定。**
+
+`formPos g = r_p sin α − m(1−x)/sin α` なので、`sin α` の上界ひとつで両方の項を
+安全側に倒せる——第 1 項は大きく、第 2 項（引く側）は小さくなる。 -/
+theorem formPos_le_of_bounds (g : GearProfile) {F SH : ℝ}
+    (hs : Real.sin g.pressureAngle ≤ SH) (hx : g.profileShift ≤ 1)
+    (hnum : pitchRadius g * SH - g.module * (1 - g.profileShift) / SH ≤ F) :
+    formPos g ≤ F := by
+  have hs0 : 0 < Real.sin g.pressureAngle := sin_pressureAngle_pos g
+  have hSH : 0 < SH := lt_of_lt_of_le hs0 hs
+  have hrp : 0 ≤ pitchRadius g := (pitchRadius_pos g).le
+  have hcut : 0 ≤ g.module * (1 - g.profileShift) :=
+    mul_nonneg g.module_pos.le (by linarith)
+  have h1 : pitchRadius g * Real.sin g.pressureAngle ≤ pitchRadius g * SH :=
+    mul_le_mul_of_nonneg_left hs hrp
+  have h2 : g.module * (1 - g.profileShift) / SH
+      ≤ g.module * (1 - g.profileShift) / Real.sin g.pressureAngle :=
+    div_le_div_of_nonneg_left hcut hs0 hs
+  have hform : formPos g
+      = pitchRadius g * Real.sin g.pressureAngle
+        - g.module * (1 - g.profileShift) / Real.sin g.pressureAngle := by
+    unfold formPos interferenceDistance rackCutDistance rackCutDepth
+    ring
+  rw [hform]
+  linarith
+
+/-- **数値の上界からトロコイド干渉なしを出す。**
+
+`A₂` は相手の `approachLength` の上界、`F₁` は自分の `formPos` の上界、
+`S` は `sin α_w` の下界。 -/
+theorem noFilletInterference_of_bounds (g₁ g₂ : GearProfile) (a αw : ℝ) {A₂ F₁ S : ℝ}
+    (hA : approachLength g₂ ≤ A₂) (hF : formPos g₁ ≤ F₁)
+    (hs : S ≤ Real.sin αw) (ha : 0 ≤ a)
+    (hnum : A₂ + F₁ ≤ a * S) :
+    NoFilletInterference g₁ g₂ a αw := by
+  have hkey : a * S ≤ a * Real.sin αw := mul_le_mul_of_nonneg_left hs ha
+  exact noFilletInterference_of_approachLength_le g₁ g₂ a αw (by linarith)
 
 end GearMesh2D

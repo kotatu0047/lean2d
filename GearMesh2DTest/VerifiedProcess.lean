@@ -617,6 +617,38 @@ theorem verified_contactRatio :
       (by linarith [Real.pi_lt_d6]) hα_cos_hi (by norm_num) g₁.module_pos
       (by norm_num [g₁, g₁])
 
+-- トロコイド干渉なし: `接触はフォーム円の外側`
+open GearMesh2D GearMesh2D.GearProfile in
+theorem verified_noFilletInterference :
+    NoFilletInterference g₁ g₂ (standardCenterDistance g₁ g₂) α ∧
+      NoFilletInterference g₂ g₁ (standardCenterDistance g₁ g₂) α := by
+  have hcd : standardCenterDistance g₁ g₂ = (60.000000 : ℝ) := by
+    norm_num [standardCenterDistance, g₁, g₂, g₁, g₂]
+  have hαU : g₂.pressureAngle = α := rfl
+  rw [hcd]
+  constructor
+  · refine noFilletInterference_of_bounds g₁ g₂ 60.000000 α
+      (A₂ := 18.739433) (F₁ := 0.992826)
+      (S := 0.342019) ?_ ?_ hα_sin_lo (by norm_num) (by norm_num)
+    · refine approachLength_le_of_sq_le g₂ (by norm_num) ?_
+      rw [hrb₂, hra₂]; nlinarith [hα_cos_lo, hα_cos_hi]
+    · exact formPos_le_of_bounds g₁ (SH := 0.342021) hα_sin_hi
+        (by norm_num [g₁, g₁]) (by norm_num [pitchRadius, g₁, g₁])
+  · refine noFilletInterference_of_bounds g₂ g₁ 60.000000 α
+      (A₂ := 11.436415) (F₁ := 7.833246)
+      (S := 0.342019) ?_ ?_ hα_sin_lo (by norm_num) (by norm_num)
+    · refine approachLength_le_of_sq_le g₁ (by norm_num) ?_
+      rw [hrb₁, hra₁]; nlinarith [hα_cos_lo, hα_cos_hi]
+    · refine formPos_le_of_bounds g₂ (SH := 0.342021) ?_
+        (by norm_num [g₂, g₂]) (by norm_num [pitchRadius, g₂, g₂])
+      rw [hαU]; exact hα_sin_hi
+
+-- かみ合う: `Meshes g₁ g₂ a₀ α`
+open GearMesh2D GearMesh2D.GearProfile in
+theorem verified_meshes_strong :
+    Meshes g₁ g₂ (standardCenterDistance g₁ g₂) α :=
+  ⟨verified_meshes, verified_contactRatio⟩
+
 -- 半径方向の公差: `L_radial ≤ L_max`
 open GearMesh2D GearMesh2D.GearProfile in
 theorem verified_radial_tolerance :

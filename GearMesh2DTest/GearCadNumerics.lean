@@ -299,7 +299,7 @@ private def planShift : VerifyPlan :=
 
 #guard planStd.goals.all (fun g => !g.src.isEmpty)
 #guard planStd.goals.all (·.ok)
-#guard planStd.goals.size == 15
+#guard planStd.goals.size == 17
 #guard planShift.goals.all (fun g => !g.src.isEmpty)
 #guard planShift.goals.all (·.ok)
 #guard planShift.goals.size == 16

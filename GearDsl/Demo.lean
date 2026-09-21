@@ -18,7 +18,8 @@ gear ring   (m = 2, z = 40, α = 20)
 
 #gearinfo pinion
 
--- かみ合いの検証: ✔ は GearMesh2D の定理で証明済み
+-- かみ合いの検証: ✔ は GearMesh2D の定理で証明済み。
+-- 標準ペアでは最後に強いほうの `Meshes`（半径方向の非干渉 ∧ ε ≥ 1）が出る
 #mesh pinion ring
 
 -- 歯形（infoview に SVG が出る）

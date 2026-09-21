@@ -444,6 +444,14 @@ def halfAngleLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
 def approachLo (v : VerifySpec) (z : Nat) (x : Float) : Float :=
   floorTo 6 (Float.sqrt (v.tipRad z x * v.tipRad z x - v.baseHi z * v.baseHi z))
 
+/-- フォーム点の作用線上の位置 `r_p sin α − m(1−x)/sin α` の上界。
+
+`sin α` の上界ひとつで両方の項が安全側に倒れる（第 1 項は大きく、
+引く側の第 2 項は小さくなる）。 -/
+def formPosHi (v : VerifySpec) (z : Nat) (x : Float) : Float :=
+  ceilTo 6 (v.module * z.toFloat / 2.0 * v.alphaB.sinHi -
+    v.module * (1.0 - x) / v.alphaB.sinHi)
+
 /-- 基礎円ピッチ `p_b = π m cos α` の下界。 -/
 def basePitchLo (v : VerifySpec) : Float := floorTo 6 (3.141592 * v.module * v.cosLo)
 
@@ -835,6 +843,16 @@ def shortRatioProvable (v : VerifySpec) : Bool :=
       v.shortTipRadLo v.z2 v.x2 > v.baseHi v.z2 &&
       v.basePitchHi ≤ v.shortApproachLo v.z1 v.x1 + v.shortApproachLo v.z2 v.x2 -
         v.workingCdHi * (angleBounds bd).sinHi
+
+/-- **トロコイド干渉なしを Lean で証明できるか**（標準・高さ転位）。
+
+相手の歯先が作用線上でフォーム点より手前で終わること。両方向に要る。
+`approachLength` は歯先までの長さで歯元のトロコイドまで含んでいるので、
+これを確かめないと `ε ≥ 1` は接触が途切れないことの十分条件にならない。 -/
+def filletProvable (v : VerifySpec) : Bool :=
+  !v.angleShift && v.alphaB.sinLo > 0.0 && v.x1 ≤ 1.0 && v.x2 ≤ 1.0 &&
+    v.approachHi v.z2 v.x2 + v.formPosHi v.z1 v.x1 ≤ v.centerDist * v.sinLo &&
+    v.approachHi v.z1 v.x1 + v.formPosHi v.z2 v.x2 ≤ v.centerDist * v.sinLo
 
 def standard (v : VerifySpec) : Bool := v.x1 == 0.0 && v.x2 == 0.0
 
@@ -1817,6 +1835,56 @@ r_p = {fmtD v.spec1.pitchRadius} / {fmtD v.spec2.pitchRadius} mm（実測歯厚�
 ε ≥ 1 は Float の判定のみ）"
         fix := if p.contactRatio ≥ 1.0 then "歯数を増やして ε を 1 から離す"
           else "歯数を増やすか圧力角を下げる" }
+  -- `verified_meshes` が出る条件（半径方向の非干渉が Lean で証明される）
+  let radialProved : Bool := (v.standard || v.shiftSumZero) && v.z1 ≥ 17 && v.z2 ≥ 17
+  -- トロコイド干渉（歯元干渉）: 接触がフォーム円より内側に入らないこと
+  let filletGoals : Array Goal :=
+    if v.angleShift then #[] else #[
+    if v.filletProvable then
+      { label := "トロコイド干渉なし", statement := "接触はフォーム円の外側"
+        src := s!"theorem verified_noFilletInterference :
+    NoFilletInterference {gn "₁"} {gn "₂"} (standardCenterDistance {gn "₁"} {gn "₂"}) α ∧
+      NoFilletInterference {gn "₂"} {gn "₁"} (standardCenterDistance {gn "₁"} {gn "₂"}) α := by
+  have hcd : standardCenterDistance {gn "₁"} {gn "₂"} = ({cd} : ℝ) := by
+    norm_num [standardCenterDistance, {gn "₁"}, {gn "₂"}, g₁, g₂]
+  have hαU : {gn "₂"}.pressureAngle = α := rfl
+  rw [hcd]
+  constructor
+  · refine noFilletInterference_of_bounds {gn "₁"} {gn "₂"} {cd} α
+      (A₂ := {fmtR (v.approachHi v.z2 v.x2)}) (F₁ := {fmtR (v.formPosHi v.z1 v.x1)})
+      (S := {slo}) ?_ ?_ hα_sin_lo (by norm_num) (by norm_num)
+    · refine approachLength_le_of_sq_le {gn "₂"} (by norm_num) ?_
+      rw [hrb₂, hra₂]; nlinarith [hα_cos_lo, hα_cos_hi]
+    · exact formPos_le_of_bounds {gn "₁"} (SH := {fmtR v.alphaB.sinHi}) hα_sin_hi
+        (by norm_num [{gn "₁"}, g₁]) (by norm_num [pitchRadius, {gn "₁"}, g₁])
+  · refine noFilletInterference_of_bounds {gn "₂"} {gn "₁"} {cd} α
+      (A₂ := {fmtR (v.approachHi v.z1 v.x1)}) (F₁ := {fmtR (v.formPosHi v.z2 v.x2)})
+      (S := {slo}) ?_ ?_ hα_sin_lo (by norm_num) (by norm_num)
+    · refine approachLength_le_of_sq_le {gn "₁"} (by norm_num) ?_
+      rw [hrb₁, hra₁]; nlinarith [hα_cos_lo, hα_cos_hi]
+    · refine formPos_le_of_bounds {gn "₂"} (SH := {fmtR v.alphaB.sinHi}) ?_
+        (by norm_num [{gn "₂"}, g₂]) (by norm_num [pitchRadius, {gn "₂"}, g₂])
+      rw [hαU]; exact hα_sin_hi"
+        ok := true
+        detail := s!"フォーム点 {fmtR (v.formPosHi v.z1 v.x1)} / {fmtR (v.formPosHi v.z2 v.x2)} mm、相手の歯先 {fmtR (v.approachHi v.z2 v.x2)} / {fmtR (v.approachHi v.z1 v.x1)} mm（和 ≤ a sinα = {fmtR (v.centerDist * v.sinLo)}）"
+        fix := "" }
+    else
+      { label := "トロコイド干渉なし", statement := "接触はフォーム円の外側"
+        src := "", ok := v.approachHi v.z2 v.x2 + v.formPosHi v.z1 v.x1
+            ≤ v.centerDist * v.sinLo &&
+          v.approachHi v.z1 v.x1 + v.formPosHi v.z2 v.x2 ≤ v.centerDist * v.sinLo
+        detail := "Lean で確かめられていない（境界に近い）"
+        fix := "歯数を増やすか転位を増やして、相手の歯先をフォーム点より手前で終わらせる" }]
+  -- 強いほうの `Meshes`（半径方向の非干渉 ∧ ε ≥ 1）。両方の証明が揃ったときだけ
+  let meshesGoal : Array Goal :=
+    if v.angleShift || !v.ratioProvable || !radialProved then #[] else #[
+      { label := "かみ合う", statement := "Meshes g₁ g₂ a₀ α"
+        src := s!"theorem verified_meshes_strong :
+    Meshes {gn "₁"} {gn "₂"} (standardCenterDistance {gn "₁"} {gn "₂"}) α :=
+  ⟨verified_meshes, verified_contactRatio⟩"
+        ok := true
+        detail := "半径方向の非干渉と ε ≥ 1 の両方"
+        fix := "" }]
   -- 角度転位（`x₁ + x₂ > 0`）: 作用圧力角の存在・作用中心距離・頂隙・かみ合い
   let shiftNote : Array Goal :=
     if v.standard || v.shiftSumZero then #[]
@@ -1877,7 +1945,8 @@ inv α_w の目標値 ≤ {fmtR v.workingInvHi}"
       sameDesign ++ #[teethGoal v.z1 "₁", teethGoal v.z2 "₂"] ++ shiftNote ++ meshGoals ++ cosGoal ++
         closedGoal v.z1 "₁" v.x1 ++ closedGoal v.z2 "₂" v.x2 ++
         #[undercutGoal v.z1 "₁" v.x1 p.gear1, undercutGoal v.z2 "₂" v.x2 p.gear2,
-          tipGoal v.z1 p.gear1 "₁" v.x1, tipGoal v.z2 p.gear2 "₂" v.x2, ratioGoal] ++
+          tipGoal v.z1 p.gear1 "₁" v.x1, tipGoal v.z2 p.gear2 "₂" v.x2, ratioGoal,
+] ++ filletGoals ++ meshesGoal ++
         toleranceGoals }
 
 /-- 検証用 Lean ファイルを生成する。 -/
