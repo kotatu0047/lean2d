@@ -1926,7 +1926,16 @@ r_p = {fmtD v.spec1.pitchRadius} / {fmtD v.spec2.pitchRadius} mm（実測歯厚�
         fix := "歯数を増やすか転位を増やして、相手の歯先をフォーム点より手前で終わらせる" }]
   -- 強いほうの `Meshes`（半径方向の非干渉 ∧ ε ≥ 1）。両方の証明が揃ったときだけ
   let meshesGoal : Array Goal :=
-    if v.angleShift || !v.ratioProvable || !radialProved then #[] else #[
+    if v.angleShift then
+      (if !v.shortRatioProvable || v.betaDeg.isNone then #[] else #[
+        { label := "かみ合う（角度転位）", statement := "Meshes G₁ G₂ a_w α_w"
+          src := "theorem verified_meshes_strong :
+    Meshes G₁ G₂ (workingCenterDistance G₁ G₂ αw) αw :=
+  ⟨verified_meshes_shifted, verified_contactRatio⟩"
+          ok := true
+          detail := "半径方向の非干渉と ε ≥ 1 の両方"
+          fix := "" }])
+    else if !v.ratioProvable || !radialProved then #[] else #[
       { label := "かみ合う", statement := "Meshes g₁ g₂ a₀ α"
         src := s!"theorem verified_meshes_strong :
     Meshes {gn "₁"} {gn "₂"} (standardCenterDistance {gn "₁"} {gn "₂"}) α :=

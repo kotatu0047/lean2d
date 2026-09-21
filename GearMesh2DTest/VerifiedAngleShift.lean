@@ -832,5 +832,11 @@ theorem verified_noFilletInterference :
         (by norm_num [G₂, g₂', g₂]) (by norm_num [pitchRadius, G₂, g₂', g₂])
       rw [hαU]; exact hα_sin_hi
 
+-- かみ合う（角度転位）: `Meshes G₁ G₂ a_w α_w`
+open GearMesh2D GearMesh2D.GearProfile in
+theorem verified_meshes_strong :
+    Meshes G₁ G₂ (workingCenterDistance G₁ G₂ αw) αw :=
+  ⟨verified_meshes_shifted, verified_contactRatio⟩
+
 
 end GearCadVerifiedAngleShift
