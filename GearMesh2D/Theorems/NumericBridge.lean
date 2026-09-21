@@ -567,4 +567,13 @@ theorem noFilletInterference_of_bounds (g₁ g₂ : GearProfile) (a αw : ℝ) {
   have hkey : a * S ≤ a * Real.sin αw := mul_le_mul_of_nonneg_left hs ha
   exact noFilletInterference_of_approachLength_le g₁ g₂ a αw (by linarith)
 
+/-- **中心距離も下界で与える版。** 角度転位のように `a` が閉じた式で書けないとき用。 -/
+theorem noFilletInterference_of_bounds' (g₁ g₂ : GearProfile) (a αw : ℝ) {A₂ F₁ S AL : ℝ}
+    (hA : approachLength g₂ ≤ A₂) (hF : formPos g₁ ≤ F₁)
+    (hs : S ≤ Real.sin αw) (hS0 : 0 ≤ S) (hAL : AL ≤ a) (hAL0 : 0 ≤ AL)
+    (hnum : A₂ + F₁ ≤ AL * S) :
+    NoFilletInterference g₁ g₂ a αw := by
+  have hkey : AL * S ≤ a * Real.sin αw := by nlinarith [hs, hS0, hAL, hAL0]
+  exact noFilletInterference_of_approachLength_le g₁ g₂ a αw (by linarith)
+
 end GearMesh2D

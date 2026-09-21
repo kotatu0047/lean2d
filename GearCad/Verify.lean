@@ -854,6 +854,16 @@ def filletProvable (v : VerifySpec) : Bool :=
     v.approachHi v.z2 v.x2 + v.formPosHi v.z1 v.x1 ≤ v.centerDist * v.sinLo &&
     v.approachHi v.z1 v.x1 + v.formPosHi v.z2 v.x2 ≤ v.centerDist * v.sinLo
 
+/-- **角度転位でトロコイド干渉なしを証明できるか。**
+
+`a_w sin α_w` は下界（`workingCdLo × sin γ`）で押さえる。 -/
+def shortFilletProvable (v : VerifySpec) : Bool :=
+  let sLo := (angleBounds v.gammaDeg).sinLo
+  let aw := v.workingCdLo
+  v.angleShift && sLo > 0.0 && aw > 0.0 && v.x1 ≤ 1.0 && v.x2 ≤ 1.0 &&
+    v.shortApproachHi v.z2 v.x2 + v.formPosHi v.z1 v.x1 ≤ aw * sLo &&
+    v.shortApproachHi v.z1 v.x1 + v.formPosHi v.z2 v.x2 ≤ aw * sLo
+
 def standard (v : VerifySpec) : Bool := v.x1 == 0.0 && v.x2 == 0.0
 
 def cosProvable (v : VerifySpec) : Bool := 1.0 - v.alphaHi * v.alphaHi / 2.0 ≥ 0.75
@@ -1839,7 +1849,46 @@ r_p = {fmtD v.spec1.pitchRadius} / {fmtD v.spec2.pitchRadius} mm（実測歯厚�
   let radialProved : Bool := (v.standard || v.shiftSumZero) && v.z1 ≥ 17 && v.z2 ≥ 17
   -- トロコイド干渉（歯元干渉）: 接触がフォーム円より内側に入らないこと
   let filletGoals : Array Goal :=
-    if v.angleShift then #[] else #[
+    if v.angleShift then
+      (if !v.shortFilletProvable then #[] else
+        let c := VerifySpec.angleBounds v.gammaDeg
+        #[{ label := "トロコイド干渉なし（角度転位）"
+            statement := "接触はフォーム円の外側"
+            src := s!"theorem verified_noFilletInterference :
+    NoFilletInterference G₁ G₂ (workingCenterDistance G₁ G₂ αw) αw ∧
+      NoFilletInterference G₂ G₁ (workingCenterDistance G₁ G₂ αw) αw := by
+  have hsw : ({fmtR c.sinLo} : ℝ) ≤ Real.sin αw :=
+    le_trans hγ_sin_lo (sin_le_sin_of_le_of_le_pi_div_two hγ_pos.le hαw_lb hαw.1.2.le)
+  have hαU : G₂.pressureAngle = α := rfl
+  rw [haw_G]
+  constructor
+  · refine noFilletInterference_of_bounds' G₁ G₂ (workingCenterDistance g₁' g₂' αw) αw
+      (A₂ := {fmtR (v.shortApproachHi v.z2 v.x2)}) (F₁ := {fmtR (v.formPosHi v.z1 v.x1)})
+      (S := {fmtR c.sinLo}) (AL := {fmtR v.workingCdLo})
+      ?_ ?_ hsw (by norm_num) haw_lo (by norm_num) (by norm_num)
+    · refine approachLength_le_of_sq_le G₂ (by norm_num) ?_
+      have hsq : addendumRadius G₂ ^ 2 ≤ ({fmtR (v.shortTipRadHi v.z2 v.x2)} : ℝ) ^ 2 := by
+        nlinarith [hRa₂_hi, hRa₂_lo]
+      rw [hRb₂]
+      nlinarith [hsq, hα_cos_lo]
+    · exact formPos_le_of_bounds G₁ (SH := {fmtR v.alphaB.sinHi}) hα_sin_hi
+        (by norm_num [G₁, g₁', g₁]) (by norm_num [pitchRadius, G₁, g₁', g₁])
+  · refine noFilletInterference_of_bounds' G₂ G₁ (workingCenterDistance g₁' g₂' αw) αw
+      (A₂ := {fmtR (v.shortApproachHi v.z1 v.x1)}) (F₁ := {fmtR (v.formPosHi v.z2 v.x2)})
+      (S := {fmtR c.sinLo}) (AL := {fmtR v.workingCdLo})
+      ?_ ?_ hsw (by norm_num) haw_lo (by norm_num) (by norm_num)
+    · refine approachLength_le_of_sq_le G₁ (by norm_num) ?_
+      have hsq : addendumRadius G₁ ^ 2 ≤ ({fmtR (v.shortTipRadHi v.z1 v.x1)} : ℝ) ^ 2 := by
+        nlinarith [hRa₁_hi, hRa₁_lo]
+      rw [hRb₁]
+      nlinarith [hsq, hα_cos_lo]
+    · refine formPos_le_of_bounds G₂ (SH := {fmtR v.alphaB.sinHi}) ?_
+        (by norm_num [G₂, g₂', g₂]) (by norm_num [pitchRadius, G₂, g₂', g₂])
+      rw [hαU]; exact hα_sin_hi"
+            ok := true
+            detail := s!"フォーム点 {fmtR (v.formPosHi v.z1 v.x1)} / {fmtR (v.formPosHi v.z2 v.x2)} mm（和 ≤ a_w sin α_w = {fmtR (v.workingCdLo * c.sinLo)}）"
+            fix := "" }])
+    else #[
     if v.filletProvable then
       { label := "トロコイド干渉なし", statement := "接触はフォーム円の外側"
         src := s!"theorem verified_noFilletInterference :

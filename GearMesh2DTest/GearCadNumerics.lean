@@ -302,7 +302,7 @@ private def planShift : VerifyPlan :=
 #guard planStd.goals.size == 17
 #guard planShift.goals.all (fun g => !g.src.isEmpty)
 #guard planShift.goals.all (·.ok)
-#guard planShift.goals.size == 16
+#guard planShift.goals.size == 17
 
 /-! ## 4 つの読み方を表の全域で走らせる
 
