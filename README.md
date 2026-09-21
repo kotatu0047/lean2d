@@ -745,9 +745,17 @@ node web/gearcad-server.mjs        # 既定で http://localhost:8787/
 lake build
 ```
 
-`lake build` は本体に加えて `GearMesh2DTest` も検査する。これは `GearMesh2D`
-名前空間のすべての宣言について `sorryAx` への依存がないことを確認するもので、
-`sorry` が混入するとビルドが失敗する。
+`lake build` は本体に加えて `GearMesh2DTest` も検査する。これは**このリポジトリが
+宣言したすべての定理**（2495 件）について `sorryAx` への依存がないことを確認する
+もので、`sorry` が混入するとビルドが失敗する。
+
+絞り込みは名前空間ではなく**宣言がどのファイルに由来するか**で行う。以前は
+`GearMesh2D` 名前空間だけを見ていたが、`gearcad` が生成する検証ファイル
+（`Verified*.lean`、`GearCadVerified*` 名前空間）が検査の外に落ちていた。
+`sorry` は警告であってエラーではないので、生成物に混入してもビルドは警告 1 行で
+通ってしまう。生成物こそ「この設計は検証済み」と主張している当のものなので、
+ここが外れているのは穴だった。モジュールで絞れば、生成器が名前空間を変えても
+新しいファイルが増えても自動的に検査対象に入る。
 
 WSL 上で開発する場合は、VS Code / Cursor で **WSL モード**（`WSL: Reopen Folder in WSL`）で開くこと。
 

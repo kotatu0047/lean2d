@@ -14,8 +14,10 @@ CLI（`gearcad`）・Lean 上の DSL（`GearDsl`）を併せ持つ。
 
 ## 守っている不変条件
 
-- **`sorry` と独自公理を使わない。** `GearMesh2DTest/NoSorry.lean` が
-  `GearMesh2D` 名前空間の全宣言について依存を検査する
+- **`sorry` と独自公理を使わない。** `GearMesh2DTest/NoSorry.lean` が、
+  このリポジトリのファイルに由来する全宣言（生成物 `Verified*.lean` を含む）に
+  ついて `sorryAx` 依存を検査する。名前空間ではなくモジュールで絞るのは、
+  生成物が別名前空間にあって以前は検査から漏れていたため
 - **Float は結論を出さない。** Float 側は数値の上下界を外向きに丸めて提案し、
   結論は Lean が `ℝ` 上で出す。`#mesh` の `✔` は Lean が通ったときだけ付き、
   Float の判定しかない項目（`·`）は総合判定を通さない
