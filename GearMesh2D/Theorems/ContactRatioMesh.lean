@@ -1,3 +1,4 @@
+import GearMesh2D.Meshing.Meshes
 import GearMesh2D.Meshing.ContactRatio
 import GearMesh2D.Theorems.NominalMesh
 import Mathlib.Analysis.Complex.Trigonometric
@@ -146,6 +147,30 @@ theorem exists_contact_at_angle_gear20_gear40 (θ : ℝ) :
 /-- `gear20` と `gear40` は基礎円ピッチが等しい（噛み合いの必要条件）。 -/
 theorem basePitch_gear20_eq_gear40 : basePitch gear20 = basePitch gear40 :=
   basePitch_eq gear20 gear40 rfl rfl
+
+/-! ## 一般定理からの導出
+
+上の `one_le_contactRatio_gear20*` は `gear20` 専用の数値評価を積み上げたもの
+だった。`Meshing/ContactRatio.lean` の `one_le_contactRatio_of_standard` は
+**歯数についての一次不等式 1 本**に落としてあるので、同じ結論がずっと短く出る。
+
+`π ≤ 3.1416`, `sin(π/9) ≤ 0.345`, `cos(π/9) ≤ 0.94` を入れると歯数の条件は
+`2.3607 ≤ z × 0.98106` となり、`z ≥ 3` で足りる。切下げ限界 `z ≥ 17` を通る
+設計は必ず満たす。 -/
+
+theorem one_le_contactRatio_gear20_gear40_general :
+    1 ≤ contactRatio gear20 gear40 (standardCenterDistance gear20 gear40) pressureAngle20 :=
+  one_le_contactRatio_of_standard_of_bounds gear20 gear40 rfl rfl rfl rfl rfl rfl rfl rfl
+    (piHi := 3.1416) (sHi := 0.345) (cHi := 0.94)
+    Real.pi_lt_d4.le sin_pressureAngle20_le cos_pressureAngle20_le (by norm_num) (by norm_num)
+    (by norm_num [gear20]) (by norm_num [gear40])
+
+/-- **`gear20` と `gear40` はかみ合う**（強いほうの `Meshes`）。
+
+半径方向の非干渉だけでなく、かみあい率 `ε ≥ 1` まで含む。 -/
+theorem meshes_gear20_gear40 :
+    Meshes gear20 gear40 (standardCenterDistance gear20 gear40) pressureAngle20 :=
+  ⟨nominal_noRadialInterference_gear20_gear40, one_le_contactRatio_gear20_gear40_general⟩
 
 end Example
 

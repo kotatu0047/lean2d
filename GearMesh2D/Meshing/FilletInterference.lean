@@ -90,4 +90,65 @@ theorem noFilletInterference_of_approachLength_le (g₁ g₂ : GearProfile) (a �
   unfold NoFilletInterference contactStartPos
   exact le_max_of_le_right (by linarith)
 
+/-! ## 有効歯形で測ったかみあい長さ
+
+`approachLength g = √(r_a² − r_b²)` は歯先までの長さで、**歯元のトロコイドまで
+含んでしまっている**。実際に接触に使えるのはフォーム点より外側（作用線上で
+`formPos g` 以上の位置）だけなので、有効な区間は
+
+`[formPos g₁, approachLength g₁] ∩ [a sin α_w − approachLength g₂,
+  a sin α_w − formPos g₂]`
+
+になる。この長さが本当のかみあい長さである。 -/
+
+/-- 有効歯形（フォーム円より外側）だけで測ったかみあい長さ。 -/
+noncomputable def usableLengthOfAction (g₁ g₂ : GearProfile) (a αw : ℝ) : ℝ :=
+  min (approachLength g₁) (a * Real.sin αw - formPos g₂)
+    - max (formPos g₁) (a * Real.sin αw - approachLength g₂)
+
+/-- **有効なかみあい長さは名目値を超えない。**仮定はいらない。
+
+したがって `#mesh` が出す `ε` は**上界**であって、トロコイド干渉を排除しない限り
+`ε ≥ 1` は接触が途切れないことの十分条件にならない。 -/
+theorem usableLengthOfAction_le (g₁ g₂ : GearProfile) (a αw : ℝ) :
+    usableLengthOfAction g₁ g₂ a αw ≤ lengthOfAction g₁ g₂ a αw := by
+  unfold usableLengthOfAction lengthOfAction
+  have h₁ : min (approachLength g₁) (a * Real.sin αw - formPos g₂) ≤ approachLength g₁ :=
+    min_le_left _ _
+  have h₂ : a * Real.sin αw - approachLength g₂
+      ≤ max (formPos g₁) (a * Real.sin αw - approachLength g₂) := le_max_right _ _
+  linarith
+
+/-- **両方向でフォーム点が接触区間の外にあれば、名目値がそのまま実現される。**
+
+条件は左右対称で、片方は「歯車 1 のフォーム点が接触開始より手前」、
+もう片方はそれを入れ替えたもの。 -/
+theorem usableLengthOfAction_eq (g₁ g₂ : GearProfile) (a αw : ℝ)
+    (h₁ : formPos g₁ ≤ a * Real.sin αw - approachLength g₂)
+    (h₂ : formPos g₂ ≤ a * Real.sin αw - approachLength g₁) :
+    usableLengthOfAction g₁ g₂ a αw = lengthOfAction g₁ g₂ a αw := by
+  unfold usableLengthOfAction lengthOfAction
+  rw [min_eq_left (by linarith), max_eq_right (by linarith)]
+  ring
+
+/-- `NoFilletInterference` から `usableLengthOfAction_eq` の条件を作る。
+
+`contactStartPos` の `max 0` を外すために、相手の歯先が作用線の内側に
+収まっていること（`approachLength g₂ ≤ a sin α_w`）が要る。 -/
+theorem formPos_le_of_noFilletInterference (g₁ g₂ : GearProfile) (a αw : ℝ)
+    (h : NoFilletInterference g₁ g₂ a αw) (hla : approachLength g₂ ≤ a * Real.sin αw) :
+    formPos g₁ ≤ a * Real.sin αw - approachLength g₂ := by
+  unfold NoFilletInterference contactStartPos at h
+  rwa [max_eq_right (by linarith)] at h
+
+/-- トロコイド干渉が両方向で起きなければ、有効なかみあい長さは名目値に一致する。 -/
+theorem usableLengthOfAction_eq_of_noFilletInterference (g₁ g₂ : GearProfile) (a αw : ℝ)
+    (h₁ : NoFilletInterference g₁ g₂ a αw) (h₂ : NoFilletInterference g₂ g₁ a αw)
+    (hla₁ : approachLength g₁ ≤ a * Real.sin αw)
+    (hla₂ : approachLength g₂ ≤ a * Real.sin αw) :
+    usableLengthOfAction g₁ g₂ a αw = lengthOfAction g₁ g₂ a αw :=
+  usableLengthOfAction_eq g₁ g₂ a αw
+    (formPos_le_of_noFilletInterference g₁ g₂ a αw h₁ hla₂)
+    (formPos_le_of_noFilletInterference g₂ g₁ a αw h₂ hla₁)
+
 end GearMesh2D
