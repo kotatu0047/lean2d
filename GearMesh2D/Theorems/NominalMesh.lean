@@ -41,6 +41,7 @@ noncomputable def gear20 : GearProfile := {
   pressureAngle_pos := pressureAngle20_pos
   pressureAngle_lt_pi_div_two := pressureAngle20_lt
   tooth_profile_valid := by norm_num
+  addendum_valid := by norm_num
 }
 
 theorem gear20_addendumOffset : gear20.addendumOffset = 0 := rfl
@@ -120,6 +121,7 @@ noncomputable def gear40 : GearProfile := {
   pressureAngle_pos := pressureAngle20_pos
   pressureAngle_lt_pi_div_two := pressureAngle20_lt
   tooth_profile_valid := by norm_num
+  addendum_valid := by norm_num
 }
 
 theorem gear40_addendumOffset : gear40.addendumOffset = 0 := rfl

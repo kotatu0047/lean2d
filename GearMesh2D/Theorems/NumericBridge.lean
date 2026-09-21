@@ -411,13 +411,13 @@ theorem le_workingCenterDistance_of_bounds (g₁ g₂ : GearProfile) {αw C CL A
 theorem addendumRadius_withAddendumShortening (g₁ g₂ g : GearProfile) (αw : ℝ)
     (k : g.dedendumOffset - g.addendumOffset <
       g.module * (2.25 - addendumShorteningFactor g₁ g₂ αw))
-    (ha : g.addendumOffset = 0) (hm : g.module = g₁.module) :
-    addendumRadius (g.withAddendumShortening (addendumShorteningFactor g₁ g₂ αw) k) =
+    (ha : g.addendumOffset = 0) (hm : g.module = g₁.module) (v) :
+    addendumRadius (g.withAddendumShortening (addendumShorteningFactor g₁ g₂ αw) k v) =
       pitchRadius g + g.module * (1 + g.profileShift)
         - g.module * (g₁.profileShift + g₂.profileShift)
         + (workingCenterDistance g₁ g₂ αw - standardCenterDistance g₁ g₂) := by
   have hmul := module_mul_centerDistanceIncrement g₁ g₂ αw
-  have hp : pitchRadius (g.withAddendumShortening (addendumShorteningFactor g₁ g₂ αw) k) =
+  have hp : pitchRadius (g.withAddendumShortening (addendumShorteningFactor g₁ g₂ αw) k v) =
       pitchRadius g := rfl
   unfold addendumRadius
   simp only [hp, withAddendumShortening_module, withAddendumShortening_profileShift,
@@ -428,13 +428,13 @@ theorem addendumRadius_withAddendumShortening (g₁ g₂ g : GearProfile) (αw :
 
 /-- 歯末のたけ減少を施しても基円半径は変わらない。 -/
 theorem baseRadius_withAddendumShortening (g : GearProfile) (Δy : ℝ)
-    (k : g.dedendumOffset - g.addendumOffset < g.module * (2.25 - Δy)) :
-    baseRadius (g.withAddendumShortening Δy k) = baseRadius g := rfl
+    (k : g.dedendumOffset - g.addendumOffset < g.module * (2.25 - Δy)) (v) :
+    baseRadius (g.withAddendumShortening Δy k v) = baseRadius g := rfl
 
 /-- 歯末のたけ減少を施しても半歯角は変わらない。 -/
 theorem toothHalfAngle_withAddendumShortening (g : GearProfile) (Δy : ℝ)
-    (k : g.dedendumOffset - g.addendumOffset < g.module * (2.25 - Δy)) :
-    toothHalfAngle (g.withAddendumShortening Δy k) = toothHalfAngle g := rfl
+    (k : g.dedendumOffset - g.addendumOffset < g.module * (2.25 - Δy)) (v) :
+    toothHalfAngle (g.withAddendumShortening Δy k v) = toothHalfAngle g := rfl
 
 /-! ## かみあい率の数値判定 -/
 

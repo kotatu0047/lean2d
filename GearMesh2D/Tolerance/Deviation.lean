@@ -93,8 +93,9 @@ noncomputable def clearanceContribution (g : GearProfile) : ℝ :=
 /-- オフセットが `δ_d = -δ_a` かつノミナル偏差 0 ならクリアランス寄与を保存する。 -/
 theorem clearanceContribution_preserved (g : GearProfile) (δ_a δ_d : ℝ)
     (h₀ : g.addendumOffset = 0) (h₁ : g.dedendumOffset = 0)
-    (h : δ_d = -δ_a) (h_valid : δ_d - δ_a < g.module * (2.25 - g.addendumShortening)) :
-    clearanceContribution (g.withShapeOffsets δ_a δ_d h_valid) = clearanceContribution g := by
+    (h : δ_d = -δ_a) (h_valid : δ_d - δ_a < g.module * (2.25 - g.addendumShortening)) (h_add) :
+    clearanceContribution (g.withShapeOffsets δ_a δ_d h_valid h_add)
+      = clearanceContribution g := by
   dsimp [clearanceContribution, GearProfile.withShapeOffsets,
     GearProfile.addendumRadius, GearProfile.pitchRadius]
   simp [h₀, h₁, h]
@@ -105,11 +106,12 @@ noncomputable def clearanceSignature (g₁ g₂ : GearProfile) : ℝ :=
 
 theorem clearanceSignature_preserved (g : GearProfile) (δ_a δ_d : ℝ)
     (h₀ : g.addendumOffset = 0) (h₁ : g.dedendumOffset = 0)
-    (h : δ_d = -δ_a) (h_valid : δ_d - δ_a < g.module * (2.25 - g.addendumShortening)) :
-    clearanceSignature (g.withShapeOffsets δ_a δ_d h_valid)
-      (g.withShapeOffsets δ_a δ_d h_valid) =
+    (h : δ_d = -δ_a) (h_valid : δ_d - δ_a < g.module * (2.25 - g.addendumShortening)) (h_add) :
+    clearanceSignature (g.withShapeOffsets δ_a δ_d h_valid h_add)
+      (g.withShapeOffsets δ_a δ_d h_valid h_add) =
       clearanceSignature g g := by
-  simp [clearanceSignature, clearanceContribution_preserved g δ_a δ_d h₀ h₁ h h_valid]
+  simp [clearanceSignature,
+    clearanceContribution_preserved g δ_a δ_d h₀ h₁ h h_valid h_add]
 
 /-- 実中心距離（設計パラメータが一致すれば標準中心距離と同じ）。 -/
 noncomputable def actualCenterDistance (g₁ g₂ : GearProfile) : ℝ :=

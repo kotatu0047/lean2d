@@ -1175,10 +1175,20 @@ s!"theorem hΔy_hi : addendumShorteningFactor g₁' g₂' αw ≤ ({fmtR (v.shif
   have hm : (0 : ℝ) < g₂'.module := g₂'.module_pos
   change (0 : ℝ) - 0 < g₂'.module * (2.25 - addendumShorteningFactor g₁' g₂' αw)
   nlinarith [h, hm]",
-"noncomputable def G₁ : GearProfile :=
-  g₁'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₁",
-"noncomputable def G₂ : GearProfile :=
-  g₂'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₂",
+s!"noncomputable def G₁ : GearProfile :=
+  g₁'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₁
+    (by have h := hΔy_hi
+        have hm : g₁'.module = ({fmtR v.module} : ℝ) := rfl
+        have hx : g₁'.profileShift = {fmtR v.x1} := rfl
+        have ho : g₁'.addendumOffset = (0 : ℝ) := rfl
+        rw [hm, hx, ho]; linarith)",
+s!"noncomputable def G₂ : GearProfile :=
+  g₂'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₂
+    (by have h := hΔy_hi
+        have hm : g₂'.module = ({fmtR v.module} : ℝ) := rfl
+        have hx : g₂'.profileShift = {xArg2 v} := rfl
+        have ho : g₂'.addendumOffset = (0 : ℝ) := rfl
+        rw [hm, hx, ho]; linarith)",
 s!"theorem hRb₁ : baseRadius G₁ = {fmtR v.module} * ({toString v.z1} : ℝ) / 2 * Real.cos α := by
   norm_num [baseRadius, pitchRadius, G₁, g₁', g₁]",
 s!"theorem hRb₂ : baseRadius G₂ = {fmtR v.module} * ({toString v.z2} : ℝ) / 2 * Real.cos α := by
@@ -1186,14 +1196,24 @@ s!"theorem hRb₂ : baseRadius G₂ = {fmtR v.module} * ({toString v.z2} : ℝ) 
 s!"theorem hRa₁ : addendumRadius G₁ = {fmtR v.module} * ({toString v.z1} : ℝ) / 2
     + {fmtR v.module} * (1 + ({fmtR v.x1} : ℝ)) - {fmtR v.module} * ({xs} : ℝ)
     + (workingCenterDistance g₁' g₂' αw - ({cd} : ℝ)) := by
-  rw [show G₁ = g₁'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₁ from rfl,
-    addendumRadius_withAddendumShortening g₁' g₂' g₁' αw hk₁ rfl rfl, ha₀, hshift_sum]
+  rw [show G₁ = g₁'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₁
+      (by have h := hΔy_hi
+          have hm : g₁'.module = ({fmtR v.module} : ℝ) := rfl
+          have hx : g₁'.profileShift = {fmtR v.x1} := rfl
+          have ho : g₁'.addendumOffset = (0 : ℝ) := rfl
+          rw [hm, hx, ho]; linarith) from rfl,
+    addendumRadius_withAddendumShortening g₁' g₂' g₁' αw hk₁ rfl rfl _, ha₀, hshift_sum]
   norm_num [pitchRadius, g₁', g₁]",
 s!"theorem hRa₂ : addendumRadius G₂ = {fmtR v.module} * ({toString v.z2} : ℝ) / 2
     + {fmtR v.module} * (1 + {xArg2 v}) - {fmtR v.module} * ({xs} : ℝ)
     + (workingCenterDistance g₁' g₂' αw - ({cd} : ℝ)) := by
-  rw [show G₂ = g₂'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₂ from rfl,
-    addendumRadius_withAddendumShortening g₁' g₂' g₂' αw hk₂ rfl rfl, ha₀, hshift_sum]
+  rw [show G₂ = g₂'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₂
+      (by have h := hΔy_hi
+          have hm : g₂'.module = ({fmtR v.module} : ℝ) := rfl
+          have hx : g₂'.profileShift = {xArg2 v} := rfl
+          have ho : g₂'.addendumOffset = (0 : ℝ) := rfl
+          rw [hm, hx, ho]; linarith) from rfl,
+    addendumRadius_withAddendumShortening g₁' g₂' g₂' αw hk₂ rfl rfl _, ha₀, hshift_sum]
   norm_num [pitchRadius, g₂', g₂]",
 s!"theorem hRa₁_lo : ({fmtR (v.shortTipRadLo v.z1 v.x1)} : ℝ) ≤ addendumRadius G₁ := by
   rw [hRa₁]; linarith [haw_lo]",
@@ -1261,11 +1281,14 @@ s!"theorem hz₂ : 0 < {z2} := by norm_num",
 s!"noncomputable def g₁ : GearProfile := mkStandard {m} {z1} α hm hz₁ hα_pos hα_lt",
 s!"noncomputable def g₂ : GearProfile := mkStandard {m} {z2} α hm hz₂ hα_pos hα_lt"] ++
     (if v.standard then #[] else #[
-s!"noncomputable def g₁' : GearProfile := g₁.withProfileShift ({x1} : ℝ)",
+s!"noncomputable def g₁' : GearProfile :=
+  g₁.withProfileShift ({x1} : ℝ) (by norm_num [g₁])",
 (if v.shiftSumZero then
-s!"noncomputable def g₂' : GearProfile := g₂.withProfileShift (-({x1} : ℝ))"
+s!"noncomputable def g₂' : GearProfile :=
+  g₂.withProfileShift (-({x1} : ℝ)) (by norm_num [g₂])"
  else
-s!"noncomputable def g₂' : GearProfile := g₂.withProfileShift ({x2} : ℝ)"),
+s!"noncomputable def g₂' : GearProfile :=
+  g₂.withProfileShift ({x2} : ℝ) (by norm_num [g₂])"),
 s!"theorem hshift_sum : g₁'.profileShift + g₂'.profileShift = ({fmtR (v.x1 + v.x2)} : ℝ) := by
   norm_num [g₁', g₂']",
 s!"theorem hteeth_sum : ((g₁'.teeth : ℕ) : ℝ) + ((g₂'.teeth : ℕ) : ℝ) =
@@ -1322,16 +1345,19 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
         ok := true, detail := s!"x₁ + x₂ = 0（高さ転位ペア）", fix := "" },
       { label := "半径方向の非干渉（転位）", statement := "NoRadialInterference g₁' g₂' a₀"
         src := s!"theorem verified_meshes : NoRadialInterference g₁' g₂' (standardCenterDistance g₁' g₂') :=
-  nominal_noRadialInterference_withProfileShift g₁ g₂ ({x1} : ℝ) verified_standardDesign rfl rfl rfl rfl"
+  nominal_noRadialInterference_withProfileShift g₁ g₂ ({x1} : ℝ)
+    (by norm_num [g₁]) (by norm_num [g₂]) verified_standardDesign rfl rfl rfl rfl"
         ok := true, detail := s!"頂隙 {fmtR p.radialGap} / {fmtR p.radialGap'} mm", fix := "" },
       { label := "臨界公差（転位）", statement := "L_max = m/4"
         src := s!"theorem verified_L_max : L_max g₁' g₂' = {m} / 4 :=
-  L_max_withProfileShift g₁ g₂ ({x1} : ℝ) rfl rfl rfl rfl rfl rfl rfl"
+  L_max_withProfileShift g₁ g₂ ({x1} : ℝ) (by norm_num [g₁]) (by norm_num [g₂])
+    rfl rfl rfl rfl rfl rfl rfl"
         ok := true, detail := s!"L_max = {fmtR p.lMax} mm（転位によらない）", fix := "" },
       { label := "伝達比（転位）", statement := "correctTransmission g₁' g₂' a₀"
         src := s!"theorem verified_transmission :
     correctTransmission g₁' g₂' (standardCenterDistance g₁' g₂') :=
-  correctTransmission_withProfileShift g₁ g₂ ({x1} : ℝ) verified_standardDesign
+  correctTransmission_withProfileShift g₁ g₂ ({x1} : ℝ)
+    (by norm_num [g₁]) (by norm_num [g₂]) verified_standardDesign
     rfl rfl rfl rfl"
         ok := true, detail := s!"{fmtR (g2.z / g1.z)} : 1（転位によらない）", fix := "" }]
     else #[]
@@ -1369,7 +1395,7 @@ s!"theorem hra₂ : addendumRadius {gn "₂"} = {m} * ({z2} : ℝ) / 2 + {m} * (
     linarith [hΔy_hi]"
           else
             s!"theorem verified_closedTooth{n} : ClosedToothHypotheses {gn n} :=
-  closedToothHypotheses_withProfileShift g{n} {xArg n} rfl
+  closedToothHypotheses_withProfileShift g{n} {xArg n} (by norm_num [g{n}]) rfl
     (by norm_num [g{n}]) verified_cos (by norm_num) rfl"
         ok := true, detail := "", fix := "" }]
     else #[]
@@ -1987,15 +2013,36 @@ inv α_w の目標値 ≤ {fmtR v.workingInvHi}"
     radialGap G₁ G₂ (workingCenterDistance G₁ G₂ αw) = 0.25 * ({m} : ℝ) := by
   have hpair : ShiftedPair G₁ G₂ αw :=
     shiftedPair_withAddendumShortening g₁' g₂' rfl rfl hαw hk₁ hk₂
+      (by have h := hΔy_hi
+          have hm : g₁'.module = ({fmtR v.module} : ℝ) := rfl
+          have hx : g₁'.profileShift = {fmtR v.x1} := rfl
+          have ho : g₁'.addendumOffset = (0 : ℝ) := rfl
+          rw [hm, hx, ho]; linarith)
+      (by have h := hΔy_hi
+          have hm : g₂'.module = ({fmtR v.module} : ℝ) := rfl
+          have hx : g₂'.profileShift = {xArg2 v} := rfl
+          have ho : g₂'.addendumOffset = (0 : ℝ) := rfl
+          rw [hm, hx, ho]; linarith)
   rw [radialGap_shifted G₁ G₂ αw hpair rfl rfl]
   norm_num [G₁, g₁', g₁]"
         ok := true
         detail := s!"Δy ∈ [{fmtR v.shiftAngleDyLo}, {fmtR v.shiftAngleDyHi}]（歯末のたけ減少）"
         fix := "" },
       { label := "半径方向の非干渉（角度転位）", statement := "NoRadialInterference g₁ g₂ a_w"
-        src := "theorem verified_meshes_shifted : NoRadialInterference G₁ G₂ (workingCenterDistance G₁ G₂ αw) :=
+        src := s!"theorem verified_meshes_shifted :
+    NoRadialInterference G₁ G₂ (workingCenterDistance G₁ G₂ αw) :=
   noRadialInterference_shifted G₁ G₂ αw
-    (shiftedPair_withAddendumShortening g₁' g₂' rfl rfl hαw hk₁ hk₂) rfl rfl rfl rfl"
+    (shiftedPair_withAddendumShortening g₁' g₂' rfl rfl hαw hk₁ hk₂
+      (by have h := hΔy_hi
+          have hm : g₁'.module = ({fmtR v.module} : ℝ) := rfl
+          have hx : g₁'.profileShift = {fmtR v.x1} := rfl
+          have ho : g₁'.addendumOffset = (0 : ℝ) := rfl
+          rw [hm, hx, ho]; linarith)
+      (by have h := hΔy_hi
+          have hm : g₂'.module = ({fmtR v.module} : ℝ) := rfl
+          have hx : g₂'.profileShift = {xArg2 v} := rfl
+          have ho : g₂'.addendumOffset = (0 : ℝ) := rfl
+          rw [hm, hx, ho]; linarith)) rfl rfl rfl rfl"
         ok := true
         detail := s!"頂隙 {fmtR p.radialGap} / {fmtR p.radialGap'} mm", fix := "" }]
   { prelude := prelude.map withOpens

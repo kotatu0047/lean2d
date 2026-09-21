@@ -276,18 +276,18 @@ theorem rollingContactWorking_opposite_sign (g₁ g₂ : GearProfile) {αw ω₁
 /-! ## 整合した転位ペアの構成 -/
 
 @[simp] theorem addendumShorteningFactor_withAddendumShortening (g₁ g₂ : GearProfile)
-    (Δ₁ Δ₂ αw : ℝ) (k₁ k₂) :
-    addendumShorteningFactor (g₁.withAddendumShortening Δ₁ k₁)
-        (g₂.withAddendumShortening Δ₂ k₂) αw =
+    (Δ₁ Δ₂ αw : ℝ) (k₁ k₂) (v₁) (v₂) :
+    addendumShorteningFactor (g₁.withAddendumShortening Δ₁ k₁ v₁)
+        (g₂.withAddendumShortening Δ₂ k₂ v₂) αw =
       addendumShorteningFactor g₁ g₂ αw := by
   unfold addendumShorteningFactor centerDistanceIncrement workingCenterDistance
     standardCenterDistance
   simp
 
 @[simp] theorem isWorkingPressureAngle_withAddendumShortening (g₁ g₂ : GearProfile)
-    (Δ₁ Δ₂ αw : ℝ) (k₁ k₂) :
-    IsWorkingPressureAngle (g₁.withAddendumShortening Δ₁ k₁)
-        (g₂.withAddendumShortening Δ₂ k₂) αw ↔
+    (Δ₁ Δ₂ αw : ℝ) (k₁ k₂) (v₁) (v₂) :
+    IsWorkingPressureAngle (g₁.withAddendumShortening Δ₁ k₁ v₁)
+        (g₂.withAddendumShortening Δ₂ k₂ v₂) αw ↔
       IsWorkingPressureAngle g₁ g₂ αw := by
   unfold IsWorkingPressureAngle
   simp
@@ -301,9 +301,9 @@ theorem shiftedPair_withAddendumShortening (g₁ g₂ : GearProfile) {αw : ℝ}
     (k₁ : g₁.dedendumOffset - g₁.addendumOffset <
       g₁.module * (2.25 - addendumShorteningFactor g₁ g₂ αw))
     (k₂ : g₂.dedendumOffset - g₂.addendumOffset <
-      g₂.module * (2.25 - addendumShorteningFactor g₁ g₂ αw)) :
-    ShiftedPair (g₁.withAddendumShortening (addendumShorteningFactor g₁ g₂ αw) k₁)
-      (g₂.withAddendumShortening (addendumShorteningFactor g₁ g₂ αw) k₂) αw where
+      g₂.module * (2.25 - addendumShorteningFactor g₁ g₂ αw)) (v₁) (v₂) :
+    ShiftedPair (g₁.withAddendumShortening (addendumShorteningFactor g₁ g₂ αw) k₁ v₁)
+      (g₂.withAddendumShortening (addendumShorteningFactor g₁ g₂ αw) k₂ v₂) αw where
   module_eq := by simpa using hm
   pressureAngle_eq := by simpa using hα
   working := by simpa using hw
@@ -370,10 +370,10 @@ theorem involuteFunction_pi_div_six_ge : (1 : ℝ) / 20 ≤ involuteFunction (π
   linarith
 
 /-- `x = 0.3` を与えた 20 歯（歯末のたけ減少はこれから決める）。 -/
-noncomputable def gear20_x03 : GearProfile := gear20.withProfileShift 0.3
+noncomputable def gear20_x03 : GearProfile := gear20.withProfileShift 0.3 (by norm_num [gear20])
 
 /-- `x = 0.3` を与えた 40 歯。転位量の和は `0.6`。 -/
-noncomputable def gear40_x03 : GearProfile := gear40.withProfileShift 0.3
+noncomputable def gear40_x03 : GearProfile := gear40.withProfileShift 0.3 (by norm_num [gear40])
 
 theorem profileShift_sum_x03 : gear20_x03.profileShift + gear40_x03.profileShift = 0.6 := by
   norm_num [gear20_x03, gear40_x03, gear20, gear40]
@@ -407,13 +407,15 @@ theorem radialGap_x03 {αw : ℝ}
     (k₁ : gear20_x03.dedendumOffset - gear20_x03.addendumOffset <
       gear20_x03.module * (2.25 - addendumShorteningFactor gear20_x03 gear40_x03 αw))
     (k₂ : gear40_x03.dedendumOffset - gear40_x03.addendumOffset <
-      gear40_x03.module * (2.25 - addendumShorteningFactor gear20_x03 gear40_x03 αw)) :
-    radialGap (gear20_x03.withAddendumShortening _ k₁)
-        (gear40_x03.withAddendumShortening _ k₂)
-        (workingCenterDistance (gear20_x03.withAddendumShortening _ k₁)
-          (gear40_x03.withAddendumShortening _ k₂) αw) = 0.5 := by
+      gear40_x03.module * (2.25 - addendumShorteningFactor gear20_x03 gear40_x03 αw))
+    (v₁) (v₂) :
+    radialGap (gear20_x03.withAddendumShortening _ k₁ v₁)
+        (gear40_x03.withAddendumShortening _ k₂ v₂)
+        (workingCenterDistance (gear20_x03.withAddendumShortening _ k₁ v₁)
+          (gear40_x03.withAddendumShortening _ k₂ v₂) αw) = 0.5 := by
   have hpair := shiftedPair_withAddendumShortening gear20_x03 gear40_x03
-    (rfl : gear20_x03.module = gear40_x03.module) (rfl : _ = gear40_x03.pressureAngle) hw k₁ k₂
+    (rfl : gear20_x03.module = gear40_x03.module) (rfl : _ = gear40_x03.pressureAngle)
+    hw k₁ k₂ v₁ v₂
   rw [radialGap_shifted _ _ αw hpair rfl rfl]
   norm_num [gear20_x03, gear20]
 
@@ -423,13 +425,14 @@ theorem meshes_x03 {αw : ℝ}
     (k₁ : gear20_x03.dedendumOffset - gear20_x03.addendumOffset <
       gear20_x03.module * (2.25 - addendumShorteningFactor gear20_x03 gear40_x03 αw))
     (k₂ : gear40_x03.dedendumOffset - gear40_x03.addendumOffset <
-      gear40_x03.module * (2.25 - addendumShorteningFactor gear20_x03 gear40_x03 αw)) :
-    NoRadialInterference (gear20_x03.withAddendumShortening _ k₁)
-      (gear40_x03.withAddendumShortening _ k₂)
-      (workingCenterDistance (gear20_x03.withAddendumShortening _ k₁)
-        (gear40_x03.withAddendumShortening _ k₂) αw) :=
+      gear40_x03.module * (2.25 - addendumShorteningFactor gear20_x03 gear40_x03 αw))
+    (v₁) (v₂) :
+    NoRadialInterference (gear20_x03.withAddendumShortening _ k₁ v₁)
+      (gear40_x03.withAddendumShortening _ k₂ v₂)
+      (workingCenterDistance (gear20_x03.withAddendumShortening _ k₁ v₁)
+        (gear40_x03.withAddendumShortening _ k₂ v₂) αw) :=
   noRadialInterference_shifted _ _ αw
-    (shiftedPair_withAddendumShortening gear20_x03 gear40_x03 rfl rfl hw k₁ k₂)
+    (shiftedPair_withAddendumShortening gear20_x03 gear40_x03 rfl rfl hw k₁ k₂ v₁ v₂)
     rfl rfl rfl rfl
 
 /-- 具体例: 角度転位でも中心距離は標準中心距離より広がる（`a_w ≥ a₀ = 60` mm）。 -/

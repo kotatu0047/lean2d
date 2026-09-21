@@ -200,6 +200,27 @@ process (L_radial = 0.1, L_profile = 0.01, Δa = -0.005, Δa_max = 0.02,
 | `L_radial` | 歯先・歯底の半径 → 歯頂干渉 | `L_max = m/4` | 0.5 mm |
 | `L_profile` | 歯形曲線 → 歯厚 → バックラッシュ | `(Δs + 2Δa tanα − f_p − j_min)·cos α/2` | 0.04 mm |
 
+### 歯先円がピッチ円より外側にあることを構造体に入れる
+
+`involuteTMax = √((r_a/r_b)² − 1)` は `r_a < r_b` のときジャンク値 `0` を返す
+（Mathlib の `Real.sqrt` が負の引数に `0` を返すため）。そのため以前は使う側が
+`pitchRadius g ≤ addendumRadius g` を仮説として持ち回っていて、7 ファイル・
+**24 個**の仮説になっていた。
+
+```lean
+addendum_valid : 0 ≤ module * (1 + profileShift - addendumShortening) + addendumOffset
+```
+
+を構造体のフィールドにすると、これが `pitchRadius ≤ addendumRadius` と同値なので
+（`pitchRadius_le_addendumRadius`）仮説は全部消える。`pitchRadius` や
+`addendumRadius` を使わず**生の不等式**で書いてあるのは、構成時に `norm_num` だけで
+潰せるようにするため——定義を展開しないと進まない形にすると、歯車を 1 つ作るたびに
+補題が要る。
+
+代償として、`profileShift` や `addendumShortening` を変える 3 つのコンストラクタ
+（`withProfileShift` / `withAddendumShortening` / `withShapeOffsets`）が証明を
+1 つ受け取るようになる。
+
 ### `Meshes` は一番強い主張を指す
 
 「かみ合う」と言えるには 2 つ要る。**歯先が相手の歯底に当たらないこと**（静的、

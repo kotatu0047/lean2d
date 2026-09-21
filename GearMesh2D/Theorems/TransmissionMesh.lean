@@ -87,7 +87,7 @@ theorem tolerance_preserves_transmission_gear20_gear40 :
 
 /-- 半径オフセット付き実形状: `δ_a = 0.04`, `δ_d = -0.04`（クリアランス保存）。 -/
 noncomputable def gear20_offset : GearProfile :=
-  gear20.withShapeOffsets 0.04 (-0.04) (by norm_num [gear20])
+  gear20.withShapeOffsets 0.04 (-0.04) (by norm_num [gear20]) (by norm_num [gear20])
 
 theorem within_tolerance_gear20_offset :
     within_tolerance gear20_offset gear20 0.1 0.1 := by

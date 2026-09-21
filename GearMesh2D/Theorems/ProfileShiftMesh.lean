@@ -29,56 +29,56 @@ open GearProfile
 /-! ## 一般定理 -/
 
 /-- 転位量の和が 0 なら、ペアの噛み合い余裕は転位量に依存せず `m/2`。 -/
-theorem meshClearance_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
+theorem meshClearance_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ) (hv₁) (hv₂)
     (hm : g₁.module = g₂.module)
     (hΔ₁ : g₁.addendumShortening = 0) (hΔ₂ : g₂.addendumShortening = 0)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
-    meshClearance (g₁.withProfileShift x) (g₂.withProfileShift (-x)) = g₁.module / 2 :=
+    meshClearance (g₁.withProfileShift x hv₁) (g₂.withProfileShift (-x) hv₂) = g₁.module / 2 :=
   meshClearance_standard _ _ hm (by simp) (by simpa using hΔ₁) (by simpa using hΔ₂)
     h₁ h₂ h₃ h₄
 
 /-- 転位量の和が 0 なら、臨界公差も転位量に依存せず `L_max = m/4`。 -/
-theorem L_max_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
+theorem L_max_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ) (hv₁) (hv₂)
     (hm : g₁.module = g₂.module)
     (hΔ₁ : g₁.addendumShortening = 0) (hΔ₂ : g₂.addendumShortening = 0)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
-    L_max (g₁.withProfileShift x) (g₂.withProfileShift (-x)) = g₁.module / 4 :=
+    L_max (g₁.withProfileShift x hv₁) (g₂.withProfileShift (-x) hv₂) = g₁.module / 4 :=
   L_max_standard _ _ hm (by simp) (by simpa using hΔ₁) (by simpa using hΔ₂)
     h₁ h₂ h₃ h₄
 
 /-- 高さ転位ペアの標準設計条件。 -/
-theorem standard_design_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
+theorem standard_design_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ) (hv₁) (hv₂)
     (h : standard_design g₁ g₂) :
-    standard_design (g₁.withProfileShift x) (g₂.withProfileShift (-x)) :=
+    standard_design (g₁.withProfileShift x hv₁) (g₂.withProfileShift (-x) hv₂) :=
   ⟨h.module_pos₁, h.module_pos₂, h.module_eq, h.teeth₁, h.teeth₂, h.pressureAngle_eq,
     by simp, h.addendumShortening₁, h.addendumShortening₂⟩
 
 /-- **高さ転位ペアも標準中心距離で噛み合う。** -/
-theorem nominal_noRadialInterference_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
+theorem nominal_noRadialInterference_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ) (hv₁) (hv₂)
     (h : standard_design g₁ g₂)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
-    NoRadialInterference (g₁.withProfileShift x) (g₂.withProfileShift (-x))
-      (standardCenterDistance (g₁.withProfileShift x) (g₂.withProfileShift (-x))) :=
-  nominal_noRadialInterference _ _ (standard_design_withProfileShift g₁ g₂ x h) h₁ h₂ h₃ h₄
+    NoRadialInterference (g₁.withProfileShift x hv₁) (g₂.withProfileShift (-x) hv₂)
+      (standardCenterDistance (g₁.withProfileShift x hv₁) (g₂.withProfileShift (-x) hv₂)) :=
+  nominal_noRadialInterference _ _ (standard_design_withProfileShift g₁ g₂ x hv₁ hv₂ h) h₁ h₂ h₃ h₄
 
 /-- 高さ転位ペアの伝達比は転位前と変わらない（歯数比のまま）。 -/
-theorem correctTransmission_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ)
+theorem correctTransmission_withProfileShift (g₁ g₂ : GearProfile) (x : ℝ) (hv₁) (hv₂)
     (h : standard_design g₁ g₂)
     (h₁ : g₁.addendumOffset = 0) (h₂ : g₁.dedendumOffset = 0)
     (h₃ : g₂.addendumOffset = 0) (h₄ : g₂.dedendumOffset = 0) :
-    correctTransmission (g₁.withProfileShift x) (g₂.withProfileShift (-x))
-      (standardCenterDistance (g₁.withProfileShift x) (g₂.withProfileShift (-x))) :=
-  correctTransmission_standard _ _ (standard_design_withProfileShift g₁ g₂ x h) h₁ h₂ h₃ h₄
+    correctTransmission (g₁.withProfileShift x hv₁) (g₂.withProfileShift (-x) hv₂)
+      (standardCenterDistance (g₁.withProfileShift x hv₁) (g₂.withProfileShift (-x) hv₂)) :=
+  correctTransmission_standard _ _ (standard_design_withProfileShift g₁ g₂ x hv₁ hv₂ h) h₁ h₂ h₃ h₄
 
 /-- `|x| ≤ 1` かつ歯末のたけ減少なしの転位歯でも閉曲線歯廓の仮定が成り立つ。 -/
-theorem closedToothHypotheses_withProfileShift (g : GearProfile) (x : ℝ)
+theorem closedToothHypotheses_withProfileShift (g : GearProfile) (x : ℝ) (hv)
     (ha : g.addendumOffset = 0) (hz : 17 ≤ g.teeth)
     (hcos : 3 / 4 ≤ Real.cos g.pressureAngle) (hx : |x| ≤ 1)
     (hΔ : g.addendumShortening = 0) :
-    ClosedToothHypotheses (g.withProfileShift x) :=
+    ClosedToothHypotheses (g.withProfileShift x hv) :=
   ClosedToothHypotheses.of_standard _ ha hz hcos (by simpa using hx)
     (by simp [hΔ]) (by simp [hΔ]; linarith [abs_le.mp hx |>.1])
 
@@ -87,19 +87,23 @@ theorem closedToothHypotheses_withProfileShift (g : GearProfile) (x : ℝ)
 namespace Example
 
 /-- 高さ転位の例: `x = +0.3` の 20 歯。 -/
-noncomputable def gear20_shift : GearProfile := gear20.withProfileShift 0.3
+noncomputable def gear20_shift : GearProfile := gear20.withProfileShift 0.3 (by norm_num [gear20])
 
 /-- 高さ転位の例: `x = -0.3` の 40 歯（`gear20_shift` と対で和が 0）。 -/
-noncomputable def gear40_shift : GearProfile := gear40.withProfileShift (-0.3)
+noncomputable def gear40_shift : GearProfile :=
+  gear40.withProfileShift (-0.3) (by norm_num [gear40])
 
 theorem standard_design_gear20_shift : standard_design gear20_shift gear40_shift :=
-  standard_design_withProfileShift gear20 gear40 0.3 standard_design_gear20_gear40
+  standard_design_withProfileShift gear20 gear40 0.3 (by norm_num [gear20]) (by norm_num [gear40])
+    standard_design_gear20_gear40
 
 /-- 具体例: 高さ転位ペアも標準中心距離 60 mm で噛み合う。 -/
 theorem nominal_noRadialInterference_gear20_shift :
     NoRadialInterference gear20_shift gear40_shift
       (standardCenterDistance gear20_shift gear40_shift) :=
-  nominal_noRadialInterference_withProfileShift gear20 gear40 0.3 standard_design_gear20_gear40
+  nominal_noRadialInterference_withProfileShift gear20 gear40 0.3
+    (by norm_num [gear20]) (by norm_num [gear40])
+    standard_design_gear20_gear40
     gear20_addendumOffset gear20_dedendumOffset gear40_addendumOffset gear40_dedendumOffset
 
 /-- 具体例: 中心距離は転位しても 60 mm のまま。 -/
@@ -112,10 +116,9 @@ theorem standardCenterDistance_gear20_shift :
 /-- 具体例: 高さ転位でも臨界公差は `L_max = m/4 = 0.5` mm。 -/
 theorem L_max_gear20_shift : L_max gear20_shift gear40_shift = 0.5 := by
   unfold gear20_shift gear40_shift
-  rw [show (-0.3 : ℝ) = -(0.3 : ℝ) by norm_num,
-    L_max_withProfileShift gear20 gear40 0.3 rfl rfl rfl gear20_addendumOffset gear20_dedendumOffset
-    gear40_addendumOffset gear40_dedendumOffset]
-  norm_num [gear20]
+  rw [show (0.5 : ℝ) = gear20.module / 4 by norm_num [gear20]]
+  exact L_max_withProfileShift gear20 gear40 0.3 _ _ rfl rfl rfl
+    gear20_addendumOffset gear20_dedendumOffset gear40_addendumOffset gear40_dedendumOffset
 
 /-- 具体例: `x = +0.3` の転位で歯頂円半径が `m x = 0.6` mm 増える。 -/
 theorem addendumRadius_gear20_shift :
@@ -133,7 +136,7 @@ theorem toothHeight_gear20_shift :
 
 /-- 具体例: 転位歯でも閉曲線歯廓の仮定が成り立つ。 -/
 theorem closedToothHypotheses_gear20_shift : ClosedToothHypotheses gear20_shift :=
-  closedToothHypotheses_withProfileShift gear20 0.3 gear20_addendumOffset
+  closedToothHypotheses_withProfileShift gear20 0.3 _ gear20_addendumOffset
     (by norm_num [gear20]) cos_pressureAngle20_ge_three_quarters (by norm_num) rfl
 
 /-- 具体例: 転位歯の 1 歯分外郭も閉曲線。 -/
@@ -150,7 +153,9 @@ theorem closedTooth_join_at_one_gear20_shift :
 theorem correctTransmission_gear20_shift :
     correctTransmission gear20_shift gear40_shift
       (standardCenterDistance gear20_shift gear40_shift) :=
-  correctTransmission_withProfileShift gear20 gear40 0.3 standard_design_gear20_gear40
+  correctTransmission_withProfileShift gear20 gear40 0.3
+    (by norm_num [gear20]) (by norm_num [gear40])
+    standard_design_gear20_gear40
     gear20_addendumOffset gear20_dedendumOffset gear40_addendumOffset gear40_dedendumOffset
 
 end Example

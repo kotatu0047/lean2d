@@ -57,6 +57,19 @@ structure GearProfile where
   pressureAngle_lt_pi_div_two : pressureAngle < Real.pi / 2
   /-- 歯高が正であること（偏差が標準歯高を壊さない）。 -/
   tooth_profile_valid : dedendumOffset - addendumOffset < module * (2.25 - addendumShortening)
+  /-- **歯先円がピッチ円より外側にあること。**
+
+  `addendumRadius = pitchRadius + module (1 + x − Δy) + δ_a` なので、これは
+  `pitchRadius ≤ addendumRadius` と同値である（`pitchRadius_le_addendumRadius`）。
+
+  `pitchRadius` や `addendumRadius` を使わず**生の不等式**で書いてあるのは、
+  構成時に `norm_num` だけで潰せるようにするため。定義を展開しないと進まない
+  形にすると、歯車を 1 つ作るたびに補題が要る。
+
+  これが無いと `involuteTMax` がジャンク値（`r_a < r_b` のときの `0`）になり
+  うるので、以前は使う側が `pitchRadius g ≤ addendumRadius g` を仮説として
+  持ち回っていた。構造体に入れると 24 個の仮説が消える。 -/
+  addendum_valid : 0 ≤ module * (1 + profileShift - addendumShortening) + addendumOffset
 
 namespace GearProfile
 
@@ -159,15 +172,20 @@ theorem baseRadius_lt_pitchRadius (g : GearProfile) : baseRadius g < pitchRadius
   unfold baseRadius
   nlinarith
 
-/-- **`r_p ≤ r_a` なら involute パラメータの上限は正。**
+/-- **歯先円はピッチ円の外側。**構造体の `addendum_valid` から直ちに出る。 -/
+theorem pitchRadius_le_addendumRadius (g : GearProfile) : pitchRadius g ≤ addendumRadius g := by
+  unfold addendumRadius
+  linarith [g.addendum_valid]
 
-`r_b < r_p ≤ r_a` なので `(r_a/r_b)² > 1`。これで `hb` に続いて `htm` も
-仮説から外れる。 -/
-theorem involuteTMax_pos (g : GearProfile) (hpa : pitchRadius g ≤ addendumRadius g) :
+/-- **involute パラメータの上限は正。**
+
+`r_b < r_p ≤ r_a` なので `(r_a/r_b)² > 1`。右側の不等式は `addendum_valid` から
+出るので、仮説は要らない。これで `hb` に続いて `htm` も仮説から外れる。 -/
+theorem involuteTMax_pos (g : GearProfile) :
     0 < involuteTMax g := by
   have hb := baseRadius_pos g
   have hlt : baseRadius g < addendumRadius g :=
-    lt_of_lt_of_le (baseRadius_lt_pitchRadius g) hpa
+    lt_of_lt_of_le (baseRadius_lt_pitchRadius g) (pitchRadius_le_addendumRadius g)
   have hratio : 1 < addendumRadius g / baseRadius g := (one_lt_div hb).mpr hlt
   unfold involuteTMax
   exact Real.sqrt_pos.mpr (by nlinarith [hratio])
@@ -247,6 +265,7 @@ noncomputable def mkStandard (m : ℝ) (z : ℕ) (α : ℝ)
     module_pos := hm, teeth_pos := hz,
     pressureAngle_pos := hα, pressureAngle_lt_pi_div_two := hα',
     tooth_profile_valid := by simp; linarith [hm]
+    addendum_valid := by simp; linarith [hm]
   }
   { g₀ with toothCurve := mkStandardToothCurve g₀ }
 
@@ -273,83 +292,87 @@ noncomputable def withToothThinning (g : GearProfile) (Δs : ℝ) : GearProfile 
 
 歯高 `r_a - r_d = 2.25 m + δ_a - δ_d` は `x` に依存しないので、
 `tooth_profile_valid` はそのまま引き継げる。 -/
-noncomputable def withProfileShift (g : GearProfile) (x : ℝ) : GearProfile :=
-  { g with profileShift := x }
+noncomputable def withProfileShift (g : GearProfile) (x : ℝ)
+    (h : 0 ≤ g.module * (1 + x - g.addendumShortening) + g.addendumOffset) : GearProfile :=
+  { g with profileShift := x, addendum_valid := h }
 
-@[simp] theorem withProfileShift_profileShift (g : GearProfile) (x : ℝ) :
-    (g.withProfileShift x).profileShift = x := rfl
+@[simp] theorem withProfileShift_profileShift (g : GearProfile) (x : ℝ) (h) :
+    (g.withProfileShift x h).profileShift = x := rfl
 
-@[simp] theorem withProfileShift_module (g : GearProfile) (x : ℝ) :
-    (g.withProfileShift x).module = g.module := rfl
+@[simp] theorem withProfileShift_module (g : GearProfile) (x : ℝ) (h) :
+    (g.withProfileShift x h).module = g.module := rfl
 
-@[simp] theorem withProfileShift_teeth (g : GearProfile) (x : ℝ) :
-    (g.withProfileShift x).teeth = g.teeth := rfl
+@[simp] theorem withProfileShift_teeth (g : GearProfile) (x : ℝ) (h) :
+    (g.withProfileShift x h).teeth = g.teeth := rfl
 
-@[simp] theorem withProfileShift_pressureAngle (g : GearProfile) (x : ℝ) :
-    (g.withProfileShift x).pressureAngle = g.pressureAngle := rfl
+@[simp] theorem withProfileShift_pressureAngle (g : GearProfile) (x : ℝ) (h) :
+    (g.withProfileShift x h).pressureAngle = g.pressureAngle := rfl
 
-@[simp] theorem withProfileShift_addendumOffset (g : GearProfile) (x : ℝ) :
-    (g.withProfileShift x).addendumOffset = g.addendumOffset := rfl
+@[simp] theorem withProfileShift_addendumOffset (g : GearProfile) (x : ℝ) (h) :
+    (g.withProfileShift x h).addendumOffset = g.addendumOffset := rfl
 
-@[simp] theorem withProfileShift_dedendumOffset (g : GearProfile) (x : ℝ) :
-    (g.withProfileShift x).dedendumOffset = g.dedendumOffset := rfl
+@[simp] theorem withProfileShift_dedendumOffset (g : GearProfile) (x : ℝ) (h) :
+    (g.withProfileShift x h).dedendumOffset = g.dedendumOffset := rfl
 
-@[simp] theorem withProfileShift_addendumShortening (g : GearProfile) (x : ℝ) :
-    (g.withProfileShift x).addendumShortening = g.addendumShortening := rfl
+@[simp] theorem withProfileShift_addendumShortening (g : GearProfile) (x : ℝ) (h) :
+    (g.withProfileShift x h).addendumShortening = g.addendumShortening := rfl
 
-@[simp] theorem withProfileShift_toothThinning (g : GearProfile) (x : ℝ) :
-    (g.withProfileShift x).toothThinning = g.toothThinning := rfl
+@[simp] theorem withProfileShift_toothThinning (g : GearProfile) (x : ℝ) (h) :
+    (g.withProfileShift x h).toothThinning = g.toothThinning := rfl
 
 /-- 転位は歯頂円半径を `m x` だけ増やす。 -/
-theorem addendumRadius_withProfileShift (g : GearProfile) (x : ℝ) (h : g.profileShift = 0) :
-    addendumRadius (g.withProfileShift x) = addendumRadius g + g.module * x := by
+theorem addendumRadius_withProfileShift (g : GearProfile) (x : ℝ) (hx : g.profileShift = 0) (h) :
+    addendumRadius (g.withProfileShift x h) = addendumRadius g + g.module * x := by
   unfold addendumRadius withProfileShift pitchRadius
-  simp [h]
+  simp [hx]
   ring
 
 /-- 転位は歯底円半径も `m x` だけ増やす（歯高は不変）。 -/
-theorem dedendumRadius_withProfileShift (g : GearProfile) (x : ℝ) (h : g.profileShift = 0) :
-    dedendumRadius (g.withProfileShift x) = dedendumRadius g + g.module * x := by
+theorem dedendumRadius_withProfileShift (g : GearProfile) (x : ℝ) (hx : g.profileShift = 0) (h) :
+    dedendumRadius (g.withProfileShift x h) = dedendumRadius g + g.module * x := by
   unfold dedendumRadius withProfileShift pitchRadius
-  simp [h]
+  simp [hx]
   ring
 
 /-- 歯末のたけ減少係数を `Δy` に変更した歯車。 -/
 noncomputable def withAddendumShortening (g : GearProfile) (Δy : ℝ)
-    (h : g.dedendumOffset - g.addendumOffset < g.module * (2.25 - Δy)) : GearProfile :=
-  { g with addendumShortening := Δy, tooth_profile_valid := h }
+    (h : g.dedendumOffset - g.addendumOffset < g.module * (2.25 - Δy))
+    (h' : 0 ≤ g.module * (1 + g.profileShift - Δy) + g.addendumOffset) : GearProfile :=
+  { g with addendumShortening := Δy, tooth_profile_valid := h, addendum_valid := h' }
 
-@[simp] theorem withAddendumShortening_addendumShortening (g : GearProfile) (Δy : ℝ) (h) :
-    (g.withAddendumShortening Δy h).addendumShortening = Δy := rfl
+@[simp] theorem withAddendumShortening_addendumShortening (g : GearProfile) (Δy : ℝ) (h) (h') :
+    (g.withAddendumShortening Δy h h').addendumShortening = Δy := rfl
 
-@[simp] theorem withAddendumShortening_module (g : GearProfile) (Δy : ℝ) (h) :
-    (g.withAddendumShortening Δy h).module = g.module := rfl
+@[simp] theorem withAddendumShortening_module (g : GearProfile) (Δy : ℝ) (h) (h') :
+    (g.withAddendumShortening Δy h h').module = g.module := rfl
 
-@[simp] theorem withAddendumShortening_teeth (g : GearProfile) (Δy : ℝ) (h) :
-    (g.withAddendumShortening Δy h).teeth = g.teeth := rfl
+@[simp] theorem withAddendumShortening_teeth (g : GearProfile) (Δy : ℝ) (h) (h') :
+    (g.withAddendumShortening Δy h h').teeth = g.teeth := rfl
 
-@[simp] theorem withAddendumShortening_pressureAngle (g : GearProfile) (Δy : ℝ) (h) :
-    (g.withAddendumShortening Δy h).pressureAngle = g.pressureAngle := rfl
+@[simp] theorem withAddendumShortening_pressureAngle (g : GearProfile) (Δy : ℝ) (h) (h') :
+    (g.withAddendumShortening Δy h h').pressureAngle = g.pressureAngle := rfl
 
-@[simp] theorem withAddendumShortening_profileShift (g : GearProfile) (Δy : ℝ) (h) :
-    (g.withAddendumShortening Δy h).profileShift = g.profileShift := rfl
+@[simp] theorem withAddendumShortening_profileShift (g : GearProfile) (Δy : ℝ) (h) (h') :
+    (g.withAddendumShortening Δy h h').profileShift = g.profileShift := rfl
 
-@[simp] theorem withAddendumShortening_addendumOffset (g : GearProfile) (Δy : ℝ) (h) :
-    (g.withAddendumShortening Δy h).addendumOffset = g.addendumOffset := rfl
+@[simp] theorem withAddendumShortening_addendumOffset (g : GearProfile) (Δy : ℝ) (h) (h') :
+    (g.withAddendumShortening Δy h h').addendumOffset = g.addendumOffset := rfl
 
-@[simp] theorem withAddendumShortening_toothThinning (g : GearProfile) (Δy : ℝ) (h) :
-    (g.withAddendumShortening Δy h).toothThinning = g.toothThinning := rfl
+@[simp] theorem withAddendumShortening_toothThinning (g : GearProfile) (Δy : ℝ) (h) (h') :
+    (g.withAddendumShortening Δy h h').toothThinning = g.toothThinning := rfl
 
-@[simp] theorem withAddendumShortening_dedendumOffset (g : GearProfile) (Δy : ℝ) (h) :
-    (g.withAddendumShortening Δy h).dedendumOffset = g.dedendumOffset := rfl
+@[simp] theorem withAddendumShortening_dedendumOffset (g : GearProfile) (Δy : ℝ) (h) (h') :
+    (g.withAddendumShortening Δy h h').dedendumOffset = g.dedendumOffset := rfl
 
 /-- 公差 `L` だけ形状偏差を加えた実歯車。 -/
 noncomputable def withShapeOffsets (g : GearProfile) (δ_a δ_d : ℝ)
-    (h : δ_d - δ_a < g.module * (2.25 - g.addendumShortening)) : GearProfile :=
+    (h : δ_d - δ_a < g.module * (2.25 - g.addendumShortening))
+    (h' : 0 ≤ g.module * (1 + g.profileShift - g.addendumShortening) + δ_a) : GearProfile :=
   { g with
     addendumOffset := δ_a
     dedendumOffset := δ_d
-    tooth_profile_valid := h }
+    tooth_profile_valid := h
+    addendum_valid := h' }
 
 /-- `t = t_max` で involute 点は歯頂円半径にある。 -/
 theorem involutePoint_tMax_dist (g : GearProfile) (hrb : 0 < baseRadius g)

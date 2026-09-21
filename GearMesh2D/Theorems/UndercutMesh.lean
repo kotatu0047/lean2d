@@ -98,6 +98,7 @@ noncomputable def gear14 : GearProfile := {
   pressureAngle_pos := pressureAngle20_pos
   pressureAngle_lt_pi_div_two := pressureAngle20_lt
   tooth_profile_valid := by norm_num
+  addendum_valid := by norm_num
 }
 
 /-- **`z = 14` の標準歯には切下げが生じる。** -/
@@ -111,7 +112,8 @@ theorem not_noUndercut_gear14 : ¬ NoUndercut gear14 := by
   nlinarith [hhi, hlo]
 
 /-- **転位 `x = 0.2` を与えれば `z = 14` でも切下げが避けられる。** -/
-theorem noUndercut_gear14_shift : NoUndercut (gear14.withProfileShift 0.2) := by
+theorem noUndercut_gear14_shift :
+    NoUndercut (gear14.withProfileShift 0.2 (by norm_num [gear14])) := by
   have hlo := sin_pressureAngle20_ge
   have hpos : 0 < Real.sin pressureAngle20 := by linarith
   rw [noUndercut_iff_teeth_ge]

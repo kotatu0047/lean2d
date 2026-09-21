@@ -41,11 +41,8 @@ theorem baseRadius_le_addendumRadius_gear40 : baseRadius gear40 ≤ addendumRadi
   rw [baseRadius_gear40, addendumRadius_gear40]
   linarith [Real.cos_le_one pressureAngle20]
 
-theorem pitchRadius_le_addendumRadius_gear20 : pitchRadius gear20 ≤ addendumRadius gear20 := by
-  rw [pitchRadius_gear20, addendumRadius_gear20]; norm_num
-
-theorem pitchRadius_le_addendumRadius_gear40 : pitchRadius gear40 ≤ addendumRadius gear40 := by
-  rw [pitchRadius_gear40, addendumRadius_gear40]; norm_num
+-- `pitchRadius ≤ addendumRadius` は構造体の `addendum_valid` から無条件に出るので
+-- （`GearProfile.pitchRadius_le_addendumRadius`）、歯車ごとの補題は要らなくなった。
 
 theorem involuteTMax_gear20_pos : 0 < involuteTMax gear20 := by
   have hb := baseRadius_gear20_pos
@@ -127,9 +124,8 @@ theorem measuredToothThickness_gear20_within_tolerance :
       |measuredToothThickness (pitchRadius gear20) θR θL - nominalToothThickness gear20| ≤
         curveToothThicknessBudget 0.1 :=
   measuredToothThickness_within_tolerance_of_standard gear20 0.1 rfl rfl
-    pitchRadius_le_addendumRadius_gear20
-    (dist_rightFlank_pitchParam gear20 pitchRadius_le_addendumRadius_gear20)
-    (dist_leftFlank_pitchParam gear20 pitchRadius_le_addendumRadius_gear20)
+    (dist_rightFlank_pitchParam gear20)
+    (dist_leftFlank_pitchParam gear20)
     (by rw [dist2D_self]; norm_num)
     (by rw [dist2D_self]; norm_num)
 
@@ -150,14 +146,12 @@ theorem backlash_gear20_gear40_le :
           (measuredToothThickness (pitchRadius gear40) θR₂ θL₂)| ≤
         curveToothThicknessBudget 0.1 + curveToothThicknessBudget 0.05 :=
   abs_circumferentialBacklash_le_of_pitchCrossings gear20 gear40 0.1 0.05 rfl rfl rfl rfl rfl
-    pitchRadius_le_addendumRadius_gear20
-    pitchRadius_le_addendumRadius_gear40
-    (dist_rightFlank_pitchParam gear20 pitchRadius_le_addendumRadius_gear20)
-    (dist_leftFlank_pitchParam gear20 pitchRadius_le_addendumRadius_gear20)
+    (dist_rightFlank_pitchParam gear20)
+    (dist_leftFlank_pitchParam gear20)
     (by rw [dist2D_self]; norm_num)
     (by rw [dist2D_self]; norm_num)
-    (dist_rightFlank_pitchParam gear40 pitchRadius_le_addendumRadius_gear40)
-    (dist_leftFlank_pitchParam gear40 pitchRadius_le_addendumRadius_gear40)
+    (dist_rightFlank_pitchParam gear40)
+    (dist_leftFlank_pitchParam gear40)
     (by rw [dist2D_self]; norm_num)
     (by rw [dist2D_self]; norm_num)
 

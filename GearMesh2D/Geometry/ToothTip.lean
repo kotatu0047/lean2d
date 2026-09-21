@@ -467,7 +467,6 @@ theorem involuteAngleShift_sub_le {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
 歯先での極角の増分 `φ(t_max) - inv α` を `(t_max - tan α) · t_max²/(1+t_max²)` で
 抑える。`t_max³/3` による評価と違って歯数が大きい側でも有効。 -/
 theorem toothTipNotPointed_of_increment_lt (g : GearProfile)
-    (hpa : pitchRadius g ≤ addendumRadius g)
     (h : (involuteTMax g - Real.tan g.pressureAngle) *
         (involuteTMax g ^ 2 / (1 + involuteTMax g ^ 2)) <
       pitchHalfAngle g) :
@@ -476,7 +475,7 @@ theorem toothTipNotPointed_of_increment_lt (g : GearProfile)
     (Real.tan_pos_of_pos_of_lt_pi_div_two g.pressureAngle_pos
       g.pressureAngle_lt_pi_div_two).le
   have htan : Real.tan g.pressureAngle ≤ involuteTMax g :=
-    tan_pressureAngle_le_involuteTMax g hpa
+    tan_pressureAngle_le_involuteTMax g
   have hkey := involuteAngleShift_sub_le htan0 htan
   have hphi : involuteAngleShift (Real.tan g.pressureAngle) = involuteFunction g.pressureAngle := by
     rw [involuteAngleShift_eq_involuteFunction,

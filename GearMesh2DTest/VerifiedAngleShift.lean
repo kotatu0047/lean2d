@@ -221,10 +221,12 @@ open GearMesh2D GearMesh2D.GearProfile in
 noncomputable def g₂ : GearProfile := mkStandard 2.000000 40 α hm hz₂ hα_pos hα_lt
 
 open GearMesh2D GearMesh2D.GearProfile in
-noncomputable def g₁' : GearProfile := g₁.withProfileShift (0.300000 : ℝ)
+noncomputable def g₁' : GearProfile :=
+  g₁.withProfileShift (0.300000 : ℝ) (by norm_num [g₁])
 
 open GearMesh2D GearMesh2D.GearProfile in
-noncomputable def g₂' : GearProfile := g₂.withProfileShift (0.300000 : ℝ)
+noncomputable def g₂' : GearProfile :=
+  g₂.withProfileShift (0.300000 : ℝ) (by norm_num [g₂])
 
 open GearMesh2D GearMesh2D.GearProfile in
 theorem hshift_sum : g₁'.profileShift + g₂'.profileShift = (0.600000 : ℝ) := by
@@ -610,10 +612,20 @@ theorem hk₂ : g₂'.dedendumOffset - g₂'.addendumOffset <
 open GearMesh2D GearMesh2D.GearProfile in
 noncomputable def G₁ : GearProfile :=
   g₁'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₁
+    (by have h := hΔy_hi
+        have hm : g₁'.module = (2.000000 : ℝ) := rfl
+        have hx : g₁'.profileShift = 0.300000 := rfl
+        have ho : g₁'.addendumOffset = (0 : ℝ) := rfl
+        rw [hm, hx, ho]; linarith)
 
 open GearMesh2D GearMesh2D.GearProfile in
 noncomputable def G₂ : GearProfile :=
   g₂'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₂
+    (by have h := hΔy_hi
+        have hm : g₂'.module = (2.000000 : ℝ) := rfl
+        have hx : g₂'.profileShift = (0.300000 : ℝ) := rfl
+        have ho : g₂'.addendumOffset = (0 : ℝ) := rfl
+        rw [hm, hx, ho]; linarith)
 
 open GearMesh2D GearMesh2D.GearProfile in
 theorem hRb₁ : baseRadius G₁ = 2.000000 * (20 : ℝ) / 2 * Real.cos α := by
@@ -627,16 +639,26 @@ open GearMesh2D GearMesh2D.GearProfile in
 theorem hRa₁ : addendumRadius G₁ = 2.000000 * (20 : ℝ) / 2
     + 2.000000 * (1 + (0.300000 : ℝ)) - 2.000000 * (0.600000 : ℝ)
     + (workingCenterDistance g₁' g₂' αw - (60.000000 : ℝ)) := by
-  rw [show G₁ = g₁'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₁ from rfl,
-    addendumRadius_withAddendumShortening g₁' g₂' g₁' αw hk₁ rfl rfl, ha₀, hshift_sum]
+  rw [show G₁ = g₁'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₁
+      (by have h := hΔy_hi
+          have hm : g₁'.module = (2.000000 : ℝ) := rfl
+          have hx : g₁'.profileShift = 0.300000 := rfl
+          have ho : g₁'.addendumOffset = (0 : ℝ) := rfl
+          rw [hm, hx, ho]; linarith) from rfl,
+    addendumRadius_withAddendumShortening g₁' g₂' g₁' αw hk₁ rfl rfl _, ha₀, hshift_sum]
   norm_num [pitchRadius, g₁', g₁]
 
 open GearMesh2D GearMesh2D.GearProfile in
 theorem hRa₂ : addendumRadius G₂ = 2.000000 * (40 : ℝ) / 2
     + 2.000000 * (1 + (0.300000 : ℝ)) - 2.000000 * (0.600000 : ℝ)
     + (workingCenterDistance g₁' g₂' αw - (60.000000 : ℝ)) := by
-  rw [show G₂ = g₂'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₂ from rfl,
-    addendumRadius_withAddendumShortening g₁' g₂' g₂' αw hk₂ rfl rfl, ha₀, hshift_sum]
+  rw [show G₂ = g₂'.withAddendumShortening (addendumShorteningFactor g₁' g₂' αw) hk₂
+      (by have h := hΔy_hi
+          have hm : g₂'.module = (2.000000 : ℝ) := rfl
+          have hx : g₂'.profileShift = (0.300000 : ℝ) := rfl
+          have ho : g₂'.addendumOffset = (0 : ℝ) := rfl
+          rw [hm, hx, ho]; linarith) from rfl,
+    addendumRadius_withAddendumShortening g₁' g₂' g₂' αw hk₂ rfl rfl _, ha₀, hshift_sum]
   norm_num [pitchRadius, g₂', g₂]
 
 open GearMesh2D GearMesh2D.GearProfile in
@@ -691,14 +713,35 @@ theorem verified_radialGap_shifted :
     radialGap G₁ G₂ (workingCenterDistance G₁ G₂ αw) = 0.25 * (2.000000 : ℝ) := by
   have hpair : ShiftedPair G₁ G₂ αw :=
     shiftedPair_withAddendumShortening g₁' g₂' rfl rfl hαw hk₁ hk₂
+      (by have h := hΔy_hi
+          have hm : g₁'.module = (2.000000 : ℝ) := rfl
+          have hx : g₁'.profileShift = 0.300000 := rfl
+          have ho : g₁'.addendumOffset = (0 : ℝ) := rfl
+          rw [hm, hx, ho]; linarith)
+      (by have h := hΔy_hi
+          have hm : g₂'.module = (2.000000 : ℝ) := rfl
+          have hx : g₂'.profileShift = (0.300000 : ℝ) := rfl
+          have ho : g₂'.addendumOffset = (0 : ℝ) := rfl
+          rw [hm, hx, ho]; linarith)
   rw [radialGap_shifted G₁ G₂ αw hpair rfl rfl]
   norm_num [G₁, g₁', g₁]
 
 -- 半径方向の非干渉（角度転位）: `NoRadialInterference g₁ g₂ a_w`
 open GearMesh2D GearMesh2D.GearProfile in
-theorem verified_meshes_shifted : NoRadialInterference G₁ G₂ (workingCenterDistance G₁ G₂ αw) :=
+theorem verified_meshes_shifted :
+    NoRadialInterference G₁ G₂ (workingCenterDistance G₁ G₂ αw) :=
   noRadialInterference_shifted G₁ G₂ αw
-    (shiftedPair_withAddendumShortening g₁' g₂' rfl rfl hαw hk₁ hk₂) rfl rfl rfl rfl
+    (shiftedPair_withAddendumShortening g₁' g₂' rfl rfl hαw hk₁ hk₂
+      (by have h := hΔy_hi
+          have hm : g₁'.module = (2.000000 : ℝ) := rfl
+          have hx : g₁'.profileShift = 0.300000 := rfl
+          have ho : g₁'.addendumOffset = (0 : ℝ) := rfl
+          rw [hm, hx, ho]; linarith)
+      (by have h := hΔy_hi
+          have hm : g₂'.module = (2.000000 : ℝ) := rfl
+          have hx : g₂'.profileShift = (0.300000 : ℝ) := rfl
+          have ho : g₂'.addendumOffset = (0 : ℝ) := rfl
+          rw [hm, hx, ho]; linarith)) rfl rfl rfl rfl
 
 -- 実用圧力角: `3/4 ≤ cos α`
 open GearMesh2D GearMesh2D.GearProfile in

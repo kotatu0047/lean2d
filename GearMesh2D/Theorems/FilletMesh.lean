@@ -50,7 +50,6 @@ theorem formParam_gear40_le_tip :
     rw [cornerContactRollAngle, rackTipDepth_gear40, baseRadius_gear40]
     positivity
   have htan := tan_pressureAngle_le_involuteTMax gear40
-    pitchRadius_le_addendumRadius_gear40
   rw [formParam]
   linarith
 

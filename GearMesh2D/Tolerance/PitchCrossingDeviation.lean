@@ -137,29 +137,26 @@ theorem pitchHalfAngle_eq_of_within_tolerance {g' g : GearProfile} {Lr Lp : ℝ}
 **ピッチ円上の歯形誤差がモデルに存在しない**ことを意味する。 -/
 theorem rightFlank_pitchPoint_eq_of_within_tolerance {g' g : GearProfile} {Lr Lp : ℝ}
     (h : within_tolerance g' g Lr Lp)
-    (hpa : pitchRadius g ≤ addendumRadius g)
-    (hpa' : pitchRadius g' ≤ addendumRadius g') :
+    :
     g'.rightFlankγ (rightFlankPitchParam g') = g.rightFlankγ (rightFlankPitchParam g) := by
-  rw [rightFlank_pitchPoint g' hpa', rightFlank_pitchPoint g hpa,
+  rw [rightFlank_pitchPoint g', rightFlank_pitchPoint g,
     pitchRadius_eq_of_within_tolerance h, pitchHalfAngle_eq_of_within_tolerance h]
 
 /-- 左フランクについても同じ。 -/
 theorem leftFlank_pitchPoint_eq_of_within_tolerance {g' g : GearProfile} {Lr Lp : ℝ}
     (h : within_tolerance g' g Lr Lp)
-    (hpa : pitchRadius g ≤ addendumRadius g)
-    (hpa' : pitchRadius g' ≤ addendumRadius g') :
+    :
     g'.leftFlankγ (leftFlankPitchParam g') = g.leftFlankγ (leftFlankPitchParam g) := by
-  rw [leftFlank_pitchPoint g' hpa', leftFlank_pitchPoint g hpa,
+  rw [leftFlank_pitchPoint g', leftFlank_pitchPoint g,
     pitchRadius_eq_of_within_tolerance h, pitchHalfAngle_eq_of_within_tolerance h]
 
 /-- 交点どうしの距離は 0。`hdR` はどんな `L ≥ 0` でも自動的に満たされる。 -/
 theorem dist_rightFlank_pitchPoint_eq_zero_of_within_tolerance {g' g : GearProfile} {Lr Lp : ℝ}
     (h : within_tolerance g' g Lr Lp)
-    (hpa : pitchRadius g ≤ addendumRadius g)
-    (hpa' : pitchRadius g' ≤ addendumRadius g') :
+    :
     dist2D (g'.rightFlankγ (rightFlankPitchParam g')) (g.rightFlankγ (rightFlankPitchParam g))
       = 0 := by
-  rw [rightFlank_pitchPoint_eq_of_within_tolerance h hpa hpa', dist2D, dist_self]
+  rw [rightFlank_pitchPoint_eq_of_within_tolerance h, dist2D, dist_self]
 
 /-! ## 横断性
 
@@ -196,13 +193,12 @@ theorem dist_pitchCrossing_le_of_dist_flank_le (g : GearProfile) (Δ t L : ℝ)
     (hΔ : |Δ| ≤ Real.tan g.pressureAngle)
     (hab : Real.tan g.pressureAngle + |Δ| ≤ 2)
     (hlo : -2 ≤ Real.tan g.pressureAngle - Δ - t)
-    (hpa : pitchRadius g ≤ addendumRadius g)
     (hd : dist2D (circularArcPoint (pitchRadius g) (pitchHalfAngle g + Δ))
       (rotatePoint (toothHalfAngle g) (mirrorInvolutePoint (baseRadius g) t)) ≤ L) :
     dist2D (circularArcPoint (pitchRadius g) (pitchHalfAngle g + Δ))
         (g.rightFlankγ (rightFlankPitchParam g)) ≤ L / Real.cos g.pressureAngle := by
   have hshift := pitchCircle_shift_le_of_dist_le g Δ t L ht hΔ hab hlo hd
-  rw [rightFlank_pitchPoint g hpa]
+  rw [rightFlank_pitchPoint g]
   -- 同じ円周上なので弦は弧より短い
   have hchord : dist2D (circularArcPoint (pitchRadius g) (pitchHalfAngle g + Δ))
       (circularArcPoint (pitchRadius g) (pitchHalfAngle g)) =
@@ -224,7 +220,6 @@ theorem dist_pitchCrossing_le_of_dist_flank_le (g : GearProfile) (Δ t L : ℝ)
 `dist_pitchCrossing_le_of_dist_flank_le` で歯形の偏差から出せる。 -/
 theorem measuredToothThickness_within_transversal_tolerance (g : GearProfile) (L : ℝ)
     (hr : 0 < pitchRadius g) (hLr : transversalityFactor g * L ≤ pitchRadius g)
-    (hpa : pitchRadius g ≤ addendumRadius g)
     {pR pL : Point2D}
     (hpR : dist2D pR origin = pitchRadius g) (hpL : dist2D pL origin = pitchRadius g)
     (hdR : dist2D pR (g.rightFlankγ (rightFlankPitchParam g)) ≤ transversalityFactor g * L)
@@ -234,6 +229,6 @@ theorem measuredToothThickness_within_transversal_tolerance (g : GearProfile) (L
       |measuredToothThickness (pitchRadius g) θR θL - pitchToothThickness g| ≤
         curveToothThicknessBudgetTight (transversalityFactor g * L) :=
   measuredToothThickness_within_tolerance_tight g (transversalityFactor g * L)
-    hr hLr hpa hpR hpL hdR hdL
+    hr hLr hpR hpL hdR hdL
 
 end GearMesh2D
