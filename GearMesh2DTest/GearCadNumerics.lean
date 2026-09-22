@@ -418,6 +418,90 @@ private def pitchStarvedCount (cum : Bool) : Nat :=
 #guard infeasibleNow 8 == 26
 #guard infeasibleNow 9 == 63
 
+/-! ### `F_r = 0.9 F_p` の係数に対する感度
+
+**この `0.9` はこの鎖で最も出典の弱い数字である。**JIS B 1702-1:2016 の式として
+`GearCad/Jis.lean` に書いてあるが、規格本文ではなく転記に基づく。他の 4 つの式が
+`0.55 mn + 5` のような一次式なのに対し、これだけ「他の量との比」という異質な形を
+している。さらに歯溝の振れは歴史的に第 2 部（ISO 1328-2）の主題で、第 1 部に
+載っているかどうか自体が確認できていない。
+
+出典を確かめたあとに係数を差し替える判断ができるよう、係数を振ったときの件数を
+ここに固定しておく。結論として人に見せた数字は、再現できる形でリポジトリに残す。
+
+| `F_r / F_p` | 6 級 | 7 級 | 8 級 | 9 級 |
+|---|---|---|---|---|
+| 0（振れ無視） | 0 | 1 | 7 | 31 |
+| 0.6 | 0 | 2 | 15 | 53 |
+| 0.7 | 0 | 4 | 21 | 56 |
+| 0.8 | 0 | 5 | 22 | 59 |
+| **0.9（現行）** | 0 | 5 | **26** | 63 |
+| 1.0 | 0 | 5 | 28 | 65 |
+| 1.1 | 0 | 5 | 29 | 66 |
+| 1.2 | 0 | 6 | 32 | 68 |
+
+読み取れること。**6 級は係数に鈍感**で、どの値でも 0 件——細かい等級では結論が
+変わらない。**8 級は敏感**で、`0.7 〜 1.0` の範囲で 21〜28 件と動く。
+`m = 2`, `z = 20/40` では窓幅が `0.5` μm しか残っていないので、係数を少し
+動かすだけで可否が反転する。 -/
+
+/-- 振れを `k × F_p` として与えた 1 件ぶんの仕様（歯形・ピッチは現行の既定）。 -/
+private def b1703SpecRunout (grade : Nat) (k : Float) (m : Float) (z1 z2 : Nat) : VerifySpec :=
+  let t1 := jisTolerances grade m (m * z1.toFloat)
+  let t2 := jisTolerances grade m (m * z2.toFloat)
+  ({ module := m, z1 := z1, z2 := z2, degrees := 20.0,
+     process := { lRadial := m / 8.0, deltaAMin := -0.005, deltaAMax := 0.02,
+                  lProfile1 := jisProfileToleranceForm t1,
+                  lProfile2 := jisProfileToleranceForm t2,
+                  fp1 := jisSinglePitch t1, fp2 := jisSinglePitch t2,
+                  runout1 := k * t1.Fp / 1000.0, runout2 := k * t2.Fp / 1000.0,
+                  backlashTable := 1703 } }
+    : VerifySpec).withBacklashTable
+
+/-- `F_r = k F_p` としたときに可能域が空になる件数。 -/
+private def infeasibleAt (grade : Nat) (k : Float) : Nat :=
+  b1703Cases.countP fun (m, z1, z2) => !(b1703SpecRunout grade k m z1 z2).thinningFeasible
+
+-- 現行の `0.9` は `infeasibleNow` と一致する（`t.Fr = 0.9 t.Fp` の確認でもある）
+#guard infeasibleAt 6 0.9 == infeasibleNow 6
+#guard infeasibleAt 7 0.9 == infeasibleNow 7
+#guard infeasibleAt 8 0.9 == infeasibleNow 8
+#guard infeasibleAt 9 0.9 == infeasibleNow 9
+
+-- 6 級は係数に鈍感（振れを無視しても 1.2 倍にしても 0 件）
+#guard [0.0, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2].all (fun k => infeasibleAt 6 k == 0)
+
+-- 7 級
+#guard infeasibleAt 7 0.0 == 1
+#guard infeasibleAt 7 0.6 == 2
+#guard infeasibleAt 7 0.7 == 4
+#guard infeasibleAt 7 0.8 == 5
+#guard infeasibleAt 7 1.0 == 5
+#guard infeasibleAt 7 1.2 == 6
+
+-- 8 級（ここが一番敏感）
+#guard infeasibleAt 8 0.0 == 7
+#guard infeasibleAt 8 0.6 == 15
+#guard infeasibleAt 8 0.7 == 21
+#guard infeasibleAt 8 0.8 == 22
+#guard infeasibleAt 8 1.0 == 28
+#guard infeasibleAt 8 1.1 == 29
+#guard infeasibleAt 8 1.2 == 32
+
+-- 9 級
+#guard infeasibleAt 9 0.0 == 31
+#guard infeasibleAt 9 0.6 == 53
+#guard infeasibleAt 9 0.7 == 56
+#guard infeasibleAt 9 0.8 == 59
+#guard infeasibleAt 9 1.0 == 65
+#guard infeasibleAt 9 1.1 == 66
+#guard infeasibleAt 9 1.2 == 68
+
+-- 件数は係数について単調非減少（振れが増えれば設計は楽にならない）
+#guard [6, 7, 8, 9].all fun g =>
+  [(0.0, 0.6), (0.6, 0.7), (0.7, 0.8), (0.8, 0.9), (0.9, 1.0), (1.0, 1.1), (1.1, 1.2)].all
+    fun (a, b) => infeasibleAt g a ≤ infeasibleAt g b
+
 /-! ## 上下のバックラッシュが両立するか
 
 `j` に上下の限界があると `Δs` は両側から挟まれる。区間が空なら `Δs` を
