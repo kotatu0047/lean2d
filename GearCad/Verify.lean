@@ -251,23 +251,35 @@ def pair (v : VerifySpec) : PairSpec :=
 
 /-- ひとつの角度（度）についての数値の上下界。`α` にも探索上限 `β` にも使う。 -/
 structure AngleBounds where
-  /-- 度数。 -/
+  /-- 元の角度（度）。界の由来を追うために保持する。 -/
   deg : Float
   /-- `π > 3.141592` から得る下界。 -/
   lo : Float
   /-- `π < 3.141593` から得る上界。 -/
   hi : Float
+  /-- `θ²` の下界。 -/
   sqLo : Float
+  /-- `θ²` の上界。 -/
   sqHi : Float
+  /-- `θ³` の下界（`sin` の上界の第 2 項に使う）。 -/
   cubeLo : Float
+  /-- `θ³` の上界（`sin` の下界の第 2 項に使う）。 -/
   cubeHi : Float
+  /-- `θ⁴` の下界（`cos` の下界の第 3 項）。 -/
   fourLo : Float
+  /-- `θ⁴` の上界（`cos` の上界の第 3 項）。 -/
   fourHi : Float
+  /-- `θ⁵` の下界（`sin` の下界の第 3 項）。 -/
   fiveLo : Float
+  /-- `θ⁵` の上界（`sin` の上界の第 3 項）。 -/
   fiveHi : Float
+  /-- `θ⁶` の下界（`cos` の上界の第 4 項。引く側なので下界を使う）。 -/
   sixLo : Float
+  /-- `θ⁶` の上界（`cos` の下界の第 4 項）。 -/
   sixHi : Float
+  /-- `θ⁷` の上界。`sin` の下界の打ち切り誤差を押さえるだけなので上界のみ。 -/
   sevenHi : Float
+  /-- `θ⁸` の上界。`cos` の上界の打ち切り誤差を押さえるだけなので上界のみ。 -/
   eightHi : Float
   /-- `sin θ ≥ θ - θ³/6 + θ⁵/120 - θ⁷/5040`（`sin_ge_septic`）。 -/
   sinLo : Float
@@ -319,29 +331,37 @@ structure AngleBounds where
    対応する Lean 側の補題名は `AngleBounds` の各フィールドに書いてある。
 4. **`tan` と `inv` は商と差なので向きが反転する。** -/
 def angleBounds (deg : Float) : AngleBounds :=
-  -- 1. `3.141592 < π < 3.141593`（Mathlib の `Real.pi_gt_d6` / `pi_lt_d6`）
-  let lo := floorTo 6 (3.141592 * deg / 180.0)
-  let hi := ceilTo 6 (3.141593 * deg / 180.0)
-  -- 2. 冪は界どうしの積。`θ > 0` なので向きはそのまま
-  let sqLo := floorTo 6 (lo * lo)
+  -- 1. 度をラジアンに直す。`3.141592 < π < 3.141593`（`Real.pi_gt_d6` / `pi_lt_d6`）
+  --    を使うので、換算した時点ですでに区間になる
+  let lo := floorTo 6 (3.141592 * deg / 180.0)      -- θ の下界
+  let hi := ceilTo 6 (3.141593 * deg / 180.0)       -- θ の上界
+  -- 2. 冪。`θ > 0` なので下界どうし・上界どうしの積でよい。
+  --    1 つ下の冪の同じ向きの界から積み上げる（`θ³` の下界は `θ²` の下界 × `θ` の下界）
+  let sqLo := floorTo 6 (lo * lo)                   -- θ²
   let sqHi := ceilTo 6 (hi * hi)
-  let cubeLo := floorTo 6 (sqLo * lo)
+  let cubeLo := floorTo 6 (sqLo * lo)               -- θ³
   let cubeHi := ceilTo 6 (sqHi * hi)
-  let fourLo := floorTo 6 (sqLo * sqLo)
+  let fourLo := floorTo 6 (sqLo * sqLo)             -- θ⁴
   let fourHi := ceilTo 6 (sqHi * sqHi)
-  let fiveLo := floorTo 6 (fourLo * lo)
+  let fiveLo := floorTo 6 (fourLo * lo)             -- θ⁵
   let fiveHi := ceilTo 6 (fourHi * hi)
-  let sixLo := floorTo 6 (fourLo * sqLo)
+  let sixLo := floorTo 6 (fourLo * sqLo)            -- θ⁶
   let sixHi := ceilTo 6 (fourHi * sqHi)
-  -- 7 乗・8 乗は上界しか要らない（打ち切りの余剰項を押さえるだけ）
-  let sevenHi := ceilTo 6 (sixHi * hi)
-  let eightHi := ceilTo 6 (fourHi * fourHi)
-  -- 3. 交代級数の打ち切り。引く項に上界、足す項に下界（下界を作るとき）
+  -- 7 乗・8 乗は打ち切り誤差を押さえるだけなので上界しか要らない
+  let sevenHi := ceilTo 6 (sixHi * hi)              -- θ⁷
+  let eightHi := ceilTo 6 (fourHi * fourHi)         -- θ⁸
+  -- 3. 交代級数の打ち切り。項ごとに符号が違うので、**足す項には下界・引く項には
+  --    上界**を入れると全体が下界になる（上界はその逆）
+  -- sin θ ≥ θ − θ³/6 + θ⁵/120 − θ⁷/5040   （`sin_ge_septic`）
   let sinLo := floorTo 6 (lo - cubeHi / 6.0 + fiveLo / 120.0 - sevenHi / 5040.0)
+  -- sin θ ≤ θ − θ³/6 + θ⁵/120             （`sin_le_quintic`。5 次で止めれば上界）
   let sinHi := ceilTo 6 (hi - cubeLo / 6.0 + fiveHi / 120.0)
+  -- cos θ ≥ 1 − θ²/2 + θ⁴/24 − θ⁶/720     （`cos_ge_sextic`）
   let cosLo := floorTo 6 (1.0 - sqHi / 2.0 + fourLo / 24.0 - sixHi / 720.0)
+  -- cos θ ≤ 1 − θ²/2 + θ⁴/24 − θ⁶/720 + θ⁸/40320  （`cos_le_octic`）
   let cosHi := ceilTo 6 (1.0 - sqLo / 2.0 + fourHi / 24.0 - sixLo / 720.0 + eightHi / 40320.0)
-  -- 4. 商は分母の界が反転する
+  -- 4. tan は商なので分母の界が反転する。`0 < α < π/2` で `cos > 0` だから
+  --    場合分けは要らない
   let tanLo := floorTo 6 (sinLo / cosHi)
   let tanHi := ceilTo 6 (sinHi / cosLo)
   { deg, lo, hi, sqLo, sqHi, cubeLo, cubeHi, fourLo, fourHi, fiveLo, fiveHi, sixLo, sixHi,
