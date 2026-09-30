@@ -158,13 +158,19 @@ private def applyProcessField (p : ProcessSpec) (k : String) (v : Float) :
   | "j_min" | "jmin" => .ok { p with backlashMin := v }
   | "j_max" | "jmax" => .ok { p with backlashMax := v }
   | "backlash" => .ok { p with backlashTable := v.toUInt32.toNat }
-  | "F_r" | "Fr" | "振れ" => .ok { p with runout1 := v, runout2 := v, runoutFromGrade := false }
-  | "F_r1" | "Fr1" => .ok { p with runout1 := v, runoutFromGrade := false }
-  | "F_r2" | "Fr2" => .ok { p with runout2 := v, runoutFromGrade := false }
+  | "F_r" | "Fr" | "振れ" =>
+      .ok { p with eccentricity1 := v / 2.0, eccentricity2 := v / 2.0,
+                   eccentricityFromGrade := false }
+  | "F_r1" | "Fr1" => .ok { p with eccentricity1 := v / 2.0, eccentricityFromGrade := false }
+  | "F_r2" | "Fr2" => .ok { p with eccentricity2 := v / 2.0, eccentricityFromGrade := false }
+  | "e" | "偏心" =>
+      .ok { p with eccentricity1 := v, eccentricity2 := v, eccentricityFromGrade := false }
+  | "e1" => .ok { p with eccentricity1 := v, eccentricityFromGrade := false }
+  | "e2" => .ok { p with eccentricity2 := v, eccentricityFromGrade := false }
   | "thickness_controlled" | "歯厚補正" =>
       .ok { p with thicknessControlled := v != 0.0 }
   | k => .error s!"知らない項目 `{k}`（L_radial, L_profile, Δa, Δa_max, f_p, grade, \
-j_min, j_max, backlash, F_r, thickness_controlled のいずれか）"
+j_min, j_max, backlash, F_r, e, thickness_controlled のいずれか）"
 
 private def parseProcess (ln : Nat) (s : String) : Except Diag ProcessSpec := do
   let err (m : String) : Diag := ⟨ln, 0, "error", m⟩

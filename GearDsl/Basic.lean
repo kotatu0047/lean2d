@@ -131,14 +131,20 @@ def elabProcessDecl : CommandElab := fun stx => do
     | "j_min" | "jmin" => p := { p with backlashMin := v }
     | "j_max" | "jmax" => p := { p with backlashMax := v }
     | "backlash" => p := { p with backlashTable := v.toUInt32.toNat }
-    | "F_r" | "Fr" | "振れ" => p := { p with runout1 := v, runout2 := v, runoutFromGrade := false }
-    | "F_r1" | "Fr1" => p := { p with runout1 := v, runoutFromGrade := false }
-    | "F_r2" | "Fr2" => p := { p with runout2 := v, runoutFromGrade := false }
+    | "F_r" | "Fr" | "振れ" =>
+        p := { p with eccentricity1 := v / 2.0, eccentricity2 := v / 2.0,
+                      eccentricityFromGrade := false }
+    | "F_r1" | "Fr1" => p := { p with eccentricity1 := v / 2.0, eccentricityFromGrade := false }
+    | "F_r2" | "Fr2" => p := { p with eccentricity2 := v / 2.0, eccentricityFromGrade := false }
+    | "e" | "偏心" =>
+        p := { p with eccentricity1 := v, eccentricity2 := v, eccentricityFromGrade := false }
+    | "e1" => p := { p with eccentricity1 := v, eccentricityFromGrade := false }
+    | "e2" => p := { p with eccentricity2 := v, eccentricityFromGrade := false }
     | "thickness_controlled" | "歯厚補正" =>
         p := { p with thicknessControlled := v != 0.0 }
     | k => throwErrorAt f[0]
         "知らない項目 `{k}`（L_radial, L_profile, Δa, Δa_max, f_p, grade, \
-j_min, j_max, backlash, F_r, thickness_controlled のいずれか）"
+j_min, j_max, backlash, F_r, e, thickness_controlled のいずれか）"
   if p.lRadial < 0.0 || p.lProfile1 < 0.0 || p.lProfile2 < 0.0 then
     throwErrorAt stx "公差 L は 0 以上にしてください"
   if p.fp1 < 0.0 || p.fp2 < 0.0 then

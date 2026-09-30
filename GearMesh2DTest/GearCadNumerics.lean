@@ -117,8 +117,11 @@ private def t5 : JisTolerances := jisTolerances 5 2.0 40.0
 #guard near t5.fp 5.84
 -- `Fp = (0.002·40 + 0.55·√40 + 0.7·2 + 12)·1 = 16.958505…`
 #guard near t5.Fp 16.958505 1.0e-5
--- `Fr = 0.9 Fp`
+-- `Fr = 0.9 Fp`（附属書E 式(E.1)。参考値で、結論には使わない）
 #guard near t5.Fr (0.9 * 16.958505) 1.0e-5
+-- 偏心の上界は本体の `Fp` から `e ≤ Fp/2`（`Fr/2 = 0.45 Fp` より 11% 保守側）
+#guard near (jisEccentricityBound t5) (16.958505 / 2000.0) 1.0e-8
+#guard jisEccentricityBound t5 > t5.Fr / 2000.0
 
 -- 等級の公比は `√2`（2 級上がると 2 倍）
 #guard near (jisTolerances 7 2.0 40.0).ffAlpha (2.0 * 6.1)
@@ -126,9 +129,13 @@ private def t5 : JisTolerances := jisTolerances 5 2.0 40.0
 #guard near (jisGradeFactor 5) 1.0
 #guard near (jisGradeFactor 6) (Float.sqrt 2.0)
 
--- 歯形公差は帯の幅（`ffα + fHα`）をそのまま片側に当てる安全側
-#guard near (jisProfileTolerance t5) ((6.1 + 4.84) / 1000.0)
-#guard near (jisProfileToleranceCentered t5) ((6.1 + 4.84) / 2000.0)
+-- 全歯形誤差は二乗和平方根（式(10)）。帯の幅をそのまま片側に当てるのが安全側
+#guard near t5.FAlpha (Float.sqrt (4.84 * 4.84 + 6.1 * 6.1)) 1.0e-9
+#guard near (jisProfileTolerance t5) (Float.sqrt (4.84 * 4.84 + 6.1 * 6.1) / 1000.0) 1.0e-9
+#guard near (jisProfileToleranceCentered t5) (Float.sqrt (4.84 * 4.84 + 6.1 * 6.1) / 2000.0) 1.0e-9
+-- 以前使っていた `ffα + fHα` は上界として健全だが 29% 過大だった
+#guard t5.FAlpha < 6.1 + 4.84
+#guard near (t5.FAlpha / (6.1 + 4.84)) 0.7118 1.0e-4
 #guard near (jisCumulativePitch t5) (16.958505 / 1000.0) 1.0e-8
 
 -- 適用範囲
@@ -324,12 +331,9 @@ private def planShift : VerifyPlan :=
 
 | 等級 | 保守側で空 | 校正側で空 |
 |---|---|---|
-| 4 | 0 / 69 | 0 / 69 |
-| 5 | 1 / 69 | 0 / 69 |
-| 6 | 8 / 69 | 0 / 69 |
-| 7 | 44 / 69 | 1 / 69 |
-| 8 | **69 / 69** | 7 / 69 |
-| 9 | 69 / 69 | 31 / 69 |
+| 6 | 5 / 69 | 0 / 69 |
+| 7 | 25 / 69 | 1 / 69 |
+| 8 | **65 / 69** | 7 / 69 |
 
 **保守側は自己矛盾する。**旧 JIS B 1703 の最大バックラッシュ表は**旧 4 級 =
 N8 相当**の表である。つまり 8 級はこの表が書かれた当の等級で、そこで
@@ -368,8 +372,8 @@ private def b1703Spec (grade : Nat) (grad cum run : Bool) (m : Float) (z1 z2 : N
      process := { lRadial := m / 8.0, deltaAMin := -0.005, deltaAMax := 0.02,
                   lProfile1 := prof t1, lProfile2 := prof t2,
                   fp1 := pit t1, fp2 := pit t2,
-                  runout1 := if run then t1.Fr / 1000.0 else 0.0,
-                  runout2 := if run then t2.Fr / 1000.0 else 0.0,
+                  eccentricity1 := if run then jisEccentricityBound t1 else 0.0,
+                  eccentricity2 := if run then jisEccentricityBound t2 else 0.0,
                   backlashTable := 1703 } }
     : VerifySpec).withBacklashTable
 
@@ -392,14 +396,14 @@ private def pitchStarvedCount (cum : Bool) : Nat :=
 #guard pitchStarvedCount false == 0
 
 -- 8 級での可能域。保守側は全滅、校正側は最小の 7 件だけ
-#guard infeasibleCount 8 true true == 69
+#guard infeasibleCount 8 true true == 65
 #guard infeasibleCount 8 false true == 54
-#guard infeasibleCount 8 true false == 40
+#guard infeasibleCount 8 true false == 15
 #guard infeasibleCount 8 false false == 7
 
 -- 等級を上げると保守側は 6 級で崩れ、校正側は 6 級まで完全
-#guard infeasibleCount 6 true true == 8
-#guard infeasibleCount 7 true true == 44
+#guard infeasibleCount 6 true true == 5
+#guard infeasibleCount 7 true true == 25
 #guard infeasibleCount 6 false false == 0
 #guard infeasibleCount 7 false false == 1
 
@@ -415,8 +419,8 @@ private def pitchStarvedCount (cum : Bool) : Nat :=
 
 #guard infeasibleNow 6 == 0
 #guard infeasibleNow 7 == 5
-#guard infeasibleNow 8 == 26
-#guard infeasibleNow 9 == 63
+#guard infeasibleNow 8 == 28
+#guard infeasibleNow 9 == 65
 
 /-! ### `F_r = 0.9 F_p` の係数に対する感度
 
@@ -454,7 +458,7 @@ private def b1703SpecRunout (grade : Nat) (k : Float) (m : Float) (z1 z2 : Nat) 
                   lProfile1 := jisProfileToleranceForm t1,
                   lProfile2 := jisProfileToleranceForm t2,
                   fp1 := jisSinglePitch t1, fp2 := jisSinglePitch t2,
-                  runout1 := k * t1.Fp / 1000.0, runout2 := k * t2.Fp / 1000.0,
+                  eccentricity1 := k * t1.Fp / 2000.0, eccentricity2 := k * t2.Fp / 2000.0,
                   backlashTable := 1703 } }
     : VerifySpec).withBacklashTable
 
@@ -462,11 +466,11 @@ private def b1703SpecRunout (grade : Nat) (k : Float) (m : Float) (z1 z2 : Nat) 
 private def infeasibleAt (grade : Nat) (k : Float) : Nat :=
   b1703Cases.countP fun (m, z1, z2) => !(b1703SpecRunout grade k m z1 z2).thinningFeasible
 
--- 現行の `0.9` は `infeasibleNow` と一致する（`t.Fr = 0.9 t.Fp` の確認でもある）
-#guard infeasibleAt 6 0.9 == infeasibleNow 6
-#guard infeasibleAt 7 0.9 == infeasibleNow 7
-#guard infeasibleAt 8 0.9 == infeasibleNow 8
-#guard infeasibleAt 9 0.9 == infeasibleNow 9
+-- 現行の既定は `e = F_p/2`、すなわち係数 1.0 に相当する（`0.9` は附属書E の `F_r`）
+#guard infeasibleAt 6 1.0 == infeasibleNow 6
+#guard infeasibleAt 7 1.0 == infeasibleNow 7
+#guard infeasibleAt 8 1.0 == infeasibleNow 8
+#guard infeasibleAt 9 1.0 == infeasibleNow 9
 
 -- 6 級は係数に鈍感（振れを無視しても 1.2 倍にしても 0 件）
 #guard [0.0, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2].all (fun k => infeasibleAt 6 k == 0)
@@ -509,9 +513,9 @@ private def infeasibleAt (grade : Nat) (k : Float) : Nat :=
 予算を決める「JIS の読み方」が可否をそのまま決める。
 
 旧 JIS B 1703 の帯（`m = 2`, `z = 20/40` で `0.110 〜 0.410` mm）に対し、
-7 級・歯厚を測って合わせる工程（`ffα`）なら予算 `0.075` mm で入る。歯厚を
-測らない工程（`ffα + fHα`、3D プリントなど）では `0.117` mm になり、入らない。
-振れも入っているので、8 級では測って合わせる工程でも窓が `0.5` μm しか残らない。 -/
+7 級なら歯厚を測る工程（予算 `0.075` mm）でも測らない工程（`0.090` mm）でも入り、
+8 級ではどちらも入らない。式(10) を二乗和平方根に直して `ffα + fHα` の
+29% 過大が取れたので、この諸元では 2 つの工程の差が可否を分けなくなった。 -/
 
 private def bl (grade : Nat) (controlled : Bool) : VerifySpec :=
   ({ module := 2.0, z1 := 20, z2 := 40, degrees := 20.0,
@@ -521,14 +525,16 @@ private def bl (grade : Nat) (controlled : Bool) : VerifySpec :=
                   backlashTable := 1703 } }
     : VerifySpec).withJis.withBacklashTable
 
--- 歯厚を測らない工程は 7 級でも解が存在しない（不足はちょうど予算の差の 2 倍ぶん）
-#guard !(bl 7 false).thinningFeasible
-#guard near (bl 7 false).toothThicknessBudget 0.116750 1.0e-5
--- 測って合わせる工程なら入る。しかも指定した Δs = 0.11 + 0.11 が区間の中にある
-#guard (bl 7 true).thinningFeasible
+-- 7 級ではどちらの工程でも入る。指定した Δs = 0.11 + 0.11 も区間の中にある
+#guard (bl 7 true).thinningFeasible && (bl 7 false).thinningFeasible
 #guard near (bl 7 true).toothThicknessBudget 0.075372 1.0e-5
+#guard near (bl 7 false).toothThicknessBudget 0.089842 1.0e-5
 #guard (bl 7 true).thinningRequired ≤ 0.220 && 0.220 ≤ (bl 7 true).thinningAllowed
 #guard (bl 7 true).backlashOk && (bl 7 true).backlashMaxOk
+-- 8 級ではどちらの工程でも解が存在しない
+#guard !(bl 8 true).thinningFeasible && !(bl 8 false).thinningFeasible
+-- 歯厚を測らない工程のほうが予算は大きい（勾配 fHα を落とせない分）
+#guard (bl 7 true).toothThicknessBudget < (bl 7 false).toothThicknessBudget
 -- 区間の幅は予算の 2 倍で効く: 予算を d/2 下げると不足 d がちょうど埋まる
 #guard near ((bl 7 true).thinningAllowed - (bl 7 true).thinningRequired -
   ((bl 7 false).thinningAllowed - (bl 7 false).thinningRequired))

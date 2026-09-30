@@ -71,22 +71,27 @@ structure ProcessSpec where
   fp2 : Float := 0.0
   /-- 中心距離の最良側 `Δa_max` [mm]（正なら穴が広い側）。ガタの上限に効く。 -/
   deltaAMax : Float := 0.0
-  /-- 歯車 1 の歯溝の振れ `F_r` [mm]。
+  /-- 歯車 1 の**偏心量の上界** `e` [mm]。
 
   偏心した歯車は歯形の中心が回転軸からずれているので、回転位置によって
   **かみ合う瞬間の実効中心距離が変わる**。縮む側ではバックラッシュを食い、
-  広がる側では増やす。つまり振れは歯厚のチャンネルではなく
-  **中心距離のチャンネル**に属する量である。偏心量は `e = F_r / 2`
-  （振れは直径側の読みなので半分にする）。 -/
-  runout1 : Float := 0.0
-  /-- 歯車 2 の歯溝の振れ `F_r` [mm]。 -/
-  runout2 : Float := 0.0
-  /-- `grade` を指定したとき `F_r` も規格の式（`0.9 F_p`）から引くか。
+  広がる側では増やす。つまり偏心は歯厚のチャンネルではなく
+  **中心距離のチャンネル**に属する量である。
 
-  `F_r` を手で書くと偽になり、書いた値が使われる。中心距離を組立ごとに測って
-  合わせるなら `F_r = 0` で外せるが、**書かずに済ませると暗黙に `F_r = 0` を
+  **歯溝の振れ `F_r` ではなく偏心量そのものを持つ。**`grade` から引くときは
+  本体の累積ピッチ誤差から `e ≤ F_p / 2` として出す（`jisEccentricityBound`）。
+  参考附属書の `F_r` を使うと `e ≤ F_r/2` と少し締まるが、E.6 により
+  精度等級の表示はその値を保証しない。DSL で `F_r` を書いた場合は
+  `e = F_r / 2` に換算して入る。 -/
+  eccentricity1 : Float := 0.0
+  /-- 歯車 2 の偏心量の上界 `e` [mm]。 -/
+  eccentricity2 : Float := 0.0
+  /-- `grade` を指定したとき偏心量も規格から引くか。
+
+  `F_r` か `e` を手で書くと偽になり、書いた値が使われる。中心距離を組立ごとに
+  測って合わせるなら `e = 0` で外せるが、**書かずに済ませると暗黙に `e = 0` を
   主張することになる**ので、外すときは明示的に。 -/
-  runoutFromGrade : Bool := true
+  eccentricityFromGrade : Bool := true
   /-- 要求する最小バックラッシュ `j_min` [mm]（既定 `0` = 噛み込まないこと）。 -/
   backlashMin : Float := 0.0
   /-- 許容する最大バックラッシュ `j_max` [mm]。`0` なら上限を課さない。 -/
@@ -175,8 +180,10 @@ def withJis (v : VerifySpec) : VerifySpec :=
     { v with process := { v.process with
         lProfile1 := prof t1, lProfile2 := prof t2,
         fp1 := jisSinglePitch t1, fp2 := jisSinglePitch t2,
-        runout1 := if v.process.runoutFromGrade then t1.Fr / 1000.0 else v.process.runout1,
-        runout2 := if v.process.runoutFromGrade then t2.Fr / 1000.0 else v.process.runout2 } }
+        eccentricity1 := if v.process.eccentricityFromGrade then jisEccentricityBound t1
+          else v.process.eccentricity1,
+        eccentricity2 := if v.process.eccentricityFromGrade then jisEccentricityBound t2
+          else v.process.eccentricity2 } }
 
 /-- `backlashTable = 1703` なら旧 JIS B 1703 の表から `j_min` / `j_max` を埋める。 -/
 def withBacklashTable (v : VerifySpec) : VerifySpec :=
@@ -490,9 +497,9 @@ def crossShift1 (v : VerifySpec) : Float := ceilTo 6 (v.process.lProfile1 / v.al
 
 def crossShift2 (v : VerifySpec) : Float := ceilTo 6 (v.process.lProfile2 / v.alphaB.cosLo)
 
-/-- 偏心量の和 `e₁ + e₂ = (F_r₁ + F_r₂) / 2` [mm]。 -/
+/-- 偏心量の和 `e₁ + e₂` [mm]。 -/
 def eccentricitySum (v : VerifySpec) : Float :=
-  (v.process.runout1 + v.process.runout2) / 2.0
+  v.process.eccentricity1 + v.process.eccentricity2
 
 /-- **実効的な中心距離の最悪側**（穴の公差に偏心の縮む側を足したもの）。
 
@@ -698,7 +705,7 @@ def hasProcess (v : VerifySpec) : Bool :=
   p.lRadial != 0.0 || p.lProfile1 != 0.0 || p.lProfile2 != 0.0 ||
     p.deltaAMin != 0.0 || p.fp1 != 0.0 || p.fp2 != 0.0 ||
     p.jisGrade != 0 || p.backlashTable != 0 || p.deltaAMax != 0.0 || p.backlashMin != 0.0 ||
-    p.runout1 != 0.0 || p.runout2 != 0.0 ||
+    p.eccentricity1 != 0.0 || p.eccentricity2 != 0.0 ||
     p.backlashMax != 0.0 || v.thinning1 != 0.0 || v.thinning2 != 0.0
 
 /-- 公差の欄（半径方向・歯形・中心距離の 3 本）。
