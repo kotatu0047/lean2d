@@ -139,7 +139,7 @@ def jisRangeNote (grade : Nat) (mn d : Float) (z : Nat) : String :=
   else if mn < 0.5 || mn > 70.0 then "モジュールは 0.5〜70 mm"
   else ""
 
-/-- 歯形公差 `L_profile` [mm]、**勾配 `fHα` を含める版**（`ffα + fHα`）。
+/-- 歯形公差 `L_profile` [mm]、**全歯形誤差の版**（`Fα = √(fHα² + ffα²)`、式(10)）。
 
 歯厚を測って直さない工程（3D プリントなど）で使う。`ProcessSpec` の
 `thicknessControlled := false` がこちらを選ぶ。 -/
