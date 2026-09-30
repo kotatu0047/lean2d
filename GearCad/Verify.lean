@@ -24,10 +24,25 @@ private def pow10 : Nat → Float
   | 0 => 1.0
   | n + 1 => 10.0 * pow10 n
 
-/-- 下界として使うため小さい側に丸める。 -/
+/-! ### 外向き丸め
+
+このファイルの上下界はすべてこの 2 つを通す。**丸めの向きを値の役割で固定する**
+のが要点で、Float の演算誤差がどちらに出ても区間は必ず外へ広がる。内向きに
+丸めた界が 1 つでも混じると、Lean 側の証明が通らなくなって気づく（そこが
+このパイプラインの安全網である）。
+
+小数 `n` 桁に落とすのは、生成する Lean ソースに `0.939693` のような**有限小数**
+として埋め込むため。Float のビット列をそのまま `ℝ` の項にはできない。 -/
+
+/-- 下界として使うため小さい側に丸める。
+
+`floorTo 6 x ≤ x` が常に成り立つ。下界どうしの演算結果や、上界を割る分子など、
+**小さくても困らない側**に使う。 -/
 def floorTo (n : Nat) (x : Float) : Float := (x * pow10 n).floor / pow10 n
 
-/-- 上界として使うため大きい側に丸める。 -/
+/-- 上界として使うため大きい側に丸める。
+
+`x ≤ ceilTo 6 x` が常に成り立つ。 -/
 def ceilTo (n : Nat) (x : Float) : Float := (x * pow10 n).ceil / pow10 n
 
 /-- 生成する Lean ソースに埋め込む十進表記（小数 6 桁固定）。
@@ -262,7 +277,9 @@ structure AngleBounds where
   cosLo : Float
   /-- `cos θ ≤ 1 - θ²/2 + θ⁴/24 - θ⁶/720 + θ⁸/40320`（`cos_le_octic`）。 -/
   cosHi : Float
+  /-- `tan θ ≥ sinLo / cosHi`（商なので分母は上界を使う）。 -/
   tanLo : Float
+  /-- `tan θ ≤ sinHi / cosLo`。 -/
   tanHi : Float
   /-- `inv θ = tan θ - θ` の下界。 -/
   invLo : Float
@@ -270,10 +287,42 @@ structure AngleBounds where
   invHi : Float
   deriving Repr, Inhabited
 
-/-- 度数から上下界をまとめて作る。 -/
+/-- 度数から上下界をまとめて作る。
+
+**すべての数値義務の出発点。**ここで作った界が予算・作用圧力角・かみあい率まで
+伝播し、対応する Lean の定理（`hα_cos_lo` など）として生成ソースに現れる。
+
+## 界の伝播規則
+
+演算ごとに「どちらの界を使うと外へ広がるか」が決まる。この 4 行がすべて。
+
+| 演算 | 下界の作り方 | 上界の作り方 |
+|---|---|---|
+| `a + b` | `aLo + bLo` | `aHi + bHi` |
+| `a - b` | `aLo - bHi` | `aHi - bLo` |
+| `a * b`（`a, b > 0`） | `aLo * bLo` | `aHi * bHi` |
+| `a / b`（`a, b > 0`） | `aLo / bHi` | `aHi / bLo` |
+
+**引き算と割り算で向きが反転する**のが事故の起きやすい箇所で、`tanLo` が
+`cosHi` で割り、`invLo` が `hi` を引いているのはこの規則による。
+
+## 段階
+
+1. **`π` の既知の界から始める。**`3.141592 < π < 3.141593` は Mathlib の
+   `Real.pi_gt_d6` / `Real.pi_lt_d6` に対応する。度からラジアンへの換算で
+   すでに区間になる。
+2. **冪は界どうしを掛ける。**`θ > 0` なので下界どうしの積が下界になる。
+   テイラー展開に要る 8 乗まで用意する。
+3. **三角関数は級数の打ち切り方向で挟む。**`sin`・`cos` の展開は交代級数
+   なので、奇数項で止めれば下から、偶数項で止めれば上から押さえられる。
+   各項には**足す側に下界・引く側に上界**（下界を作るとき）を入れる。
+   対応する Lean 側の補題名は `AngleBounds` の各フィールドに書いてある。
+4. **`tan` と `inv` は商と差なので向きが反転する。** -/
 def angleBounds (deg : Float) : AngleBounds :=
+  -- 1. `3.141592 < π < 3.141593`（Mathlib の `Real.pi_gt_d6` / `pi_lt_d6`）
   let lo := floorTo 6 (3.141592 * deg / 180.0)
   let hi := ceilTo 6 (3.141593 * deg / 180.0)
+  -- 2. 冪は界どうしの積。`θ > 0` なので向きはそのまま
   let sqLo := floorTo 6 (lo * lo)
   let sqHi := ceilTo 6 (hi * hi)
   let cubeLo := floorTo 6 (sqLo * lo)
@@ -284,16 +333,20 @@ def angleBounds (deg : Float) : AngleBounds :=
   let fiveHi := ceilTo 6 (fourHi * hi)
   let sixLo := floorTo 6 (fourLo * sqLo)
   let sixHi := ceilTo 6 (fourHi * sqHi)
+  -- 7 乗・8 乗は上界しか要らない（打ち切りの余剰項を押さえるだけ）
   let sevenHi := ceilTo 6 (sixHi * hi)
   let eightHi := ceilTo 6 (fourHi * fourHi)
+  -- 3. 交代級数の打ち切り。引く項に上界、足す項に下界（下界を作るとき）
   let sinLo := floorTo 6 (lo - cubeHi / 6.0 + fiveLo / 120.0 - sevenHi / 5040.0)
   let sinHi := ceilTo 6 (hi - cubeLo / 6.0 + fiveHi / 120.0)
   let cosLo := floorTo 6 (1.0 - sqHi / 2.0 + fourLo / 24.0 - sixHi / 720.0)
   let cosHi := ceilTo 6 (1.0 - sqLo / 2.0 + fourHi / 24.0 - sixLo / 720.0 + eightHi / 40320.0)
+  -- 4. 商は分母の界が反転する
   let tanLo := floorTo 6 (sinLo / cosHi)
   let tanHi := ceilTo 6 (sinHi / cosLo)
   { deg, lo, hi, sqLo, sqHi, cubeLo, cubeHi, fourLo, fourHi, fiveLo, fiveHi, sixLo, sixHi,
     sevenHi, eightHi, sinLo, sinHi, cosLo, cosHi, tanLo, tanHi,
+    -- `inv θ = tan θ - θ`。差なので引く側の界が反転する
     invLo := floorTo 6 (tanLo - hi), invHi := ceilTo 6 (tanHi - lo) }
 
 /-- 圧力角 `α` の上下界。 -/
@@ -540,12 +593,16 @@ def centerDistanceTermExact (v : VerifySpec) (deltaA : Float) : Float :=
 /-- 標準中心距離 `a₀ = m(z₁+z₂)/2`（`centerDist` の前方参照を避けた版）。 -/
 def refCenterDist (v : VerifySpec) : Float := v.module * (v.z1 + v.z2).toFloat / 2.0
 
-/-- `cos α_w` の上界（`a` が最小のとき最大）。安全側に上へ丸める。 -/
+/-- `cos α_w` の上界。
+
+`cos α_w = a₀ cos α / a` は `a` について単調減少なので、**`a` が最小のとき最大**に
+なる。分子は上界（`cosHi`）、分母は最小（`effDeltaAMin` 側）を取る——商の規則で
+分母には逆向きの界が要る。 -/
 def workingCosHi (v : VerifySpec) : Float :=
   let a0 := v.refCenterDist
   ceilTo 6 (a0 * v.alphaB.cosHi / (a0 + v.effDeltaAMin))
 
-/-- `cos α_w` の下界（`a` が最大のとき最小）。安全側に下へ丸める。 -/
+/-- `cos α_w` の下界。上界の裏返しで、分子は `cosLo`、分母は最大の `a` を取る。 -/
 def workingCosLo (v : VerifySpec) : Float :=
   let a0 := v.refCenterDist
   floorTo 6 (a0 * v.alphaB.cosLo / (a0 + v.effDeltaAMax))
@@ -564,7 +621,12 @@ private def searchAboveCos : Nat → Float → Float → Float
     else if (angleBounds deg).cosHi ≤ target then deg
     else searchAboveCos n (ceilTo 4 (deg + 0.0001)) target
 
-/-- `α_w` を下から挟む角度 `γ_w`（度）。`cos γ_w ≥ cos α_w` を数値で保証する。 -/
+/-- `α_w` を下から挟む角度 `γ_w`（度）。
+
+`α_w` は `inv` の逆解なので閉じた式で書けない。そこで **`cos` の単調性で挟む**：
+`cos γ_w ≥ cos α_w` なら `γ_w ≤ α_w` である。`acos` の Float 値から 0.0001° ずつ
+下げて、`angleBounds` が出す `cosLo` が目標を超える角度を探す。探索が当たったか
+どうかは Lean 側で検証されるので、外れても不健全にはならない（証明が通らない）。 -/
 def gammaWDeg (v : VerifySpec) : Float :=
   let c := v.workingCosHi
   searchBelowCos 400 (floorTo 4 (Float.acos c * 180.0 / pi)) c
@@ -574,31 +636,40 @@ def betaWDeg (v : VerifySpec) : Float :=
   let c := v.workingCosLo
   searchAboveCos 400 (ceilTo 4 (Float.acos c * 180.0 / pi)) c
 
-/-- `inv α_w − inv α` の下界。`Δa_min ≥ 0` なら `α_w ≥ α` なので `0` でよい。 -/
+/-- `inv α_w − inv α` の下界。
+
+差なので引く側には上界（`alphaB.invHi`）を使う。`Δa_min ≥ 0`、つまり中心距離が
+決して縮まないなら `α_w ≥ α` が直ちに言えるので、探索を経ずに `0` でよい
+（このとき `γ_w` の探索は走らない）。 -/
 def invDiffLo (v : VerifySpec) : Float :=
   if v.effDeltaAMin ≥ 0.0 then 0.0
   else floorTo 6 ((angleBounds v.gammaWDeg).invLo - v.alphaB.invHi)
 
-/-- `inv α_w − inv α` の上界。`Δa_max ≤ 0` なら `α_w ≤ α` なので `0` でよい。 -/
+/-- `inv α_w − inv α` の上界。下界の裏返し。 -/
 def invDiffHi (v : VerifySpec) : Float :=
   if v.effDeltaAMax ≤ 0.0 then 0.0
   else ceilTo 6 ((angleBounds v.betaWDeg).invHi - v.alphaB.invLo)
 
-/-- 中心距離の項 `2 a (inv α_w − inv α)` の下界（符号で `a` の端を選ぶ）。 -/
+/-- 中心距離の項 `2 a (inv α_w − inv α)` の下界。
+
+**`a` の端は括弧の中の符号で選ぶ。**`I < 0` なら `a` を大きくするほど積が
+小さくなるので `a` の上端を、`I ≥ 0` なら下端を取る。積の界の規則は
+「両方が正」を前提にしているので、負になりうる因子があるときはこうして
+場合分けする。ここを機械的に `Lo × Lo` にすると不健全になる。 -/
 def centerDistanceTermLo (v : VerifySpec) : Float :=
   let I := v.invDiffLo
   let a := if I < 0.0 then v.refCenterDist + v.effDeltaAMax
            else v.refCenterDist + v.effDeltaAMin
   floorTo 6 (2.0 * a * I)
 
-/-- 中心距離の項の上界。 -/
+/-- 中心距離の項の上界。下界と同じ理由で `a` の端を符号で選ぶ（向きは逆）。 -/
 def centerDistanceTermHi (v : VerifySpec) : Float :=
   let J := v.invDiffHi
   let a := if J > 0.0 then v.refCenterDist + v.effDeltaAMax
            else v.refCenterDist + v.effDeltaAMin
   ceilTo 6 (2.0 * a * J)
 
-/-- `a / a₀` の下界・上界。 -/
+/-- `a / a₀` の下界・上界。`a₀` は設計から決まる厳密値なので割り算の向きは効かない。 -/
 def centerRatioLo (v : VerifySpec) : Float :=
   floorTo 6 ((v.refCenterDist + v.effDeltaAMin) / v.refCenterDist)
 
